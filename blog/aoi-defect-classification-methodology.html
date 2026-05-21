@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How we'd improve your AOI defect classification by 10% in 6 weeks — Vision Forge</title>
+  <meta name="description" content="A step-by-step technical walkthrough of how Vision Forge approaches AOI defect classification improvement engagements — data audit, baseline, augmentation, training, deployment." />
+
+  <meta property="og:title" content="How we'd improve your AOI defect classification by 10% in 6 weeks" />
+  <meta property="og:description" content="Step-by-step methodology for improving automated optical inspection accuracy on semiconductor inspection lines." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://tgy1221.github.io/visionforge/blog/aoi-defect-classification-methodology.html" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      colors: {
+        ink: { 950: '#0A0F1E', 900: '#0F1729', 800: '#1A2238', 700: '#212B45' },
+        accent: { 400: '#60A5FA', 500: '#3B82F6', 600: '#2563EB' },
+        amber: { 400: '#FBBF24', 500: '#F59E0B' }
+      },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        display: ['Manrope', 'Inter', 'sans-serif'],
+        serif: ['Newsreader', 'Georgia', 'serif'],
+        mono: ['JetBrains Mono', 'monospace'],
+      }
+    }}}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    html, body { font-family: 'Inter', sans-serif; background-color: #0A0F1E; color: #FAFAFA; -webkit-font-smoothing: antialiased; }
+    .font-display { font-family: 'Manrope', sans-serif; letter-spacing: -0.02em; }
+    .font-serif { font-family: 'Newsreader', Georgia, serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .border-subtle { border-color: rgba(255, 255, 255, 0.08); }
+
+    .prose-vf p { font-size: 1.0625rem; line-height: 1.78; color: #CBD5E1; margin-bottom: 1.5rem; }
+    .prose-vf h2 { font-family: 'Manrope', sans-serif; font-weight: 700; letter-spacing: -0.02em; font-size: 1.875rem; color: #FAFAFA; margin-top: 3.5rem; margin-bottom: 1.25rem; }
+    .prose-vf h3 { font-family: 'Manrope', sans-serif; font-weight: 600; letter-spacing: -0.01em; font-size: 1.375rem; color: #F1F5F9; margin-top: 2.5rem; margin-bottom: 0.875rem; }
+    .prose-vf strong { color: #FFFFFF; font-weight: 600; }
+    .prose-vf em { color: #E2E8F0; }
+    .prose-vf a { color: #60A5FA; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+    .prose-vf a:hover { color: #93C5FD; }
+    .prose-vf ul, .prose-vf ol { margin-bottom: 1.5rem; padding-left: 1.5rem; }
+    .prose-vf li { font-size: 1.0625rem; line-height: 1.78; color: #CBD5E1; margin-bottom: 0.5rem; }
+    .prose-vf li::marker { color: #60A5FA; }
+    .prose-vf blockquote {
+      border-left: 3px solid #60A5FA; padding: 0.25rem 0 0.25rem 1.5rem;
+      font-family: 'Newsreader', Georgia, serif; font-size: 1.375rem; line-height: 1.6;
+      color: #F1F5F9; font-style: italic; margin: 2rem 0;
+    }
+    .prose-vf code:not(pre code) {
+      background: #1A2238; border: 1px solid rgba(255,255,255,0.08);
+      padding: 0.125rem 0.375rem; border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.875em; color: #FBBF24;
+    }
+    .prose-vf pre {
+      background: #0F1729; border: 1px solid rgba(255,255,255,0.08);
+      padding: 1.25rem; border-radius: 12px; margin: 2rem 0; overflow-x: auto;
+    }
+    .prose-vf pre code { font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; color: #E2E8F0; }
+    .prose-vf hr { border-color: rgba(255, 255, 255, 0.08); margin: 3rem 0; }
+    .stage-card {
+      background: #0F1729; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 1.5rem; margin: 1.25rem 0;
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <nav class="fixed top-0 inset-x-0 z-50 bg-ink-950/80 backdrop-blur-md border-b border-subtle">
+    <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+      <a href="../index.html" class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white text-sm">VF</div>
+        <span class="font-display font-semibold text-white text-lg tracking-tight">Vision Forge</span>
+      </a>
+      <div class="hidden md:flex items-center gap-8 text-sm text-slate-300">
+        <a href="../index.html#work" class="hover:text-white">Work</a>
+        <a href="../index.html#services" class="hover:text-white">Services</a>
+        <a href="../index.html#process" class="hover:text-white">Process</a>
+        <a href="index.html" class="text-white">Blog</a>
+      </div>
+      <a href="../index.html#contact" class="bg-accent-500 hover:bg-accent-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">Book a Call</a>
+    </div>
+  </nav>
+
+  <main class="pt-16">
+
+    <article class="py-20 px-6">
+      <div class="max-w-3xl mx-auto">
+
+        <header class="mb-16">
+          <a href="index.html" class="text-accent-400 text-sm font-medium hover:text-accent-300 mb-8 inline-block">← Back to blog</a>
+          <div class="flex items-center gap-3 mb-6">
+            <span class="bg-emerald-500/15 text-emerald-400 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider">Methodology</span>
+            <span class="text-slate-500 text-xs font-mono">22 May 2026 · 11 min read</span>
+          </div>
+          <h1 class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight leading-[1.1] mb-6">
+            How we'd improve your AOI defect classification by 10% in 6 weeks
+          </h1>
+          <p class="text-xl text-slate-300 leading-relaxed font-serif italic">
+            A step-by-step technical walkthrough of how we approach automated optical inspection
+            improvement engagements — written for the engineers and process owners who will
+            actually use it.
+          </p>
+        </header>
+
+        <div class="prose-vf">
+
+          <p>
+            This post is written for inspection engineers, yield engineers, and process owners
+            at OSAT and EMS companies who already run an AOI line and suspect their defect
+            classifier is leaving accuracy on the table. We get asked variants of "can you
+            actually deliver a 10% gain in six weeks?" often enough that it's worth writing
+            down the methodology in public.
+          </p>
+
+          <p>
+            Short answer: <strong>often, yes — but only if certain conditions about your data
+            and your baseline are true.</strong> Long answer below.
+          </p>
+
+          <h2>Step 0 — What "10% improvement" actually means</h2>
+
+          <p>
+            Before any engagement starts, we agree on what we're measuring. "Accuracy" in
+            defect classification is rarely a single number that matters. The numbers that
+            actually drive business outcomes are:
+          </p>
+
+          <ul>
+            <li><strong>False escape rate (FER)</strong> — defective parts that pass inspection.
+            This is the one finance and quality care about.</li>
+            <li><strong>False positive rate (FPR)</strong> — good parts flagged as defective,
+            requiring manual re-inspection. This is the one operations cares about.</li>
+            <li><strong>Per-class recall</strong> — especially for rare defect types you've
+            historically struggled to catch.</li>
+            <li><strong>Generalisation to new product lines</strong> — how well the classifier
+            holds up on product variants not in the original training set.</li>
+          </ul>
+
+          <p>
+            "10% improvement" is a placeholder. The contract specifies a specific metric on a
+            specific held-out test set with a specific acceptance threshold. If you can't give
+            us a held-out test set we both agree on, the engagement doesn't start until we
+            create one.
+          </p>
+
+          <h2>Step 1 — Data audit (week 1)</h2>
+
+          <p>
+            The single biggest predictor of whether we can deliver improvement is the state of
+            your training data. We spend the first week before any modeling looking at it.
+          </p>
+
+          <div class="stage-card">
+            <p class="font-display font-semibold text-white mb-2">What we look at</p>
+            <ul>
+              <li>Total dataset size and class distribution (pass vs each defect class)</li>
+              <li>Image quality consistency — focus, lighting, sensor variance across the line</li>
+              <li>Label quality — sample 200 images per class and re-annotate; measure agreement</li>
+              <li>Product line coverage — is your training data dominated by one product variant?</li>
+              <li>Temporal drift — is recent production data different from historical training data?</li>
+            </ul>
+          </div>
+
+          <p>
+            We have walked into engagements where the "training set" turned out to be 70% the
+            same product line, with a 12% label disagreement rate when re-annotated by a
+            second engineer. In that case, the right answer is not "train a new model" — it's
+            "fix your labels and broaden the dataset." We tell clients that, even if it means
+            the engagement scope shifts.
+          </p>
+
+          <h2>Step 2 — Baseline benchmarking (week 1)</h2>
+
+          <p>
+            We retrain a baseline model on your existing data to confirm we can reproduce
+            your current production accuracy. This is non-negotiable. If we can't match your
+            baseline, we don't know what we're improving against.
+          </p>
+
+          <p>
+            The baseline is usually an <code>EfficientNet-B0</code> or <code>B3</code>
+            depending on your data size and image resolution. We're not trying to win on
+            architecture here — we want a known, well-understood baseline that other engineers
+            can reproduce.
+          </p>
+
+          <pre><code># Baseline reproduction (illustrative)
+model = timm.create_model('efficientnet_b3', pretrained=True, num_classes=N_CLASSES)
+trainer = Trainer(
+    train_loader=loader_train,
+    val_loader=loader_val,
+    optimizer=AdamW(model.parameters(), lr=1e-4, weight_decay=1e-5),
+    scheduler=CosineAnnealingLR(...),
+    metrics={'per_class_recall', 'fer', 'fpr'},
+)
+baseline_metrics = trainer.fit(epochs=30, early_stop_patience=5)
+</code></pre>
+
+          <p>
+            By end of week 1 we have a confidence interval on your current production model's
+            accuracy, a parallel baseline we trained ourselves, and a written agreement on
+            exactly which metric we're optimising and the held-out set we're evaluating against.
+          </p>
+
+          <h2>Step 3 — Augmentation strategy (weeks 2–3)</h2>
+
+          <p>
+            For semiconductor inspection, the highest-leverage intervention almost always
+            comes from augmentation — both classical and synthetic — not from architecture
+            changes. Here's how we think about it.
+          </p>
+
+          <h3>Classical augmentation</h3>
+
+          <p>
+            Standard augmentation works, but the defaults are wrong for inspection imagery.
+            You typically want:
+          </p>
+
+          <ul>
+            <li><strong>Rotation</strong> — full 360° if components can be inserted in any
+            orientation; constrained to ±5° if orientation is controlled. Wrong assumption
+            here is a common source of accuracy loss.</li>
+            <li><strong>Brightness / contrast jitter</strong> — calibrated to the actual
+            variance of your inspection cameras across lines and over time. We measure it
+            directly rather than guessing.</li>
+            <li><strong>Random erasing</strong> — surprisingly useful for forcing the model to
+            not rely on a single localised feature.</li>
+            <li><strong>Cutmix / mixup</strong> — usually <em>off</em> for defect classification
+            because mixing classes is conceptually wrong, but occasionally on for the pass class
+            to reduce overconfidence.</li>
+          </ul>
+
+          <h3>Synthetic defect injection</h3>
+
+          <p>
+            This is where the biggest wins live for rare defect classes. If you have 12 examples
+            of a particular crack pattern in your entire dataset, no amount of resampling will
+            generalise. We synthesise additional examples by inserting realistic defect patterns
+            into known-good images.
+          </p>
+
+          <p>
+            Approaches range from simple (copy-paste with shape transformations) to sophisticated
+            (small generative model trained on your defect patches). Which one we use depends on
+            how the defect manifests visually and how confident we can be that synthetic examples
+            preserve the discriminative features.
+          </p>
+
+          <blockquote>
+            "If you have fewer than 50 examples of a defect class, the model isn't learning
+            it — it's memorising those 50 specific images. Synthetic augmentation is how you
+            actually teach the class."
+          </blockquote>
+
+          <h2>Step 4 — Training (weeks 3–4)</h2>
+
+          <p>
+            With augmentation strategy locked in, training is methodical. The interesting
+            decisions:
+          </p>
+
+          <h3>Class balancing</h3>
+
+          <p>
+            Semiconductor inspection datasets are absurdly imbalanced — pass classes outnumber
+            defects 1000:1 or worse. Naive training will produce a classifier that calls
+            everything "pass" and gets 99.9% accuracy doing it.
+          </p>
+
+          <p>
+            We use a combination of <strong>weighted sampling</strong> (oversample defects
+            during training) and <strong>focal loss</strong> (down-weight easy correct
+            predictions) to force the model to actually learn defect features. The specific
+            weights are chosen based on per-class recall targets, not on raw frequency.
+          </p>
+
+          <h3>Validation split</h3>
+
+          <p>
+            The validation split must reflect production conditions. If your inspection line
+            is going to see product variant X next month, the validation set must contain
+            product variant X — even if it means we hold back a chunk of training data. A
+            classifier that overfits to the training distribution is worse than the baseline,
+            even if validation numbers look better.
+          </p>
+
+          <h3>Ensembling</h3>
+
+          <p>
+            We typically train 3–5 models with different seeds and average their predictions.
+            This gives 1–3% additional accuracy at the cost of ~3× inference latency. For
+            inspection lines that already have GPU resources, this is almost always a win.
+            If inference latency is constrained, we skip it.
+          </p>
+
+          <h2>Step 5 — Deployment & validation (weeks 5–6)</h2>
+
+          <p>
+            This is where most "AI projects" fail. The model trains beautifully in a notebook
+            and degrades in production for reasons that have nothing to do with the model.
+            Common failure modes:
+          </p>
+
+          <ul>
+            <li><strong>Image preprocessing mismatch</strong> — training pipeline normalises
+            differently than the deployed pipeline.</li>
+            <li><strong>Resolution mismatch</strong> — model expects 384×384, deployment feeds
+            it 512×512 unscaled.</li>
+            <li><strong>Color space drift</strong> — RGB vs BGR, sRGB vs linear, 8-bit vs 16-bit.
+            All real bugs we've debugged in real engagements.</li>
+            <li><strong>Hardware variance</strong> — different GPU in production rounds floats
+            slightly differently, producing different predictions on edge cases.</li>
+          </ul>
+
+          <p>
+            We ship the model with an explicit <strong>inference contract</strong> — a Python
+            module that takes raw camera output and returns predictions, with all preprocessing
+            internal to that module. We validate on production data <em>before</em> claiming
+            success, not on a curated test set.
+          </p>
+
+          <h2>What we expect to achieve</h2>
+
+          <p>
+            For a well-scoped engagement on a system that's been in production but hasn't been
+            re-evaluated in 12+ months, we typically see:
+          </p>
+
+          <ul>
+            <li><strong>10–20% reduction in false positive rate</strong> — the most common
+            quick win, drives operational labour savings immediately.</li>
+            <li><strong>5–15% improvement in per-class recall</strong> on the 2–3 worst-performing
+            defect classes.</li>
+            <li><strong>Materially better generalisation</strong> to new product variants —
+            often the difference between a model that needs retraining every quarter and one
+            that holds up for 6+ months.</li>
+          </ul>
+
+          <p>
+            We do not promise specific numbers without seeing your data. We do promise to
+            tell you honestly during week 1 whether the engagement is going to hit the
+            target you have in mind.
+          </p>
+
+          <h2>What we don't do</h2>
+
+          <ul>
+            <li>We don't oversell. If your current model is already at the edge of what's
+            achievable given your data, we'll say so and recommend you invest in better data
+            instead of a new model.</li>
+            <li>We don't sell you a custom transformer when EfficientNet works. Architecture
+            shopping is mostly vanity.</li>
+            <li>We don't lock you into a deployment platform. The model and inference contract
+            are yours; you can run them anywhere.</li>
+          </ul>
+
+          <hr/>
+
+          <p class="text-slate-500 text-sm">
+            <em>If you're considering an AOI improvement engagement, the most useful first step
+            is a free 30-minute call where we walk through your current setup and tell you
+            whether the constraints are addressable. There's no obligation on either side.</em>
+          </p>
+
+        </div>
+
+        <div class="mt-16 pt-12 border-t border-subtle">
+          <div class="bg-gradient-to-br from-emerald-600/10 to-ink-900 border border-emerald-500/20 rounded-2xl p-8">
+            <h3 class="font-display font-bold text-2xl text-white mb-3">Have an inspection accuracy problem?</h3>
+            <p class="text-slate-400 mb-6">30-minute discovery call. We'll review your current setup and tell you honestly whether we can deliver improvement — and what realistic gains look like.</p>
+            <a href="../index.html#contact" class="inline-block bg-accent-500 hover:bg-accent-600 text-white font-semibold px-6 py-3 rounded-lg transition-colors">
+              Book a Discovery Call →
+            </a>
+          </div>
+        </div>
+
+        <div class="mt-12 pt-8 border-t border-subtle flex items-center gap-4">
+          <div class="w-12 h-12 rounded-full bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white">TG</div>
+          <div>
+            <p class="text-white font-semibold">Tan Guan Yuan</p>
+            <p class="text-slate-500 text-sm">PhD researcher · Founder, Vision Forge · Prior production CV experience in semiconductor inspection</p>
+          </div>
+        </div>
+
+      </div>
+    </article>
+
+  </main>
+
+  <footer class="bg-ink-950 border-t border-subtle">
+    <div class="max-w-6xl mx-auto px-6 py-12 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <p class="text-slate-500 text-sm">© 2026 Vision Forge · Selangor, Malaysia</p>
+      <div class="flex items-center gap-6 text-sm text-slate-500">
+        <a href="index.html" class="hover:text-white">All posts</a>
+        <a href="mailto:tgyuan.ai@gmail.com" class="hover:text-white">Email</a>
+        <a href="https://linkedin.com/in/tgy1221" target="_blank" rel="noopener noreferrer" class="hover:text-white">LinkedIn</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blog — Vision Forge</title>
+  <meta name="description" content="Notes on computer vision, AI engineering, and building production systems — by Vision Forge." />
+
+  <meta property="og:title" content="Blog — Vision Forge" />
+  <meta property="og:description" content="Notes on computer vision, AI engineering, and building production systems." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://tgy1221.github.io/visionforge/blog/" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: {
+        colors: {
+          ink: { 950: '#0A0F1E', 900: '#0F1729', 800: '#1A2238', 700: '#212B45' },
+          accent: { 400: '#60A5FA', 500: '#3B82F6', 600: '#2563EB' },
+          amber: { 400: '#FBBF24', 500: '#F59E0B' }
+        },
+        fontFamily: {
+          sans: ['Inter', 'system-ui', 'sans-serif'],
+          display: ['Manrope', 'Inter', 'sans-serif'],
+          mono: ['JetBrains Mono', 'monospace'],
+        }
+      }}
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    html, body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #0A0F1E;
+      color: #FAFAFA;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-display { font-family: 'Manrope', sans-serif; letter-spacing: -0.02em; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .border-subtle { border-color: rgba(255, 255, 255, 0.08); }
+    .card-lift {
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s, box-shadow 0.3s;
+    }
+    .card-lift:hover {
+      transform: translateY(-4px);
+      border-color: rgba(96, 165, 250, 0.3);
+      box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.4);
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- NAV -->
+  <nav class="fixed top-0 inset-x-0 z-50 bg-ink-950/80 backdrop-blur-md border-b border-subtle">
+    <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+      <a href="../index.html" class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white text-sm">VF</div>
+        <span class="font-display font-semibold text-white text-lg tracking-tight">Vision Forge</span>
+      </a>
+      <div class="hidden md:flex items-center gap-8 text-sm text-slate-300">
+        <a href="../index.html#work" class="hover:text-white">Work</a>
+        <a href="../index.html#services" class="hover:text-white">Services</a>
+        <a href="../index.html#process" class="hover:text-white">Process</a>
+        <a href="index.html" class="text-white">Blog</a>
+      </div>
+      <a href="../index.html#contact" class="bg-accent-500 hover:bg-accent-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">Book a Call</a>
+    </div>
+  </nav>
+
+  <main class="pt-16">
+
+    <!-- Header -->
+    <section class="py-32 px-6 border-b border-subtle">
+      <div class="max-w-4xl mx-auto">
+        <p class="text-accent-400 text-sm font-medium uppercase tracking-wider mb-4">Blog</p>
+        <h1 class="font-display font-bold text-5xl sm:text-6xl text-white tracking-tight mb-6">
+          Notes on building<br/>real AI systems.
+        </h1>
+        <p class="text-xl text-slate-400 leading-relaxed max-w-2xl">
+          Technical methodology, opinionated takes, and lessons from production engineering
+          work in computer vision and AI.
+        </p>
+      </div>
+    </section>
+
+    <!-- Posts -->
+    <section class="py-24 px-6">
+      <div class="max-w-4xl mx-auto space-y-6">
+
+        <a href="ai-agency-2026.html" class="card-lift block bg-ink-900 border border-subtle rounded-2xl p-8 hover:border-accent-500/30">
+          <div class="flex items-center gap-3 mb-4">
+            <span class="bg-accent-500/15 text-accent-400 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider">Opinion</span>
+            <span class="text-slate-500 text-xs font-mono">2026-05-22 · 6 min read</span>
+          </div>
+          <h2 class="font-display font-bold text-2xl md:text-3xl text-white mb-3 leading-tight">
+            What an AI agency actually means in 2026 (and what it doesn't)
+          </h2>
+          <p class="text-slate-400 leading-relaxed mb-4">
+            The word "AI" on an agency website has lost most of its information value. Here's how to
+            tell the difference between firms that build real AI infrastructure and firms that wrap
+            a Gemini API call in a corporate website.
+          </p>
+          <p class="text-accent-400 text-sm font-medium">Read article →</p>
+        </a>
+
+        <a href="aoi-defect-classification-methodology.html" class="card-lift block bg-ink-900 border border-subtle rounded-2xl p-8 hover:border-accent-500/30">
+          <div class="flex items-center gap-3 mb-4">
+            <span class="bg-emerald-500/15 text-emerald-400 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider">Methodology</span>
+            <span class="text-slate-500 text-xs font-mono">2026-05-22 · 11 min read</span>
+          </div>
+          <h2 class="font-display font-bold text-2xl md:text-3xl text-white mb-3 leading-tight">
+            How we'd improve your AOI defect classification by 10% in 6 weeks
+          </h2>
+          <p class="text-slate-400 leading-relaxed mb-4">
+            A step-by-step technical walkthrough of how we approach automated optical inspection
+            improvement engagements — data audit, baseline benchmarking, augmentation strategy,
+            and the deployment gotchas most teams miss.
+          </p>
+          <p class="text-accent-400 text-sm font-medium">Read article →</p>
+        </a>
+
+        <a href="gaussian-splatting-property-showroom.html" class="card-lift block bg-ink-900 border border-subtle rounded-2xl p-8 hover:border-accent-500/30">
+          <div class="flex items-center gap-3 mb-4">
+            <span class="bg-amber-500/15 text-amber-400 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider">Industry</span>
+            <span class="text-slate-500 text-xs font-mono">2026-05-22 · 8 min read</span>
+          </div>
+          <h2 class="font-display font-bold text-2xl md:text-3xl text-white mb-3 leading-tight">
+            Why your property showroom should use Gaussian Splatting (and what it actually costs)
+          </h2>
+          <p class="text-slate-400 leading-relaxed mb-4">
+            Matterport scans look dated and cost RM 8–15k per unit. Gaussian Splatting walkthroughs
+            look better and cost a fraction. Here's the actual comparison, the workflow, and the
+            real numbers for a 50-unit development.
+          </p>
+          <p class="text-accent-400 text-sm font-medium">Read article →</p>
+        </a>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-ink-950 border-t border-subtle mt-24">
+    <div class="max-w-6xl mx-auto px-6 py-12 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <p class="text-slate-500 text-sm">© 2026 Vision Forge · Selangor, Malaysia</p>
+      <div class="flex items-center gap-6 text-sm text-slate-500">
+        <a href="../index.html" class="hover:text-white">← Back to home</a>
+        <a href="mailto:tgyuan.ai@gmail.com" class="hover:text-white">tgyuan.ai@gmail.com</a>
+        <a href="https://linkedin.com/in/tgy1221" target="_blank" rel="noopener noreferrer" class="hover:text-white">LinkedIn</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

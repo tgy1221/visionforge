@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Why your property showroom should use Gaussian Splatting — Vision Forge</title>
+  <meta name="description" content="Matterport scans look dated and cost RM 8–15k per unit. Gaussian Splatting walkthroughs look better and cost a fraction. Real comparison, real workflow, real numbers." />
+
+  <meta property="og:title" content="Why your property showroom should use Gaussian Splatting (and what it actually costs)" />
+  <meta property="og:description" content="A comparison of Matterport vs Gaussian Splatting for property developers — workflow, cost, and quality." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://tgy1221.github.io/visionforge/blog/gaussian-splatting-property-showroom.html" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      colors: {
+        ink: { 950: '#0A0F1E', 900: '#0F1729', 800: '#1A2238', 700: '#212B45' },
+        accent: { 400: '#60A5FA', 500: '#3B82F6', 600: '#2563EB' },
+        amber: { 400: '#FBBF24', 500: '#F59E0B' }
+      },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        display: ['Manrope', 'Inter', 'sans-serif'],
+        serif: ['Newsreader', 'Georgia', 'serif'],
+        mono: ['JetBrains Mono', 'monospace'],
+      }
+    }}}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    html, body { font-family: 'Inter', sans-serif; background-color: #0A0F1E; color: #FAFAFA; -webkit-font-smoothing: antialiased; }
+    .font-display { font-family: 'Manrope', sans-serif; letter-spacing: -0.02em; }
+    .font-serif { font-family: 'Newsreader', Georgia, serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .border-subtle { border-color: rgba(255, 255, 255, 0.08); }
+
+    .prose-vf p { font-size: 1.0625rem; line-height: 1.78; color: #CBD5E1; margin-bottom: 1.5rem; }
+    .prose-vf h2 { font-family: 'Manrope', sans-serif; font-weight: 700; letter-spacing: -0.02em; font-size: 1.875rem; color: #FAFAFA; margin-top: 3.5rem; margin-bottom: 1.25rem; }
+    .prose-vf h3 { font-family: 'Manrope', sans-serif; font-weight: 600; letter-spacing: -0.01em; font-size: 1.375rem; color: #F1F5F9; margin-top: 2.5rem; margin-bottom: 0.875rem; }
+    .prose-vf strong { color: #FFFFFF; font-weight: 600; }
+    .prose-vf em { color: #E2E8F0; }
+    .prose-vf a { color: #60A5FA; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+    .prose-vf a:hover { color: #93C5FD; }
+    .prose-vf ul, .prose-vf ol { margin-bottom: 1.5rem; padding-left: 1.5rem; }
+    .prose-vf li { font-size: 1.0625rem; line-height: 1.78; color: #CBD5E1; margin-bottom: 0.5rem; }
+    .prose-vf li::marker { color: #60A5FA; }
+    .prose-vf blockquote {
+      border-left: 3px solid #F59E0B; padding: 0.25rem 0 0.25rem 1.5rem;
+      font-family: 'Newsreader', Georgia, serif; font-size: 1.375rem; line-height: 1.6;
+      color: #F1F5F9; font-style: italic; margin: 2rem 0;
+    }
+    .prose-vf hr { border-color: rgba(255, 255, 255, 0.08); margin: 3rem 0; }
+
+    .compare-table {
+      width: 100%; border-collapse: collapse; margin: 2rem 0;
+      background: #0F1729; border-radius: 12px; overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .compare-table th, .compare-table td {
+      text-align: left; padding: 14px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 0.9375rem;
+    }
+    .compare-table th {
+      background: #1A2238; color: #FFFFFF;
+      font-family: 'Manrope', sans-serif; font-weight: 600;
+      font-size: 0.875rem;
+    }
+    .compare-table td { color: #CBD5E1; }
+    .compare-table .row-label { color: #94A3B8; font-weight: 500; font-size: 0.875rem; }
+    .compare-table .win { color: #34D399; font-weight: 600; }
+    .compare-table .meh { color: #FBBF24; }
+    .compare-table .lose { color: #94A3B8; }
+  </style>
+</head>
+<body class="antialiased">
+
+  <nav class="fixed top-0 inset-x-0 z-50 bg-ink-950/80 backdrop-blur-md border-b border-subtle">
+    <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+      <a href="../index.html" class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white text-sm">VF</div>
+        <span class="font-display font-semibold text-white text-lg tracking-tight">Vision Forge</span>
+      </a>
+      <div class="hidden md:flex items-center gap-8 text-sm text-slate-300">
+        <a href="../index.html#work" class="hover:text-white">Work</a>
+        <a href="../index.html#services" class="hover:text-white">Services</a>
+        <a href="../index.html#process" class="hover:text-white">Process</a>
+        <a href="index.html" class="text-white">Blog</a>
+      </div>
+      <a href="../index.html#contact" class="bg-accent-500 hover:bg-accent-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">Book a Call</a>
+    </div>
+  </nav>
+
+  <main class="pt-16">
+
+    <article class="py-20 px-6">
+      <div class="max-w-3xl mx-auto">
+
+        <header class="mb-16">
+          <a href="index.html" class="text-accent-400 text-sm font-medium hover:text-accent-300 mb-8 inline-block">← Back to blog</a>
+          <div class="flex items-center gap-3 mb-6">
+            <span class="bg-amber-500/15 text-amber-400 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider">Industry</span>
+            <span class="text-slate-500 text-xs font-mono">22 May 2026 · 8 min read</span>
+          </div>
+          <h1 class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight leading-[1.1] mb-6">
+            Why your property showroom should use Gaussian Splatting
+            <span style="background:linear-gradient(135deg,#FBBF24,#F59E0B);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;">(and what it actually costs)</span>
+          </h1>
+          <p class="text-xl text-slate-300 leading-relaxed font-serif italic">
+            For property developer marketing teams in Klang Valley and Penang considering
+            virtual walkthroughs — here's the actual comparison between Matterport,
+            traditional photography, and the new Gaussian Splatting approach.
+          </p>
+        </header>
+
+        <div class="prose-vf">
+
+          <p>
+            If you're marketing a residential development, hotel, or commercial space in
+            Malaysia in 2026, you have three realistic options for virtual representation:
+            high-end photography, Matterport (or similar 360° capture), and the newer
+            <strong>3D Gaussian Splatting</strong> walkthrough. The third option is the
+            interesting one because it didn't exist commercially two years ago and most
+            marketing teams haven't seen it yet.
+          </p>
+
+          <p>
+            This post is the actual comparison — quality, cost, workflow, deliverables —
+            for a developer trying to decide which to commission.
+          </p>
+
+          <h2>Quick technical primer</h2>
+
+          <p>
+            <strong>Photography</strong> is photography. The viewer sees flat 2D images.
+            They can't navigate the space, but image quality is unlimited.
+          </p>
+
+          <p>
+            <strong>Matterport</strong> uses a 360° camera at fixed positions inside the
+            space, then stitches the images into a navigable tour. You can teleport between
+            capture points and pan around at each one. The space feels real but movement
+            is restricted.
+          </p>
+
+          <p>
+            <strong>Gaussian Splatting</strong> reconstructs the entire 3D space from a
+            video walkthrough. The output is a continuous 3D scene — you can move freely
+            anywhere, view from any angle, even ones the camera never visited. Visual
+            quality is photorealistic because the rendering is based on real captured imagery,
+            not 3D models.
+          </p>
+
+          <p>
+            The key technical difference: Matterport gives you a graph of discrete viewpoints;
+            Gaussian Splatting gives you a continuous 3D field. It's the difference between
+            looking at a slideshow of a room and walking through it.
+          </p>
+
+          <h2>Side-by-side comparison</h2>
+
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Photography</th>
+                <th>Matterport</th>
+                <th>Gaussian Splatting</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="row-label">Cost per unit</td>
+                <td class="lose">RM 1.5–4k</td>
+                <td class="lose">RM 8–15k</td>
+                <td class="win">RM 3–8k</td>
+              </tr>
+              <tr>
+                <td class="row-label">Free navigation</td>
+                <td class="lose">No</td>
+                <td class="meh">Teleport only</td>
+                <td class="win">Yes (continuous)</td>
+              </tr>
+              <tr>
+                <td class="row-label">Visual realism</td>
+                <td class="win">Highest (static)</td>
+                <td class="meh">Medium</td>
+                <td class="win">High (dynamic)</td>
+              </tr>
+              <tr>
+                <td class="row-label">Mobile playback</td>
+                <td class="win">Excellent</td>
+                <td class="win">Good</td>
+                <td class="meh">Good on modern phones</td>
+              </tr>
+              <tr>
+                <td class="row-label">Time to capture (one unit)</td>
+                <td class="win">2–4 hours</td>
+                <td class="meh">4–8 hours</td>
+                <td class="win">1–2 hours</td>
+              </tr>
+              <tr>
+                <td class="row-label">Delivery time</td>
+                <td class="win">2–3 days</td>
+                <td class="win">2–3 days</td>
+                <td class="meh">3–5 days</td>
+              </tr>
+              <tr>
+                <td class="row-label">Embeds anywhere?</td>
+                <td class="win">Yes (img tag)</td>
+                <td class="win">iframe</td>
+                <td class="win">iframe + web viewer</td>
+              </tr>
+              <tr>
+                <td class="row-label">Looks dated by 2027?</td>
+                <td class="meh">No</td>
+                <td class="meh">Already starting</td>
+                <td class="win">No (state of art)</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p>
+            Gaussian Splatting beats Matterport on cost, capture time, navigation, and
+            future-proofing. It loses slightly on first-load weight (file sizes are larger
+            than 360° stitched images), and it's newer so fewer agencies can deliver it well.
+          </p>
+
+          <blockquote>
+            "If you would not buy a Matterport scan today, you definitely should not buy one
+            in 2027 — the technology has been visibly leapfrogged."
+          </blockquote>
+
+          <h2>What it looks like for a real project</h2>
+
+          <p>
+            Let's price out a hypothetical: a property developer launching a residential
+            development with 50 show units across two tower types. Marketing wants virtual
+            walkthroughs of representative units.
+          </p>
+
+          <h3>Option A — Matterport</h3>
+
+          <ul>
+            <li>Cost: RM 10k × 8 representative units = <strong>RM 80,000</strong></li>
+            <li>Capture: 8 days (1 unit / day)</li>
+            <li>Delivery: 2 weeks total</li>
+            <li>Buyers see: 8 navigable tours with teleport-to-viewpoint UX</li>
+          </ul>
+
+          <h3>Option B — Gaussian Splatting</h3>
+
+          <ul>
+            <li>Cost: RM 5k × 8 representative units + RM 1.5k/month hosting = <strong>RM 40,000 + RM 18k/year</strong></li>
+            <li>Capture: 4 days (2 units / day)</li>
+            <li>Delivery: 2 weeks total</li>
+            <li>Buyers see: 8 continuous 3D walkthroughs with free movement, embeddable in your sales site, WhatsApp shareable as a link</li>
+          </ul>
+
+          <p>
+            For this scenario, Gaussian Splatting costs roughly half over the first year,
+            captures faster, and produces a better viewing experience. The hosting cost is
+            real but small compared to the savings.
+          </p>
+
+          <p>
+            Where Matterport still wins: <em>existing buildings being re-listed</em> where
+            you already paid for the scan and don't need to recapture. If you have a
+            recent Matterport, keep it. If you're commissioning new captures in 2026, the
+            calculation flips.
+          </p>
+
+          <h2>The workflow</h2>
+
+          <p>
+            From the developer's side, a Gaussian Splatting engagement looks like this:
+          </p>
+
+          <ol>
+            <li><strong>Site visit + capture</strong> — One person, one phone or compact
+            camera, 30–90 minutes per unit. We walk the space following a defined path that
+            covers all viewing angles. No specialised hardware.</li>
+            <li><strong>Processing</strong> — 24–48 hours of GPU compute to reconstruct the
+            3D scene from the captured video. This happens on our infrastructure, not yours.</li>
+            <li><strong>Web viewer setup</strong> — We deliver an embeddable interactive
+            viewer (an iframe) that runs in any modern browser. Works on phones too.</li>
+            <li><strong>Handoff</strong> — You receive the embed code, the raw scene files
+            (so you can move to another vendor or self-host), and basic analytics.</li>
+          </ol>
+
+          <p>
+            For a developer with an existing sales website, the integration is one line
+            of HTML per unit. For a sales gallery, the viewer can be set up to autoload
+            on tablet kiosks.
+          </p>
+
+          <h2>What the technology cannot yet do</h2>
+
+          <p>
+            Honesty matters. Three things to know:
+          </p>
+
+          <ul>
+            <li><strong>Outdoor scenes are harder than interiors.</strong> Plants moving in
+            wind, changing light, and large spaces all degrade quality. We do them, but they
+            take longer and cost more.</li>
+            <li><strong>Reflective surfaces (mirrors, polished marble, large windows) are
+            tricky.</strong> The reconstruction can produce artifacts. We've gotten quite
+            good at handling them but it's still the highest source of quality issues.</li>
+            <li><strong>The first time you see a Gaussian Splat on a low-end phone, the
+            load time can be a few seconds.</strong> We optimise file sizes per project, but
+            it's not as instant as a JPEG.</li>
+          </ul>
+
+          <p>
+            We bring these up during discovery calls. If your buyer audience is heavily
+            entry-level phones, we'll tell you to also keep a 2D photo gallery for
+            graceful degradation.
+          </p>
+
+          <h2>Why we can deliver this in Malaysia</h2>
+
+          <p>
+            Vision Forge's founder did peer-reviewed research on 4D scene reconstruction
+            (the temporal extension of Gaussian Splatting) at Monash University Malaysia,
+            published at AAAI 2026. We have the technical depth to handle edge cases — bad
+            captures, partially occluded scenes, reflective spaces — that off-the-shelf
+            consumer tools fail on.
+          </p>
+
+          <p>
+            For Malaysian developers, the practical advantages are:
+          </p>
+
+          <ul>
+            <li>Local capture (Klang Valley, Penang, JB) — no overseas vendor coordination</li>
+            <li>Local pricing, local invoicing, local support</li>
+            <li>Direct technical contact rather than account managers</li>
+            <li>Open file formats — you can take the scene to any other vendor later</li>
+          </ul>
+
+          <hr/>
+
+          <p class="text-slate-500 text-sm">
+            <em>If you're planning new property captures in 2026 and want to see what
+            Gaussian Splatting looks like for your specific project, we offer a free pilot
+            on one unit in exchange for case study rights. Just ask.</em>
+          </p>
+
+        </div>
+
+        <div class="mt-16 pt-12 border-t border-subtle">
+          <div class="bg-gradient-to-br from-amber-500/15 to-ink-900 border border-amber-500/20 rounded-2xl p-8">
+            <h3 class="font-display font-bold text-2xl text-white mb-3">Considering a virtual walkthrough?</h3>
+            <p class="text-slate-400 mb-6">30-minute call. We'll look at your project, share comparable examples, and quote honestly. Free pilot available for the first developer per quarter.</p>
+            <a href="../index.html#contact" class="inline-block bg-accent-500 hover:bg-accent-600 text-white font-semibold px-6 py-3 rounded-lg transition-colors">
+              Book a Discovery Call →
+            </a>
+          </div>
+        </div>
+
+        <div class="mt-12 pt-8 border-t border-subtle flex items-center gap-4">
+          <div class="w-12 h-12 rounded-full bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white">TG</div>
+          <div>
+            <p class="text-white font-semibold">Tan Guan Yuan</p>
+            <p class="text-slate-500 text-sm">PhD researcher · FLAG-4D at AAAI 2026 · Founder, Vision Forge</p>
+          </div>
+        </div>
+
+      </div>
+    </article>
+
+  </main>
+
+  <footer class="bg-ink-950 border-t border-subtle">
+    <div class="max-w-6xl mx-auto px-6 py-12 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <p class="text-slate-500 text-sm">© 2026 Vision Forge · Selangor, Malaysia</p>
+      <div class="flex items-center gap-6 text-sm text-slate-500">
+        <a href="index.html" class="hover:text-white">All posts</a>
+        <a href="mailto:tgyuan.ai@gmail.com" class="hover:text-white">Email</a>
+        <a href="https://linkedin.com/in/tgy1221" target="_blank" rel="noopener noreferrer" class="hover:text-white">LinkedIn</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
