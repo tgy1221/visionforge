@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <!-- Background gradient -->
+    <radialGradient id="bgGrad" cx="85%" cy="15%" r="80%">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.18"/>
+      <stop offset="40%" stop-color="#1A2238" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#0A0F1E" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bgGrad2" cx="10%" cy="95%" r="70%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0A0F1E" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Logo gradient -->
+    <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <!-- Headline accent -->
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#A78BFA"/>
+    </linearGradient>
+    <!-- Subtle grid pattern -->
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="rgba(255,255,255,0.025)" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Base -->
+  <rect width="1200" height="630" fill="#0A0F1E"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <rect width="1200" height="630" fill="url(#bgGrad)"/>
+  <rect width="1200" height="630" fill="url(#bgGrad2)"/>
+
+  <!-- Decorative corner brackets -->
+  <g stroke="rgba(96,165,250,0.35)" stroke-width="1.5" fill="none">
+    <path d="M 48 48 L 48 80 M 48 48 L 80 48"/>
+    <path d="M 1152 48 L 1152 80 M 1152 48 L 1120 48"/>
+    <path d="M 48 582 L 48 550 M 48 582 L 80 582"/>
+    <path d="M 1152 582 L 1152 550 M 1152 582 L 1120 582"/>
+  </g>
+
+  <!-- Logo + wordmark -->
+  <g transform="translate(80, 80)">
+    <rect width="56" height="56" rx="12" fill="url(#logoGrad)"/>
+    <text x="28" y="38" text-anchor="middle"
+          font-family="Manrope, Inter, sans-serif" font-weight="800" font-size="22"
+          fill="#FFFFFF">VF</text>
+    <text x="76" y="36" font-family="Manrope, Inter, sans-serif"
+          font-weight="700" font-size="26" fill="#FFFFFF"
+          letter-spacing="-0.5">Vision Forge</text>
+  </g>
+
+  <!-- Status badge -->
+  <g transform="translate(80, 180)">
+    <rect width="380" height="36" rx="18"
+          fill="rgba(59,130,246,0.12)"
+          stroke="rgba(59,130,246,0.25)" stroke-width="1"/>
+    <circle cx="22" cy="18" r="4" fill="#3B82F6"/>
+    <text x="40" y="23" font-family="Inter, sans-serif"
+          font-weight="500" font-size="13" fill="#60A5FA"
+          letter-spacing="0.5">PHD COMPUTER VISION · BASED IN MALAYSIA</text>
+  </g>
+
+  <!-- Headline -->
+  <text x="80" y="290" font-family="Manrope, Inter, sans-serif"
+        font-weight="800" font-size="64" fill="#FAFAFA"
+        letter-spacing="-2">Computer vision and AI</text>
+  <text x="80" y="368" font-family="Manrope, Inter, sans-serif"
+        font-weight="800" font-size="64" fill="#FAFAFA"
+        letter-spacing="-2">engineering,</text>
+  <text x="468" y="368" font-family="Manrope, Inter, sans-serif"
+        font-weight="800" font-size="64" fill="url(#accentGrad)"
+        letter-spacing="-2">built by researchers.</text>
+
+  <!-- Tagline -->
+  <text x="80" y="440" font-family="Inter, sans-serif"
+        font-weight="400" font-size="22" fill="#CBD5E1">
+    Production CV for industrial clients · Modern AI for SMEs · Published at AAAI 2026
+  </text>
+
+  <!-- Bottom row: credentials -->
+  <g transform="translate(80, 510)">
+    <rect width="1040" height="1" fill="rgba(255,255,255,0.08)"/>
+
+    <g transform="translate(0, 30)">
+      <circle cx="6" cy="-4" r="3" fill="#60A5FA"/>
+      <text x="18" y="0" font-family="Manrope, Inter, sans-serif"
+            font-weight="600" font-size="18" fill="#FAFAFA">AAAI 2026</text>
+    </g>
+    <g transform="translate(180, 30)">
+      <circle cx="6" cy="-4" r="3" fill="#60A5FA"/>
+      <text x="18" y="0" font-family="Manrope, Inter, sans-serif"
+            font-weight="600" font-size="18" fill="#FAFAFA">Monash University</text>
+    </g>
+    <g transform="translate(440, 30)">
+      <circle cx="6" cy="-4" r="3" fill="#60A5FA"/>
+      <text x="18" y="0" font-family="Manrope, Inter, sans-serif"
+            font-weight="600" font-size="18" fill="#FAFAFA">Intel</text>
+    </g>
+    <g transform="translate(560, 30)">
+      <circle cx="6" cy="-4" r="3" fill="#60A5FA"/>
+      <text x="18" y="0" font-family="Manrope, Inter, sans-serif"
+            font-weight="600" font-size="18" fill="#FAFAFA">Penang Semiconductor</text>
+    </g>
+
+    <!-- URL bottom right -->
+    <text x="1040" y="30" text-anchor="end"
+          font-family="JetBrains Mono, monospace" font-size="14"
+          fill="#94A3B8" letter-spacing="0.5">visionforge.my</text>
+  </g>
+</svg>
