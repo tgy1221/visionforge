@@ -148,73 +148,109 @@
     <section id="case-study" class="py-24 px-6 border-t section-divider">
       <div class="max-w-5xl mx-auto">
 
-        <p class="text-brand-blue text-sm font-medium uppercase tracking-wider mb-2">Case Study</p>
-        <h2 class="text-3xl font-bold text-white mb-2">
-          Semiconductor Defect Classification
-        </h2>
-        <p class="text-slate-400 text-sm mb-12">
-          Client: A leading Malaysian semiconductor visual inspection company · 2021–2022
+        <p class="text-brand-blue text-sm font-medium uppercase tracking-wider mb-2">Selected Work</p>
+        <h2 class="text-3xl font-bold text-white mb-4">Research & Industry Projects</h2>
+        <p class="text-slate-400 max-w-2xl mb-16">
+          Work spanning peer-reviewed AI research and production computer vision engineering.
         </p>
 
-        <!-- Metric cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-12">
-          <div class="bg-slate-800/60 border border-white/10 rounded-xl p-6">
-            <p class="text-4xl font-bold text-white mb-1">+15%</p>
-            <p class="text-slate-400 text-sm">Defect classification accuracy improvement</p>
+        <!-- Showcase 1: AAAI 2026 Research -->
+        <div class="mb-16 bg-slate-800/40 border border-brand-blue/20 rounded-2xl p-8 md:p-10">
+          <div class="flex flex-wrap items-center gap-3 mb-4">
+            <span class="bg-brand-blue/20 text-brand-blue text-xs font-semibold px-3 py-1 rounded-full">AAAI 2026</span>
+            <span class="bg-slate-700 text-slate-300 text-xs px-3 py-1 rounded-full">Peer-reviewed</span>
+            <span class="bg-slate-700 text-slate-300 text-xs px-3 py-1 rounded-full">4D Reconstruction</span>
           </div>
-          <div class="bg-slate-800/60 border border-white/10 rounded-xl p-6">
-            <p class="text-4xl font-bold text-white mb-1">EfficientNet</p>
-            <p class="text-slate-400 text-sm">Deep learning architecture used</p>
-          </div>
-          <div class="bg-slate-800/60 border border-white/10 rounded-xl p-6">
-            <p class="text-4xl font-bold text-white mb-1">Production</p>
-            <p class="text-slate-400 text-sm">Deployed on live inspection line</p>
+          <h3 class="text-2xl font-bold text-white mb-3">FLAG-4D: Spatially-Varying Motion for 4D Reconstruction</h3>
+          <p class="text-slate-400 text-sm mb-6">Monash University Malaysia · Published at AAAI 2026 (Association for the Advancement of Artificial Intelligence)</p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div>
+              <p class="text-slate-300 leading-relaxed mb-4">
+                FLAG-4D introduces a spatially-varying motion basis for reconstructing dynamic 4D scenes
+                from monocular video — recovering geometry, appearance, and motion simultaneously without
+                per-frame supervision.
+              </p>
+              <p class="text-slate-300 leading-relaxed">
+                The method addresses a core limitation in Neural Radiance Fields and Gaussian Splatting:
+                existing approaches assume globally-uniform motion, which breaks down for scenes with
+                independently moving objects. FLAG-4D learns a scene-adaptive motion decomposition,
+                producing sharper reconstructions on complex real-world video.
+              </p>
+            </div>
+            <div>
+              <h4 class="text-white font-semibold mb-3">Applications</h4>
+              <ul class="space-y-2 text-slate-300 text-sm">
+                <li class="flex items-start gap-2"><span class="text-brand-blue mt-0.5">→</span> Property & real estate 3D capture (interactive walkthroughs)</li>
+                <li class="flex items-start gap-2"><span class="text-brand-blue mt-0.5">→</span> Sports motion analysis (3D athlete tracking from single camera)</li>
+                <li class="flex items-start gap-2"><span class="text-brand-blue mt-0.5">→</span> Industrial scene reconstruction for spatial measurement</li>
+                <li class="flex items-start gap-2"><span class="text-brand-blue mt-0.5">→</span> Medical motion capture without specialised hardware</li>
+              </ul>
+            </div>
           </div>
         </div>
 
-        <!-- Case study body -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
-          <div>
-            <h3 class="text-white font-semibold text-lg mb-3">The Challenge</h3>
-            <p class="text-slate-300 leading-relaxed mb-6">
-              The client's automated optical inspection (AOI) system was producing unacceptable
-              false-positive rates that required costly manual re-inspection of flagged boards.
-              The existing classifier had limited ability to generalise across new product lines
-              and struggled with rare defect classes that had few training examples.
-            </p>
-
-            <h3 class="text-white font-semibold text-lg mb-3">The Approach</h3>
-            <p class="text-slate-300 leading-relaxed">
-              I designed and trained a custom EfficientNet-based defect classifier with a
-              domain-specific augmentation pipeline — rotation invariance for component orientation
-              and synthetic defect injection for rare defect classes. Transfer learning from
-              ImageNet was fine-tuned on the client's inspection image dataset with careful
-              class-balancing to address the extreme imbalance between pass and fail samples.
-            </p>
+        <!-- Showcase 2: Semiconductor Case Study -->
+        <div class="bg-slate-800/40 border border-white/10 rounded-2xl p-8 md:p-10">
+          <div class="flex flex-wrap items-center gap-3 mb-4">
+            <span class="bg-green-500/20 text-green-400 text-xs font-semibold px-3 py-1 rounded-full">Production Deployed</span>
+            <span class="bg-slate-700 text-slate-300 text-xs px-3 py-1 rounded-full">Defect Classification</span>
+            <span class="bg-slate-700 text-slate-300 text-xs px-3 py-1 rounded-full">Semiconductor</span>
           </div>
-          <div>
-            <h3 class="text-white font-semibold text-lg mb-3">The Result</h3>
-            <p class="text-slate-300 leading-relaxed mb-6">
-              Classification accuracy improved by <strong class="text-white">15% over the production baseline</strong>,
-              reducing manual re-inspection labour and improving throughput on the inspection line.
-              The model was deployed to a live production environment and validated on held-out test data
-              from new product lines not seen during training.
-            </p>
+          <h3 class="text-2xl font-bold text-white mb-3">AOI Defect Classification — +15% Accuracy</h3>
+          <p class="text-slate-400 text-sm mb-8">Client: A Penang-based semiconductor company · Confidential</p>
 
-            <h3 class="text-white font-semibold text-lg mb-3">Why This Matters for You</h3>
-            <p class="text-slate-300 leading-relaxed">
-              AOI defect classification is a solved problem at scale — but getting it to work
-              reliably on your specific process, defect taxonomy, and false-positive tolerance
-              is where most generalist vendors fail. I've done it in production. If you have
-              an inspection accuracy or false-escape problem, I'd like to understand it.
-            </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
+            <div class="bg-slate-900/60 rounded-xl p-5 text-center">
+              <p class="text-3xl font-bold text-white mb-1">+15%</p>
+              <p class="text-slate-400 text-sm">Classification accuracy vs. production baseline</p>
+            </div>
+            <div class="bg-slate-900/60 rounded-xl p-5 text-center">
+              <p class="text-3xl font-bold text-white mb-1">↓ FP</p>
+              <p class="text-slate-400 text-sm">Reduced false-positive rate on AOI inspection line</p>
+            </div>
+            <div class="bg-slate-900/60 rounded-xl p-5 text-center">
+              <p class="text-3xl font-bold text-white mb-1">Live</p>
+              <p class="text-slate-400 text-sm">Validated on production inspection data</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div>
+              <h4 class="text-white font-semibold mb-2">The Problem</h4>
+              <p class="text-slate-300 text-sm leading-relaxed mb-4">
+                High false-positive rates on an automated optical inspection line were forcing
+                costly manual re-inspection of correctly-assembled boards. The existing classifier
+                could not generalise across new product lines or handle rare defect classes
+                with limited training samples.
+              </p>
+              <h4 class="text-white font-semibold mb-2">The Approach</h4>
+              <p class="text-slate-300 text-sm leading-relaxed">
+                EfficientNet fine-tuned with domain-specific augmentation (orientation invariance,
+                synthetic rare-defect injection) and class-balanced training. Validated on
+                held-out data from product lines not seen during training.
+              </p>
+            </div>
+            <div>
+              <h4 class="text-white font-semibold mb-2">Why It's Hard</h4>
+              <p class="text-slate-300 text-sm leading-relaxed mb-4">
+                Semiconductor inspection datasets are small, class-imbalanced, and product-specific.
+                Generic CV solutions from general-purpose vendors routinely fail because they're
+                not trained on the right defect taxonomy or process conditions. This requires
+                both research-grade methodology and production engineering discipline.
+              </p>
+              <p class="text-slate-400 text-sm italic">
+                If you have an accuracy or false-escape problem on any inspection process,
+                this is exactly the kind of work I take on.
+              </p>
+            </div>
           </div>
         </div>
 
-        <div class="mt-12 pt-8 border-t section-divider">
+        <div class="mt-10">
           <a href="#contact"
              class="inline-flex items-center gap-2 bg-brand-blue hover:bg-brand-blueDark text-white font-medium px-6 py-3 rounded-lg transition-colors">
-            Have a similar problem? Book a 30-min call →
+            Discuss your CV problem →
           </a>
         </div>
 
