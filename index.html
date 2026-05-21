@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vision Forge — Computer Vision & AI for Malaysian Industry</title>
-  <meta name="description" content="PhD-level computer vision and AI systems for Malaysian businesses. Semiconductor inspection, 3D capture, and custom AI solutions." />
+  <title>Vision Forge — Computer Vision & AI Engineering · Malaysia</title>
+  <meta name="description" content="PhD-led computer vision and AI engineering for industrial and SME clients. Semiconductor inspection, 3D capture, custom AI systems. Published at AAAI 2026." />
 
   <!-- Open Graph -->
-  <meta property="og:title" content="Vision Forge — Computer Vision & AI" />
-  <meta property="og:description" content="PhD-level CV work other agencies can't touch. Based in Malaysia." />
+  <meta property="og:title" content="Vision Forge — Computer Vision & AI Engineering" />
+  <meta property="og:description" content="PhD-led CV and AI systems for industrial and SME clients. AAAI 2026 research applied to production." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://tgy1221.github.io/visionforge" />
   <meta property="og:image" content="https://tgy1221.github.io/visionforge/assets/og.png" />
@@ -20,312 +20,1092 @@
       theme: {
         extend: {
           colors: {
-            brand: {
-              blue: '#3B82F6',
-              blueDark: '#2563EB',
+            ink: {
+              950: '#0A0F1E',
+              900: '#0F1729',
+              800: '#1A2238',
+              700: '#212B45',
+            },
+            accent: {
+              50: '#EFF6FF',
+              400: '#60A5FA',
+              500: '#3B82F6',
+              600: '#2563EB',
+            },
+            amber: {
+              400: '#FBBF24',
+              500: '#F59E0B',
             }
           },
           fontFamily: {
             sans: ['Inter', 'system-ui', 'sans-serif'],
-          }
+            display: ['Manrope', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
         }
       }
     }
   </script>
 
-  <!-- Inter font -->
+  <!-- Premium fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
   <style>
-    body { font-family: 'Inter', system-ui, sans-serif; background-color: #0F172A; color: #F8FAFC; }
-    .section-divider { border-color: rgba(255,255,255,0.08); }
+    :root {
+      --ink-950: #0A0F1E;
+      --ink-900: #0F1729;
+      --ink-800: #1A2238;
+      --accent: #3B82F6;
+    }
+    html, body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: var(--ink-950);
+      color: #FAFAFA;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .font-display { font-family: 'Manrope', Inter, sans-serif; letter-spacing: -0.02em; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Gradient backgrounds */
+    .bg-hero-gradient {
+      background:
+        radial-gradient(ellipse at top right, rgba(96, 165, 250, 0.12), transparent 60%),
+        radial-gradient(ellipse at bottom left, rgba(245, 158, 11, 0.06), transparent 60%),
+        linear-gradient(180deg, #0A0F1E 0%, #0F1729 100%);
+    }
+    .text-gradient {
+      background: linear-gradient(135deg, #60A5FA 0%, #A78BFA 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Card hover lift */
+    .card-lift {
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s, box-shadow 0.3s;
+    }
+    .card-lift:hover {
+      transform: translateY(-4px);
+      border-color: rgba(96, 165, 250, 0.3);
+      box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(96, 165, 250, 0.1);
+    }
+
+    /* Subtle borders */
+    .border-subtle { border-color: rgba(255, 255, 255, 0.08); }
+    .border-default { border-color: rgba(255, 255, 255, 0.12); }
+
+    /* Scroll fade in */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.7s ease-out, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Glow on focus button */
+    .btn-glow {
+      box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+      transition: all 0.3s ease;
+    }
+    .btn-glow:hover {
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15), 0 8px 24px -4px rgba(59, 130, 246, 0.35);
+    }
+
+    /* FAQ accordion */
+    .faq-item summary {
+      list-style: none;
+      cursor: pointer;
+    }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-icon { transition: transform 0.3s ease; }
+    .faq-item[open] .faq-icon { transform: rotate(45deg); }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: var(--ink-950); }
+    ::-webkit-scrollbar-thumb { background: var(--ink-800); border-radius: 5px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--ink-700); }
+
+    /* Subtle grid pattern overlay */
+    .bg-grid {
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    /* Focus visible */
+    *:focus-visible {
+      outline: 2px solid #60A5FA;
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
   </style>
 </head>
 <body class="antialiased">
 
-  <!-- NAV -->
-  <nav class="fixed top-0 left-0 right-0 z-50 bg-[#0F172A]/90 backdrop-blur-sm border-b border-white/10">
-    <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
-      <span class="text-white font-semibold text-lg tracking-tight">Vision Forge</span>
-      <a href="#contact"
-         class="bg-brand-blue hover:bg-brand-blueDark text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+  <!-- =================== NAV =================== -->
+  <nav class="fixed top-0 inset-x-0 z-50 bg-ink-950/80 backdrop-blur-md border-b border-subtle transition-shadow">
+    <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+      <a href="#top" class="flex items-center gap-2.5 group">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white text-sm">VF</div>
+        <span class="font-display font-semibold text-white text-lg tracking-tight">Vision Forge</span>
+      </a>
+      <div class="hidden md:flex items-center gap-8 text-sm text-slate-300">
+        <a href="#work" class="hover:text-white transition-colors">Work</a>
+        <a href="#services" class="hover:text-white transition-colors">Services</a>
+        <a href="#process" class="hover:text-white transition-colors">Process</a>
+        <a href="#faq" class="hover:text-white transition-colors">FAQ</a>
+      </div>
+      <a href="#contact" class="btn-glow bg-accent-500 hover:bg-accent-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
         Book a Call
       </a>
     </div>
   </nav>
 
-  <!-- MAIN CONTENT -->
-  <main class="pt-16">
-    <!-- HERO -->
-    <section class="min-h-screen flex items-center py-24 px-6">
-      <div class="max-w-5xl mx-auto">
-        <div class="inline-flex items-center gap-2 bg-brand-blue/10 border border-brand-blue/30 text-brand-blue text-sm font-medium px-3 py-1 rounded-full mb-6">
-          <span class="w-2 h-2 bg-brand-blue rounded-full"></span>
-          Based in Malaysia · PhD Computer Vision
+  <main id="top" class="pt-16">
+
+    <!-- =================== HERO =================== -->
+    <section class="relative bg-hero-gradient overflow-hidden">
+      <div class="absolute inset-0 bg-grid opacity-40"></div>
+      <div class="relative max-w-6xl mx-auto px-6 pt-24 pb-32">
+
+        <div class="inline-flex items-center gap-2 bg-accent-500/10 border border-accent-500/20 text-accent-400 text-xs font-medium px-3 py-1.5 rounded-full mb-8 reveal">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-accent-500"></span>
+          </span>
+          Now accepting Q3 2026 engagements · Based in Malaysia
         </div>
 
-        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight mb-6">
-          PhD-level computer vision<br />
-          <span class="text-brand-blue">for Malaysian industry.</span>
+        <h1 class="font-display font-bold text-5xl sm:text-6xl lg:text-7xl text-white leading-[1.05] tracking-tight mb-8 max-w-4xl reveal">
+          Computer vision and AI engineering,
+          <span class="text-gradient">built by researchers.</span>
         </h1>
 
-        <p class="text-xl text-slate-300 max-w-2xl mb-4">
-          We build AI and computer vision systems for businesses with technical problems
-          other agencies can't touch — semiconductor inspection, 3D capture, motion analysis,
-          and custom AI solutions.
+        <p class="text-xl text-slate-300 max-w-2xl leading-relaxed mb-4 reveal">
+          We design and ship production computer vision systems for industrial clients —
+          semiconductor inspection, 3D capture, motion analysis — and modern AI-enabled web
+          applications for businesses that need to ship fast.
         </p>
-        <p class="text-slate-400 max-w-xl mb-10">
-          Published at AAAI 2026. Internship experience at Intel and ViTrox.
-          We also build websites and AI tools for SMEs when you need to ship fast.
+        <p class="text-base text-slate-400 max-w-2xl mb-12 reveal">
+          Led by a PhD researcher published at AAAI 2026 with production experience at
+          <span class="text-slate-200">Intel</span> and Malaysian semiconductor industry.
+          Operating out of Selangor, Malaysia.
         </p>
 
-        <div class="flex flex-col sm:flex-row gap-4">
-          <a href="#contact"
-             class="bg-brand-blue hover:bg-brand-blueDark text-white font-semibold px-6 py-3 rounded-lg transition-colors text-center">
-            Book a Discovery Call
+        <div class="flex flex-col sm:flex-row gap-4 mb-20 reveal">
+          <a href="#contact" class="btn-glow bg-accent-500 hover:bg-accent-600 text-white font-semibold px-7 py-3.5 rounded-lg transition-colors text-center">
+            Book a Discovery Call →
           </a>
-          <a href="#case-study"
-             class="border border-white/20 hover:border-white/40 text-white font-medium px-6 py-3 rounded-lg transition-colors text-center">
-            See the Case Study ↓
+          <a href="#work" class="border border-default hover:border-white/30 hover:bg-white/5 text-white font-medium px-7 py-3.5 rounded-lg transition-all text-center">
+            View Selected Work
           </a>
+        </div>
+
+        <!-- Hero stats -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-6 pt-12 border-t border-subtle reveal">
+          <div>
+            <p class="font-display font-bold text-3xl text-white mb-1">+15%</p>
+            <p class="text-sm text-slate-400">AOI accuracy gain<br/>on production line</p>
+          </div>
+          <div>
+            <p class="font-display font-bold text-3xl text-white mb-1">AAAI</p>
+            <p class="text-sm text-slate-400">2026 publication<br/>peer-reviewed</p>
+          </div>
+          <div>
+            <p class="font-display font-bold text-3xl text-white mb-1">4D</p>
+            <p class="text-sm text-slate-400">scene reconstruction<br/>research lineage</p>
+          </div>
+          <div>
+            <p class="font-display font-bold text-3xl text-white mb-1">&lt; 14d</p>
+            <p class="text-sm text-slate-400">typical SME build<br/>delivery time</p>
+          </div>
         </div>
       </div>
     </section>
-    <!-- FOUNDER -->
-    <section class="py-24 px-6 border-t section-divider">
-      <div class="max-w-5xl mx-auto">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-12 items-start">
 
-          <!-- Photo column -->
-          <div class="md:col-span-1">
-            <img src="assets/photo.jpg"
-                 alt="Tan Guan Yuan"
-                 class="w-48 h-48 rounded-2xl object-cover object-top mb-6 md:w-full md:h-64"
-                 onerror="this.style.display='none'" />
+    <!-- =================== TRUST BAR =================== -->
+    <section class="border-y border-subtle bg-ink-900">
+      <div class="max-w-6xl mx-auto px-6 py-12">
+        <p class="text-xs font-medium uppercase tracking-[0.2em] text-slate-500 text-center mb-8">
+          Research · Industry · Education
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-x-12 gap-y-6 text-slate-400">
+          <div class="flex items-center gap-2 text-base font-display font-semibold">
+            <span class="w-1.5 h-1.5 rounded-full bg-accent-500"></span>
+            AAAI 2026
+          </div>
+          <div class="flex items-center gap-2 text-base font-display font-semibold">
+            <span class="w-1.5 h-1.5 rounded-full bg-accent-500"></span>
+            Monash University Malaysia
+          </div>
+          <div class="flex items-center gap-2 text-base font-display font-semibold">
+            <span class="w-1.5 h-1.5 rounded-full bg-accent-500"></span>
+            Intel Corporation
+          </div>
+          <div class="flex items-center gap-2 text-base font-display font-semibold">
+            <span class="w-1.5 h-1.5 rounded-full bg-accent-500"></span>
+            Penang Semiconductor Ecosystem
+          </div>
+        </div>
+      </div>
+    </section>
 
-            <!-- Credential chips -->
+    <!-- =================== WHAT WE SOLVE =================== -->
+    <section class="py-32 px-6">
+      <div class="max-w-6xl mx-auto">
+        <div class="max-w-3xl mb-20 reveal">
+          <p class="text-accent-400 text-sm font-medium uppercase tracking-wider mb-4">What We Solve</p>
+          <h2 class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight mb-6">
+            Three classes of problems<br/>most agencies cannot touch.
+          </h2>
+          <p class="text-lg text-slate-400 leading-relaxed">
+            Generalist development shops do landing pages and basic AI integrations.
+            Vision Forge handles the hard problems on top — the ones requiring research-grade
+            methodology to deliver correctly in production.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+          <div class="card-lift bg-ink-900 border border-subtle rounded-2xl p-8 reveal">
+            <div class="w-12 h-12 rounded-xl bg-accent-500/10 border border-accent-500/20 flex items-center justify-center mb-6 text-2xl">⚙️</div>
+            <h3 class="font-display font-semibold text-xl text-white mb-3">Industrial Vision Systems</h3>
+            <p class="text-slate-400 text-sm leading-relaxed mb-6">
+              Defect classification, AOI optimization, false-escape reduction, custom
+              inspection pipelines. We bring deep-learning methodology to inspection
+              problems where rule-based and legacy CV approaches plateau.
+            </p>
             <div class="flex flex-wrap gap-2">
-              <span class="bg-slate-800 text-slate-300 text-xs px-3 py-1 rounded-full">AAAI 2026</span>
-              <span class="bg-slate-800 text-slate-300 text-xs px-3 py-1 rounded-full">Intel</span>
-              <span class="bg-slate-800 text-slate-300 text-xs px-3 py-1 rounded-full">ViTrox</span>
-              <span class="bg-slate-800 text-slate-300 text-xs px-3 py-1 rounded-full">Monash PhD</span>
+              <span class="text-xs text-slate-300 bg-ink-800 px-2.5 py-1 rounded">EfficientNet</span>
+              <span class="text-xs text-slate-300 bg-ink-800 px-2.5 py-1 rounded">PyTorch</span>
+              <span class="text-xs text-slate-300 bg-ink-800 px-2.5 py-1 rounded">Custom CV</span>
             </div>
           </div>
 
-          <!-- Bio column -->
-          <div class="md:col-span-2">
-            <p class="text-brand-blue text-sm font-medium uppercase tracking-wider mb-2">Founder</p>
-            <h2 class="text-3xl font-bold text-white mb-4">Tan Guan Yuan</h2>
-
-            <p class="text-slate-300 mb-4 leading-relaxed">
-              I'm a PhD researcher at Monash University Malaysia specialising in 4D scene reconstruction
-              and Gaussian Splatting. My paper FLAG-4D was published at AAAI 2026 — one of the top AI
-              conferences globally.
+          <div class="card-lift bg-ink-900 border border-subtle rounded-2xl p-8 reveal">
+            <div class="w-12 h-12 rounded-xl bg-accent-500/10 border border-accent-500/20 flex items-center justify-center mb-6 text-2xl">🌐</div>
+            <h3 class="font-display font-semibold text-xl text-white mb-3">3D & 4D Scene Capture</h3>
+            <p class="text-slate-400 text-sm leading-relaxed mb-6">
+              Gaussian Splatting walkthroughs, dynamic scene reconstruction, single-camera
+              motion analysis. Our AAAI 2026 research on spatially-varying 4D motion powers
+              applications property, sports, and medical clients pay for.
             </p>
-            <p class="text-slate-300 mb-4 leading-relaxed">
-              Before the PhD, I worked as a computer vision engineer at
-              <strong class="text-white">ViTrox Corporation</strong> (semiconductor visual inspection)
-              and as a research intern at <strong class="text-white">Intel</strong> (DTCO, process engineering).
-              I know what production vision systems need to do — not just what they look like in a paper.
-            </p>
-            <p class="text-slate-300 mb-8 leading-relaxed">
-              Vision Forge is the consultancy I run alongside my research. I take on a small number of
-              projects per year — web and app builds for SMEs, and specialist CV work for industrial clients
-              with problems no generalist agency can solve.
-            </p>
-
-            <a href="https://linkedin.com/in/tgy1221"
-               target="_blank"
-               rel="noopener noreferrer"
-               class="inline-flex items-center gap-2 text-brand-blue hover:text-blue-400 text-sm font-medium transition-colors">
-              LinkedIn Profile →
-            </a>
+            <div class="flex flex-wrap gap-2">
+              <span class="text-xs text-slate-300 bg-ink-800 px-2.5 py-1 rounded">Gaussian Splatting</span>
+              <span class="text-xs text-slate-300 bg-ink-800 px-2.5 py-1 rounded">NeRF</span>
+              <span class="text-xs text-slate-300 bg-ink-800 px-2.5 py-1 rounded">WebGL</span>
+            </div>
           </div>
+
+          <div class="card-lift bg-ink-900 border border-subtle rounded-2xl p-8 reveal">
+            <div class="w-12 h-12 rounded-xl bg-accent-500/10 border border-accent-500/20 flex items-center justify-center mb-6 text-2xl">🤖</div>
+            <h3 class="font-display font-semibold text-xl text-white mb-3">Production AI Systems</h3>
+            <p class="text-slate-400 text-sm leading-relaxed mb-6">
+              Custom agents, RAG systems, document intelligence, WhatsApp AI assistants.
+              We build AI infrastructure that actually works for your business — not a
+              wrapper around someone else's API.
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <span class="text-xs text-slate-300 bg-ink-800 px-2.5 py-1 rounded">Anthropic</span>
+              <span class="text-xs text-slate-300 bg-ink-800 px-2.5 py-1 rounded">FastAPI</span>
+              <span class="text-xs text-slate-300 bg-ink-800 px-2.5 py-1 rounded">RAG / Agents</span>
+            </div>
+          </div>
+
         </div>
       </div>
     </section>
-    <!-- CASE STUDY -->
-    <section id="case-study" class="py-24 px-6 border-t section-divider">
-      <div class="max-w-5xl mx-auto">
 
-        <p class="text-brand-blue text-sm font-medium uppercase tracking-wider mb-2">Selected Work</p>
-        <h2 class="text-3xl font-bold text-white mb-4">Research & Industry Projects</h2>
-        <p class="text-slate-400 max-w-2xl mb-16">
-          Work spanning peer-reviewed AI research and production computer vision engineering.
-        </p>
+    <!-- =================== SELECTED WORK =================== -->
+    <section id="work" class="py-32 px-6 bg-ink-900 border-y border-subtle">
+      <div class="max-w-6xl mx-auto">
+        <div class="max-w-3xl mb-20 reveal">
+          <p class="text-accent-400 text-sm font-medium uppercase tracking-wider mb-4">Selected Work</p>
+          <h2 class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight mb-6">
+            Research and industry projects.
+          </h2>
+          <p class="text-lg text-slate-400 leading-relaxed">
+            Two representative engagements — one peer-reviewed research contribution, one
+            confidential production deployment.
+          </p>
+        </div>
 
-        <!-- Showcase 1: AAAI 2026 Research -->
-        <div class="mb-16 bg-slate-800/40 border border-brand-blue/20 rounded-2xl p-8 md:p-10">
-          <div class="flex flex-wrap items-center gap-3 mb-4">
-            <span class="bg-brand-blue/20 text-brand-blue text-xs font-semibold px-3 py-1 rounded-full">AAAI 2026</span>
-            <span class="bg-slate-700 text-slate-300 text-xs px-3 py-1 rounded-full">Peer-reviewed</span>
-            <span class="bg-slate-700 text-slate-300 text-xs px-3 py-1 rounded-full">4D Reconstruction</span>
-          </div>
-          <h3 class="text-2xl font-bold text-white mb-3">FLAG-4D: Spatially-Varying Motion for 4D Reconstruction</h3>
-          <p class="text-slate-400 text-sm mb-6">Monash University Malaysia · Published at AAAI 2026 (Association for the Advancement of Artificial Intelligence)</p>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div>
-              <p class="text-slate-300 leading-relaxed mb-4">
-                FLAG-4D introduces a spatially-varying motion basis for reconstructing dynamic 4D scenes
-                from monocular video — recovering geometry, appearance, and motion simultaneously without
-                per-frame supervision.
-              </p>
-              <p class="text-slate-300 leading-relaxed">
-                The method addresses a core limitation in Neural Radiance Fields and Gaussian Splatting:
-                existing approaches assume globally-uniform motion, which breaks down for scenes with
-                independently moving objects. FLAG-4D learns a scene-adaptive motion decomposition,
-                producing sharper reconstructions on complex real-world video.
-              </p>
+        <!-- WORK CARD 1: AAAI 2026 RESEARCH -->
+        <div class="relative bg-ink-800 border border-accent-500/20 rounded-3xl p-8 md:p-12 mb-8 overflow-hidden reveal">
+          <div class="absolute top-0 right-0 w-96 h-96 bg-accent-500/10 rounded-full blur-3xl -mr-32 -mt-32"></div>
+          <div class="relative">
+            <div class="flex flex-wrap items-center gap-2 mb-6">
+              <span class="bg-accent-500/20 text-accent-400 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider">AAAI 2026</span>
+              <span class="bg-ink-700 text-slate-300 text-xs px-3 py-1 rounded-full">Peer Reviewed</span>
+              <span class="bg-ink-700 text-slate-300 text-xs px-3 py-1 rounded-full">4D Reconstruction</span>
+              <span class="bg-ink-700 text-slate-300 text-xs px-3 py-1 rounded-full">Monash University</span>
             </div>
-            <div>
-              <h4 class="text-white font-semibold mb-3">Applications</h4>
-              <ul class="space-y-2 text-slate-300 text-sm">
-                <li class="flex items-start gap-2"><span class="text-brand-blue mt-0.5">→</span> Property & real estate 3D capture (interactive walkthroughs)</li>
-                <li class="flex items-start gap-2"><span class="text-brand-blue mt-0.5">→</span> Sports motion analysis (3D athlete tracking from single camera)</li>
-                <li class="flex items-start gap-2"><span class="text-brand-blue mt-0.5">→</span> Industrial scene reconstruction for spatial measurement</li>
-                <li class="flex items-start gap-2"><span class="text-brand-blue mt-0.5">→</span> Medical motion capture without specialised hardware</li>
-              </ul>
+            <h3 class="font-display font-bold text-3xl md:text-4xl text-white mb-4">
+              FLAG-4D: Spatially-Varying Motion for 4D Reconstruction
+            </h3>
+            <p class="text-slate-400 text-sm mb-8 font-mono">Published · Association for the Advancement of Artificial Intelligence · 2026</p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-10">
+              <div class="lg:col-span-3">
+                <h4 class="text-white font-semibold mb-3 text-sm uppercase tracking-wider text-slate-300">The Contribution</h4>
+                <p class="text-slate-300 leading-relaxed mb-5">
+                  FLAG-4D introduces a spatially-varying motion basis for reconstructing dynamic
+                  4D scenes from monocular video — recovering geometry, appearance, and motion
+                  simultaneously without per-frame supervision.
+                </p>
+                <p class="text-slate-300 leading-relaxed">
+                  The method addresses a core limitation in current Neural Radiance Fields and
+                  Gaussian Splatting approaches: existing methods assume globally-uniform motion,
+                  which breaks down for scenes with independently moving objects. FLAG-4D learns
+                  a scene-adaptive motion decomposition, producing sharper reconstructions on
+                  complex real-world video.
+                </p>
+              </div>
+              <div class="lg:col-span-2">
+                <h4 class="text-white font-semibold mb-3 text-sm uppercase tracking-wider text-slate-300">Production Applications</h4>
+                <ul class="space-y-3 text-slate-300 text-sm">
+                  <li class="flex items-start gap-3">
+                    <span class="text-accent-400 mt-0.5">▸</span>
+                    <span><strong class="text-white">Property capture</strong> — interactive 3D walkthroughs of show units, hotels, resorts</span>
+                  </li>
+                  <li class="flex items-start gap-3">
+                    <span class="text-accent-400 mt-0.5">▸</span>
+                    <span><strong class="text-white">Sports analytics</strong> — single-camera 3D athlete tracking for coaching</span>
+                  </li>
+                  <li class="flex items-start gap-3">
+                    <span class="text-accent-400 mt-0.5">▸</span>
+                    <span><strong class="text-white">Industrial inspection</strong> — spatial scene reconstruction for measurement</span>
+                  </li>
+                  <li class="flex items-start gap-3">
+                    <span class="text-accent-400 mt-0.5">▸</span>
+                    <span><strong class="text-white">Medical motion</strong> — clinical motion capture without specialised hardware</span>
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Showcase 2: Semiconductor Case Study -->
-        <div class="bg-slate-800/40 border border-white/10 rounded-2xl p-8 md:p-10">
-          <div class="flex flex-wrap items-center gap-3 mb-4">
-            <span class="bg-green-500/20 text-green-400 text-xs font-semibold px-3 py-1 rounded-full">Production Deployed</span>
-            <span class="bg-slate-700 text-slate-300 text-xs px-3 py-1 rounded-full">Defect Classification</span>
-            <span class="bg-slate-700 text-slate-300 text-xs px-3 py-1 rounded-full">Semiconductor</span>
-          </div>
-          <h3 class="text-2xl font-bold text-white mb-3">AOI Defect Classification — +15% Accuracy</h3>
-          <p class="text-slate-400 text-sm mb-8">Client: A Penang-based semiconductor company · Confidential</p>
+        <!-- WORK CARD 2: SEMICONDUCTOR CASE STUDY -->
+        <div class="relative bg-ink-800 border border-subtle rounded-3xl p-8 md:p-12 overflow-hidden reveal">
+          <div class="absolute top-0 left-0 w-96 h-96 bg-emerald-500/8 rounded-full blur-3xl -ml-32 -mt-32"></div>
+          <div class="relative">
+            <div class="flex flex-wrap items-center gap-2 mb-6">
+              <span class="bg-emerald-500/20 text-emerald-400 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider">Production Deployed</span>
+              <span class="bg-ink-700 text-slate-300 text-xs px-3 py-1 rounded-full">Defect Classification</span>
+              <span class="bg-ink-700 text-slate-300 text-xs px-3 py-1 rounded-full">Semiconductor</span>
+              <span class="bg-ink-700 text-slate-300 text-xs px-3 py-1 rounded-full">Confidential Client</span>
+            </div>
+            <h3 class="font-display font-bold text-3xl md:text-4xl text-white mb-4">
+              AOI Defect Classification — +15% Production Accuracy
+            </h3>
+            <p class="text-slate-400 text-sm mb-10 font-mono">Engagement · Penang semiconductor company · Anonymised</p>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
-            <div class="bg-slate-900/60 rounded-xl p-5 text-center">
-              <p class="text-3xl font-bold text-white mb-1">+15%</p>
-              <p class="text-slate-400 text-sm">Classification accuracy vs. production baseline</p>
+            <!-- Metrics row -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
+              <div class="bg-ink-900 border border-subtle rounded-xl p-5">
+                <p class="font-display font-bold text-3xl text-white mb-1">+15%</p>
+                <p class="text-sm text-slate-400">Accuracy improvement vs. production baseline</p>
+              </div>
+              <div class="bg-ink-900 border border-subtle rounded-xl p-5">
+                <p class="font-display font-bold text-3xl text-white mb-1">↓ FP</p>
+                <p class="text-sm text-slate-400">Lower false-positive rate, less manual re-inspection</p>
+              </div>
+              <div class="bg-ink-900 border border-subtle rounded-xl p-5">
+                <p class="font-display font-bold text-3xl text-white mb-1">Live</p>
+                <p class="text-sm text-slate-400">Validated on held-out production inspection data</p>
+              </div>
             </div>
-            <div class="bg-slate-900/60 rounded-xl p-5 text-center">
-              <p class="text-3xl font-bold text-white mb-1">↓ FP</p>
-              <p class="text-slate-400 text-sm">Reduced false-positive rate on AOI inspection line</p>
-            </div>
-            <div class="bg-slate-900/60 rounded-xl p-5 text-center">
-              <p class="text-3xl font-bold text-white mb-1">Live</p>
-              <p class="text-slate-400 text-sm">Validated on production inspection data</p>
-            </div>
-          </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div>
-              <h4 class="text-white font-semibold mb-2">The Problem</h4>
-              <p class="text-slate-300 text-sm leading-relaxed mb-4">
-                High false-positive rates on an automated optical inspection line were forcing
-                costly manual re-inspection of correctly-assembled boards. The existing classifier
-                could not generalise across new product lines or handle rare defect classes
-                with limited training samples.
-              </p>
-              <h4 class="text-white font-semibold mb-2">The Approach</h4>
-              <p class="text-slate-300 text-sm leading-relaxed">
-                EfficientNet fine-tuned with domain-specific augmentation (orientation invariance,
-                synthetic rare-defect injection) and class-balanced training. Validated on
-                held-out data from product lines not seen during training.
-              </p>
-            </div>
-            <div>
-              <h4 class="text-white font-semibold mb-2">Why It's Hard</h4>
-              <p class="text-slate-300 text-sm leading-relaxed mb-4">
-                Semiconductor inspection datasets are small, class-imbalanced, and product-specific.
-                Generic CV solutions from general-purpose vendors routinely fail because they're
-                not trained on the right defect taxonomy or process conditions. This requires
-                both research-grade methodology and production engineering discipline.
-              </p>
-              <p class="text-slate-400 text-sm italic">
-                If you have an accuracy or false-escape problem on any inspection process,
-                this is exactly the kind of work I take on.
-              </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+              <div>
+                <h4 class="text-white font-semibold mb-2 text-sm uppercase tracking-wider text-slate-300">The Problem</h4>
+                <p class="text-slate-300 text-sm leading-relaxed mb-6">
+                  An automated optical inspection line was generating high false-positive rates,
+                  forcing costly manual re-inspection of correctly-assembled boards. The legacy
+                  classifier could not generalise across new product lines and failed on rare
+                  defect classes with limited training samples.
+                </p>
+                <h4 class="text-white font-semibold mb-2 text-sm uppercase tracking-wider text-slate-300">The Approach</h4>
+                <p class="text-slate-300 text-sm leading-relaxed">
+                  Custom EfficientNet classifier fine-tuned with a domain-specific augmentation
+                  pipeline — orientation invariance for component variation, synthetic injection
+                  for rare defect classes, class-balanced training to handle extreme pass/fail
+                  imbalance. Validated on product lines unseen during training.
+                </p>
+              </div>
+              <div>
+                <h4 class="text-white font-semibold mb-2 text-sm uppercase tracking-wider text-slate-300">Why It's Hard</h4>
+                <p class="text-slate-300 text-sm leading-relaxed mb-6">
+                  Semiconductor inspection datasets are small, class-imbalanced, and process-specific.
+                  Generic CV solutions routinely fail because they're not trained on the right
+                  defect taxonomy. This requires research-grade methodology and production
+                  engineering discipline working together.
+                </p>
+                <div class="pt-6 border-t border-subtle">
+                  <p class="text-slate-300 text-sm leading-relaxed italic">
+                    "If you have an accuracy, false-escape, or generalisation problem on any
+                    inspection process — this is the work we take on."
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="mt-10">
-          <a href="#contact"
-             class="inline-flex items-center gap-2 bg-brand-blue hover:bg-brand-blueDark text-white font-medium px-6 py-3 rounded-lg transition-colors">
-            Discuss your CV problem →
+        <div class="mt-12 text-center">
+          <a href="#contact" class="btn-glow inline-flex items-center gap-2 bg-accent-500 hover:bg-accent-600 text-white font-semibold px-7 py-3.5 rounded-lg transition-colors">
+            Discuss your project →
           </a>
         </div>
 
       </div>
     </section>
-    <!-- SERVICES -->
-    <section class="py-24 px-6 border-t section-divider">
-      <div class="max-w-5xl mx-auto">
 
-        <p class="text-brand-blue text-sm font-medium uppercase tracking-wider mb-2">What We Build</p>
-        <h2 class="text-3xl font-bold text-white mb-4">Two types of work.</h2>
-        <p class="text-slate-400 mb-12 max-w-xl">
-          Standard web and AI builds for SMEs that need to ship fast.
-          And specialist computer vision work that requires a PhD to deliver correctly.
-        </p>
+    <!-- =================== SERVICES =================== -->
+    <section id="services" class="py-32 px-6">
+      <div class="max-w-6xl mx-auto">
+        <div class="max-w-3xl mb-20 reveal">
+          <p class="text-accent-400 text-sm font-medium uppercase tracking-wider mb-4">Services & Pricing</p>
+          <h2 class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight mb-6">
+            Two service lines.<br/>Honest pricing.
+          </h2>
+          <p class="text-lg text-slate-400 leading-relaxed">
+            Standard digital builds for SMEs that need to ship in days. Specialist computer
+            vision engagements for B2B clients with real technical problems. No "starting
+            from" prices — every product has a real number.
+          </p>
+        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <!-- TIER 1 HEADER -->
+        <div class="flex items-end justify-between mb-8 reveal flex-wrap gap-4">
+          <div>
+            <div class="flex items-center gap-3 mb-2">
+              <div class="w-2 h-2 rounded-full bg-accent-500"></div>
+              <p class="font-mono text-xs text-accent-400 uppercase tracking-wider">Standard Builds · Tier 1</p>
+            </div>
+            <h3 class="font-display font-bold text-2xl text-white">Web, apps & AI tools for SMEs</h3>
+          </div>
+          <p class="text-sm text-slate-500 text-right">Introductory pricing<br/>First 3 clients only</p>
+        </div>
 
-          <!-- Tier 1 -->
-          <div class="bg-slate-800/40 border border-white/10 rounded-2xl p-8">
-            <div class="w-10 h-10 bg-slate-700 rounded-lg flex items-center justify-center mb-4 text-xl">🏗️</div>
-            <h3 class="text-white font-semibold text-xl mb-2">Websites, Apps & AI Tools</h3>
-            <p class="text-slate-400 mb-6 text-sm leading-relaxed">
-              For SMEs that need to ship fast. Corporate sites, e-commerce, mobile apps,
-              WhatsApp AI assistants, and custom AI tools — built in days, not months.
-            </p>
-            <ul class="space-y-2 text-sm text-slate-300 mb-6">
-              <li class="flex items-center gap-2"><span class="text-brand-blue">→</span> Corporate landing page — from RM 1,500</li>
-              <li class="flex items-center gap-2"><span class="text-brand-blue">→</span> Business website — from RM 3,000</li>
-              <li class="flex items-center gap-2"><span class="text-brand-blue">→</span> AI chatbot widget — from RM 2,500</li>
-              <li class="flex items-center gap-2"><span class="text-brand-blue">→</span> WhatsApp AI assistant — from RM 4,000</li>
-              <li class="flex items-center gap-2"><span class="text-brand-blue">→</span> Mobile app MVP — from RM 7,000</li>
+        <!-- TIER 1 CARDS -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-20">
+
+          <div class="card-lift bg-ink-900 border border-subtle rounded-2xl p-6 reveal">
+            <div class="flex items-start justify-between mb-4">
+              <span class="text-2xl">🪧</span>
+              <span class="font-display font-bold text-accent-400">RM 1,500</span>
+            </div>
+            <h4 class="font-display font-semibold text-white text-lg mb-2">Corporate Landing Page</h4>
+            <p class="text-sm text-slate-400 mb-4">Single-page modern site that converts. Built mobile-first.</p>
+            <ul class="space-y-2 text-xs text-slate-300 mb-5">
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> Custom design + brand application</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> 5–7 sections, contact form integrated</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> SEO meta + analytics setup</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> Hosting + SSL configured</li>
             </ul>
-            <p class="text-slate-500 text-xs">Introductory pricing · First 3 clients only.</p>
+            <p class="text-xs font-mono text-slate-500 pt-4 border-t border-subtle">⏱ 5–7 days delivery</p>
           </div>
 
-          <!-- Tier 2 -->
-          <div class="bg-slate-800/40 border border-brand-blue/30 rounded-2xl p-8">
-            <div class="w-10 h-10 bg-brand-blue/20 rounded-lg flex items-center justify-center mb-4 text-xl">🔬</div>
-            <h3 class="text-white font-semibold text-xl mb-2">Specialist CV & Vision Engagements</h3>
-            <p class="text-slate-400 mb-6 text-sm leading-relaxed">
-              For B2B companies with a real computer vision problem. Semiconductor inspection,
-              3D scene capture, motion analysis, custom model training. PhD-level methodology
-              delivered to production.
-            </p>
-            <ul class="space-y-2 text-sm text-slate-300 mb-6">
-              <li class="flex items-center gap-2"><span class="text-brand-blue">→</span> Defect classification improvement — RM 40k–120k</li>
-              <li class="flex items-center gap-2"><span class="text-brand-blue">→</span> Custom vision pipeline — RM 60k–150k</li>
-              <li class="flex items-center gap-2"><span class="text-brand-blue">→</span> 3D property capture — from RM 3k/unit</li>
-              <li class="flex items-center gap-2"><span class="text-brand-blue">→</span> Vision system audit — RM 8k–18k</li>
-              <li class="flex items-center gap-2"><span class="text-brand-blue">→</span> Research prototype — RM 25k–80k</li>
+          <div class="card-lift bg-ink-900 border border-subtle rounded-2xl p-6 reveal">
+            <div class="flex items-start justify-between mb-4">
+              <span class="text-2xl">🌐</span>
+              <span class="font-display font-bold text-accent-400">RM 3,000</span>
+            </div>
+            <h4 class="font-display font-semibold text-white text-lg mb-2">Business Website</h4>
+            <p class="text-sm text-slate-400 mb-4">Multi-page site with CMS — clients edit content themselves.</p>
+            <ul class="space-y-2 text-xs text-slate-300 mb-5">
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> 5–8 custom-designed pages</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> Content management system included</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> Blog or news section optional</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> 30 days post-launch support</li>
             </ul>
-            <p class="text-slate-500 text-xs">Price ranges — actual quote after discovery call.</p>
+            <p class="text-xs font-mono text-slate-500 pt-4 border-t border-subtle">⏱ 7–10 days delivery</p>
+          </div>
+
+          <div class="card-lift bg-ink-900 border border-subtle rounded-2xl p-6 reveal">
+            <div class="flex items-start justify-between mb-4">
+              <span class="text-2xl">💬</span>
+              <span class="font-display font-bold text-accent-400">RM 2,500</span>
+            </div>
+            <h4 class="font-display font-semibold text-white text-lg mb-2">AI Chatbot Widget</h4>
+            <p class="text-sm text-slate-400 mb-4">Trained on your documents. Embedded anywhere on your site.</p>
+            <ul class="space-y-2 text-xs text-slate-300 mb-5">
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> RAG over your FAQ, docs, product info</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> Claude or Gemini backend, your choice</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> Customer chat logs + analytics</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> Lead capture + email handoff</li>
+            </ul>
+            <p class="text-xs font-mono text-slate-500 pt-4 border-t border-subtle">⏱ 5–7 days delivery</p>
+          </div>
+
+          <div class="card-lift bg-ink-900 border border-subtle rounded-2xl p-6 reveal">
+            <div class="flex items-start justify-between mb-4">
+              <span class="text-2xl">📱</span>
+              <span class="font-display font-bold text-accent-400">RM 4,000</span>
+            </div>
+            <h4 class="font-display font-semibold text-white text-lg mb-2">WhatsApp AI Assistant</h4>
+            <p class="text-sm text-slate-400 mb-4">Always-on AI agent answering your WhatsApp Business line.</p>
+            <ul class="space-y-2 text-xs text-slate-300 mb-5">
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> 24/7 auto-responses on common queries</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> Smart handoff to human for complex issues</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> Order taking + booking flows</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> Customer history + intent tracking</li>
+            </ul>
+            <p class="text-xs font-mono text-slate-500 pt-4 border-t border-subtle">⏱ 7–10 days delivery</p>
+          </div>
+
+          <div class="card-lift bg-ink-900 border border-subtle rounded-2xl p-6 reveal">
+            <div class="flex items-start justify-between mb-4">
+              <span class="text-2xl">🛒</span>
+              <span class="font-display font-bold text-accent-400">RM 5,500</span>
+            </div>
+            <h4 class="font-display font-semibold text-white text-lg mb-2">E-commerce Site</h4>
+            <p class="text-sm text-slate-400 mb-4">Storefront, cart, checkout — up to 100 SKUs at launch.</p>
+            <ul class="space-y-2 text-xs text-slate-300 mb-5">
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> Product catalog + variants</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> Stripe / iPay88 / Billplz integration</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> Order management dashboard</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> Inventory + low-stock alerts</li>
+            </ul>
+            <p class="text-xs font-mono text-slate-500 pt-4 border-t border-subtle">⏱ 10–14 days delivery</p>
+          </div>
+
+          <div class="card-lift bg-ink-900 border border-subtle rounded-2xl p-6 reveal">
+            <div class="flex items-start justify-between mb-4">
+              <span class="text-2xl">📲</span>
+              <span class="font-display font-bold text-accent-400">RM 7,000</span>
+            </div>
+            <h4 class="font-display font-semibold text-white text-lg mb-2">Mobile App MVP</h4>
+            <p class="text-sm text-slate-400 mb-4">iOS + Android from one codebase. Ship to App Store + Play.</p>
+            <ul class="space-y-2 text-xs text-slate-300 mb-5">
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> React Native + Expo, up to 8 screens</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> Authentication + push notifications</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> Firebase or custom backend</li>
+              <li class="flex gap-2"><span class="text-accent-400">✓</span> App store submission included</li>
+            </ul>
+            <p class="text-xs font-mono text-slate-500 pt-4 border-t border-subtle">⏱ 14–21 days delivery</p>
+          </div>
+
+        </div>
+
+        <!-- TIER 2 HEADER -->
+        <div class="flex items-end justify-between mb-8 reveal flex-wrap gap-4">
+          <div>
+            <div class="flex items-center gap-3 mb-2">
+              <div class="w-2 h-2 rounded-full bg-amber-500"></div>
+              <p class="font-mono text-xs text-amber-400 uppercase tracking-wider">Specialist Engagements · Tier 2</p>
+            </div>
+            <h3 class="font-display font-bold text-2xl text-white">Computer vision & AI for industry</h3>
+          </div>
+          <p class="text-sm text-slate-500 text-right">Ranges shown<br/>Actual quote after discovery</p>
+        </div>
+
+        <!-- TIER 2 CARDS -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+          <div class="card-lift bg-gradient-to-br from-ink-900 to-ink-800 border border-amber-500/20 rounded-2xl p-7 reveal">
+            <div class="flex items-start justify-between mb-4">
+              <span class="text-2xl">🔬</span>
+              <span class="font-display font-bold text-amber-400">RM 40k–120k</span>
+            </div>
+            <h4 class="font-display font-semibold text-white text-xl mb-2">Defect Classification Improvement</h4>
+            <p class="text-sm text-slate-400 mb-5">
+              We take your existing inspection data and improve classifier accuracy by an
+              agreed minimum threshold. Outcome-based pricing — you only pay if we hit the target.
+            </p>
+            <div class="grid grid-cols-2 gap-3 mb-5">
+              <div class="text-xs">
+                <p class="text-slate-500 mb-1">Ideal for</p>
+                <p class="text-slate-300">OSAT, EMS, AOI lines</p>
+              </div>
+              <div class="text-xs">
+                <p class="text-slate-500 mb-1">Timeline</p>
+                <p class="text-slate-300">4–8 weeks</p>
+              </div>
+            </div>
+            <ul class="space-y-1.5 text-xs text-slate-300 pt-4 border-t border-subtle">
+              <li>• Data audit + baseline benchmarking</li>
+              <li>• Custom model architecture + training pipeline</li>
+              <li>• Production deployment + monitoring setup</li>
+              <li>• Performance handoff documentation</li>
+            </ul>
+          </div>
+
+          <div class="card-lift bg-gradient-to-br from-ink-900 to-ink-800 border border-amber-500/20 rounded-2xl p-7 reveal">
+            <div class="flex items-start justify-between mb-4">
+              <span class="text-2xl">🧠</span>
+              <span class="font-display font-bold text-amber-400">RM 60k–150k</span>
+            </div>
+            <h4 class="font-display font-semibold text-white text-xl mb-2">Custom Vision Pipeline</h4>
+            <p class="text-sm text-slate-400 mb-5">
+              End-to-end design and implementation of a vision system for a new inspection
+              task, measurement problem, or QC process you haven't automated yet.
+            </p>
+            <div class="grid grid-cols-2 gap-3 mb-5">
+              <div class="text-xs">
+                <p class="text-slate-500 mb-1">Ideal for</p>
+                <p class="text-slate-300">Manufacturing, R&D</p>
+              </div>
+              <div class="text-xs">
+                <p class="text-slate-500 mb-1">Timeline</p>
+                <p class="text-slate-300">6–10 weeks</p>
+              </div>
+            </div>
+            <ul class="space-y-1.5 text-xs text-slate-300 pt-4 border-t border-subtle">
+              <li>• Problem scoping + dataset design</li>
+              <li>• Hardware + capture setup recommendations</li>
+              <li>• Custom model + processing pipeline</li>
+              <li>• Integration with your existing systems</li>
+            </ul>
+          </div>
+
+          <div class="card-lift bg-gradient-to-br from-ink-900 to-ink-800 border border-amber-500/20 rounded-2xl p-7 reveal">
+            <div class="flex items-start justify-between mb-4">
+              <span class="text-2xl">🏛️</span>
+              <span class="font-display font-bold text-amber-400">From RM 3k / unit</span>
+            </div>
+            <h4 class="font-display font-semibold text-white text-xl mb-2">3D Property Capture</h4>
+            <p class="text-sm text-slate-400 mb-5">
+              Gaussian Splatting walkthroughs of show units, apartments, hotels, and resorts.
+              Visually superior to Matterport at a fraction of the cost.
+            </p>
+            <div class="grid grid-cols-2 gap-3 mb-5">
+              <div class="text-xs">
+                <p class="text-slate-500 mb-1">Ideal for</p>
+                <p class="text-slate-300">Developers, hospitality</p>
+              </div>
+              <div class="text-xs">
+                <p class="text-slate-500 mb-1">Timeline</p>
+                <p class="text-slate-300">3–5 days / unit</p>
+              </div>
+            </div>
+            <ul class="space-y-1.5 text-xs text-slate-300 pt-4 border-t border-subtle">
+              <li>• On-site capture (Klang Valley / Penang)</li>
+              <li>• Interactive web viewer (embeds anywhere)</li>
+              <li>• Hosting + bandwidth included 12 months</li>
+              <li>• Volume discounts for &gt;5 units</li>
+            </ul>
+          </div>
+
+          <div class="card-lift bg-gradient-to-br from-ink-900 to-ink-800 border border-amber-500/20 rounded-2xl p-7 reveal">
+            <div class="flex items-start justify-between mb-4">
+              <span class="text-2xl">📋</span>
+              <span class="font-display font-bold text-amber-400">RM 8k–18k</span>
+            </div>
+            <h4 class="font-display font-semibold text-white text-xl mb-2">Vision System Audit</h4>
+            <p class="text-sm text-slate-400 mb-5">
+              We audit your existing computer vision or AI pipeline and deliver a written
+              report — what's working, what's broken, what would move the needle.
+            </p>
+            <div class="grid grid-cols-2 gap-3 mb-5">
+              <div class="text-xs">
+                <p class="text-slate-500 mb-1">Ideal for</p>
+                <p class="text-slate-300">Inherited systems</p>
+              </div>
+              <div class="text-xs">
+                <p class="text-slate-500 mb-1">Timeline</p>
+                <p class="text-slate-300">1–2 weeks</p>
+              </div>
+            </div>
+            <ul class="space-y-1.5 text-xs text-slate-300 pt-4 border-t border-subtle">
+              <li>• Code + architecture review</li>
+              <li>• Performance benchmarking</li>
+              <li>• Prioritised improvement roadmap</li>
+              <li>• Independent — no vendor lock-in</li>
+            </ul>
+          </div>
+
+          <div class="card-lift bg-gradient-to-br from-ink-900 to-ink-800 border border-amber-500/20 rounded-2xl p-7 reveal">
+            <div class="flex items-start justify-between mb-4">
+              <span class="text-2xl">🧪</span>
+              <span class="font-display font-bold text-amber-400">RM 25k–80k</span>
+            </div>
+            <h4 class="font-display font-semibold text-white text-xl mb-2">Research Prototype</h4>
+            <p class="text-sm text-slate-400 mb-5">
+              One-off applied research prototype — test whether a novel CV/AI approach can solve
+              your problem before committing to full productionisation.
+            </p>
+            <div class="grid grid-cols-2 gap-3 mb-5">
+              <div class="text-xs">
+                <p class="text-slate-500 mb-1">Ideal for</p>
+                <p class="text-slate-300">R&D teams, innovation</p>
+              </div>
+              <div class="text-xs">
+                <p class="text-slate-500 mb-1">Timeline</p>
+                <p class="text-slate-300">4–6 weeks</p>
+              </div>
+            </div>
+            <ul class="space-y-1.5 text-xs text-slate-300 pt-4 border-t border-subtle">
+              <li>• Literature review + technique survey</li>
+              <li>• Working prototype on your data</li>
+              <li>• Quantitative benchmark report</li>
+              <li>• Go/no-go productionisation recommendation</li>
+            </ul>
+          </div>
+
+          <div class="card-lift bg-gradient-to-br from-ink-900 to-ink-800 border border-amber-500/20 rounded-2xl p-7 reveal">
+            <div class="flex items-start justify-between mb-4">
+              <span class="text-2xl">🏃</span>
+              <span class="font-display font-bold text-amber-400">RM 5k–15k + monthly</span>
+            </div>
+            <h4 class="font-display font-semibold text-white text-xl mb-2">Sports Motion Analytics</h4>
+            <p class="text-sm text-slate-400 mb-5">
+              Single-camera 3D athlete tracking for coaching academies — built on our AAAI 2026
+              4D reconstruction research. Stroke, swing, gait analysis.
+            </p>
+            <div class="grid grid-cols-2 gap-3 mb-5">
+              <div class="text-xs">
+                <p class="text-slate-500 mb-1">Ideal for</p>
+                <p class="text-slate-300">Sports academies</p>
+              </div>
+              <div class="text-xs">
+                <p class="text-slate-500 mb-1">Timeline</p>
+                <p class="text-slate-300">2–4 weeks setup</p>
+              </div>
+            </div>
+            <ul class="space-y-1.5 text-xs text-slate-300 pt-4 border-t border-subtle">
+              <li>• Camera setup + capture protocol</li>
+              <li>• 3D motion dashboard for coaches</li>
+              <li>• Athlete-by-athlete analysis library</li>
+              <li>• Monthly hosting + updates</li>
+            </ul>
           </div>
 
         </div>
       </div>
     </section>
-    <!-- CONTACT -->
-    <section id="contact" class="py-24 px-6 border-t section-divider">
-      <div class="max-w-5xl mx-auto">
 
-        <p class="text-brand-blue text-sm font-medium uppercase tracking-wider mb-2">Get in Touch</p>
-        <h2 class="text-3xl font-bold text-white mb-4">Book a discovery call.</h2>
-        <p class="text-slate-400 mb-10 max-w-xl">
-          30 minutes. No pitch. I'll ask about your problem, tell you honestly whether I can help,
-          and we'll agree on scope and timeline before any money changes hands.
-        </p>
+    <!-- =================== PROCESS =================== -->
+    <section id="process" class="py-32 px-6 bg-ink-900 border-y border-subtle">
+      <div class="max-w-6xl mx-auto">
+        <div class="max-w-3xl mb-20 reveal">
+          <p class="text-accent-400 text-sm font-medium uppercase tracking-wider mb-4">How We Work</p>
+          <h2 class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight mb-6">
+            A process designed for outcomes,<br/>not billable hours.
+          </h2>
+          <p class="text-lg text-slate-400 leading-relaxed">
+            Fixed scope, fixed price, fixed timeline. You know exactly what you're getting and
+            when. No mystery time-and-materials invoices.
+          </p>
+        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+
+          <div class="reveal">
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-10 h-10 rounded-lg bg-accent-500/10 border border-accent-500/20 flex items-center justify-center font-display font-bold text-accent-400">01</div>
+              <h3 class="font-display font-semibold text-white text-lg">Discovery</h3>
+            </div>
+            <p class="text-sm text-slate-400 leading-relaxed mb-3">
+              30-minute call to understand your problem, constraints, and what success looks like.
+              I'll tell you honestly whether we're a fit.
+            </p>
+            <p class="text-xs font-mono text-slate-500">Free · Same week</p>
+          </div>
+
+          <div class="reveal">
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-10 h-10 rounded-lg bg-accent-500/10 border border-accent-500/20 flex items-center justify-center font-display font-bold text-accent-400">02</div>
+              <h3 class="font-display font-semibold text-white text-lg">Scope</h3>
+            </div>
+            <p class="text-sm text-slate-400 leading-relaxed mb-3">
+              Written proposal with fixed scope, fixed price, fixed delivery date. For Tier 2
+              engagements, includes data audit and acceptance criteria.
+            </p>
+            <p class="text-xs font-mono text-slate-500">Free · 2–5 days</p>
+          </div>
+
+          <div class="reveal">
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-10 h-10 rounded-lg bg-accent-500/10 border border-accent-500/20 flex items-center justify-center font-display font-bold text-accent-400">03</div>
+              <h3 class="font-display font-semibold text-white text-lg">Build</h3>
+            </div>
+            <p class="text-sm text-slate-400 leading-relaxed mb-3">
+              Build phase with weekly progress updates. You see working software/results at
+              each checkpoint — not at the end.
+            </p>
+            <p class="text-xs font-mono text-slate-500">Tier 1: 5–21 days · Tier 2: 4–10 weeks</p>
+          </div>
+
+          <div class="reveal">
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-10 h-10 rounded-lg bg-accent-500/10 border border-accent-500/20 flex items-center justify-center font-display font-bold text-accent-400">04</div>
+              <h3 class="font-display font-semibold text-white text-lg">Deliver</h3>
+            </div>
+            <p class="text-sm text-slate-400 leading-relaxed mb-3">
+              Production handoff with documentation, training, and post-launch support window.
+              You own the code. No platform lock-in.
+            </p>
+            <p class="text-xs font-mono text-slate-500">Tier 1: 30-day support · Tier 2: scoped per project</p>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== WHY US =================== -->
+    <section class="py-32 px-6">
+      <div class="max-w-6xl mx-auto">
+        <div class="max-w-3xl mb-20 reveal">
+          <p class="text-accent-400 text-sm font-medium uppercase tracking-wider mb-4">Why Vision Forge</p>
+          <h2 class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight mb-6">
+            What you get that other agencies cannot offer.
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+
+          <div class="reveal">
+            <div class="text-accent-400 mb-4 font-display font-bold text-2xl">01</div>
+            <h3 class="font-display font-semibold text-white text-lg mb-3">Research-grade methodology</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              When your problem needs more than an API call, we draw on peer-reviewed research —
+              including our own AAAI 2026 contribution — to build solutions that actually work
+              on your data.
+            </p>
+          </div>
+
+          <div class="reveal">
+            <div class="text-accent-400 mb-4 font-display font-bold text-2xl">02</div>
+            <h3 class="font-display font-semibold text-white text-lg mb-3">Production experience</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              Internship experience at Intel and hands-on production engineering with the
+              Malaysian semiconductor industry. We've shipped to live inspection lines.
+              Research isn't theoretical for us.
+            </p>
+          </div>
+
+          <div class="reveal">
+            <div class="text-accent-400 mb-4 font-display font-bold text-2xl">03</div>
+            <h3 class="font-display font-semibold text-white text-lg mb-3">No platform lock-in</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              Open-source stack — Python, FastAPI, PyTorch, Next.js. You own everything. You can
+              take the code anywhere. No proprietary platforms or vendor traps.
+            </p>
+          </div>
+
+          <div class="reveal">
+            <div class="text-accent-400 mb-4 font-display font-bold text-2xl">04</div>
+            <h3 class="font-display font-semibold text-white text-lg mb-3">Honest scope, honest timelines</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              Every Tier 1 product has a fixed public price. Every Tier 2 engagement has a
+              written acceptance criteria. If we miss our commitments, we own it.
+            </p>
+          </div>
+
+          <div class="reveal">
+            <div class="text-accent-400 mb-4 font-display font-bold text-2xl">05</div>
+            <h3 class="font-display font-semibold text-white text-lg mb-3">Local + global perspective</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              Based in Selangor — your timezone, your language, your context. Connected to
+              international research community — your problem gets the same rigour as a paper.
+            </p>
+          </div>
+
+          <div class="reveal">
+            <div class="text-accent-400 mb-4 font-display font-bold text-2xl">06</div>
+            <h3 class="font-display font-semibold text-white text-lg mb-3">We say no, often</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              We take a small number of engagements per year. If your problem isn't a fit, we'll
+              tell you on the first call and (often) refer you elsewhere. Quality over volume.
+            </p>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== FAQ =================== -->
+    <section id="faq" class="py-32 px-6 bg-ink-900 border-y border-subtle">
+      <div class="max-w-4xl mx-auto">
+        <div class="mb-16 reveal">
+          <p class="text-accent-400 text-sm font-medium uppercase tracking-wider mb-4">Frequently Asked</p>
+          <h2 class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight">
+            Questions clients usually ask.
+          </h2>
+        </div>
+
+        <div class="space-y-3">
+
+          <details class="faq-item group bg-ink-800/50 border border-subtle rounded-xl p-6 reveal">
+            <summary class="flex items-center justify-between gap-4">
+              <span class="font-display font-semibold text-white text-lg">Why is this priced lower than other agencies?</span>
+              <span class="faq-icon flex-shrink-0 w-7 h-7 rounded-full border border-default flex items-center justify-center text-accent-400 text-xl leading-none">+</span>
+            </summary>
+            <div class="mt-5 text-slate-400 text-sm leading-relaxed space-y-3">
+              <p>Two reasons. First — Tier 1 prices are introductory rates for the first three
+              clients. After we have public case studies, prices align with the market.</p>
+              <p>Second — our delivery is AI-assisted. We use modern tooling (Claude Code,
+              v0, Cursor) which compresses build time by 3–5× compared to traditional agencies.
+              We pass that efficiency to you.</p>
+            </div>
+          </details>
+
+          <details class="faq-item group bg-ink-800/50 border border-subtle rounded-xl p-6 reveal">
+            <summary class="flex items-center justify-between gap-4">
+              <span class="font-display font-semibold text-white text-lg">Are you a registered Sdn Bhd?</span>
+              <span class="faq-icon flex-shrink-0 w-7 h-7 rounded-full border border-default flex items-center justify-center text-accent-400 text-xl leading-none">+</span>
+            </summary>
+            <div class="mt-5 text-slate-400 text-sm leading-relaxed">
+              <p>Currently operating as a sole proprietorship, with Sdn Bhd incorporation planned
+              after the first Tier 1 cohort lands. For Tier 2 engagements that require invoicing
+              a registered entity, this can be arranged before contract signing.</p>
+            </div>
+          </details>
+
+          <details class="faq-item group bg-ink-800/50 border border-subtle rounded-xl p-6 reveal">
+            <summary class="flex items-center justify-between gap-4">
+              <span class="font-display font-semibold text-white text-lg">Who owns the code we build?</span>
+              <span class="faq-icon flex-shrink-0 w-7 h-7 rounded-full border border-default flex items-center justify-center text-accent-400 text-xl leading-none">+</span>
+            </summary>
+            <div class="mt-5 text-slate-400 text-sm leading-relaxed">
+              <p>You do. On final payment, full IP and source code is transferred to you. We use
+              open-source stacks (Python, FastAPI, Next.js) so there's no vendor lock-in. You
+              can take everything to another developer at any point.</p>
+            </div>
+          </details>
+
+          <details class="faq-item group bg-ink-800/50 border border-subtle rounded-xl p-6 reveal">
+            <summary class="flex items-center justify-between gap-4">
+              <span class="font-display font-semibold text-white text-lg">Can you sign an NDA before a discovery call?</span>
+              <span class="faq-icon flex-shrink-0 w-7 h-7 rounded-full border border-default flex items-center justify-center text-accent-400 text-xl leading-none">+</span>
+            </summary>
+            <div class="mt-5 text-slate-400 text-sm leading-relaxed">
+              <p>Yes — particularly important for Tier 2 semiconductor and IP-sensitive
+              engagements. Send over your NDA and we'll review and sign before any technical
+              discussion. We've worked with semiconductor confidentiality requirements before.</p>
+            </div>
+          </details>
+
+          <details class="faq-item group bg-ink-800/50 border border-subtle rounded-xl p-6 reveal">
+            <summary class="flex items-center justify-between gap-4">
+              <span class="font-display font-semibold text-white text-lg">What if you can't deliver on the promised metric?</span>
+              <span class="faq-icon flex-shrink-0 w-7 h-7 rounded-full border border-default flex items-center justify-center text-accent-400 text-xl leading-none">+</span>
+            </summary>
+            <div class="mt-5 text-slate-400 text-sm leading-relaxed space-y-3">
+              <p>For outcome-based Tier 2 engagements (e.g. defect classification improvement),
+              the acceptance metric is written into the contract. If we don't hit it, the
+              final invoice is reduced or waived per the agreed terms.</p>
+              <p>This is why we do thorough scoping during Step 2. We don't commit to numbers
+              we don't believe we can hit.</p>
+            </div>
+          </details>
+
+          <details class="faq-item group bg-ink-800/50 border border-subtle rounded-xl p-6 reveal">
+            <summary class="flex items-center justify-between gap-4">
+              <span class="font-display font-semibold text-white text-lg">Do you work with clients outside Malaysia?</span>
+              <span class="faq-icon flex-shrink-0 w-7 h-7 rounded-full border border-default flex items-center justify-center text-accent-400 text-xl leading-none">+</span>
+            </summary>
+            <div class="mt-5 text-slate-400 text-sm leading-relaxed">
+              <p>Yes for Tier 2 — remote engagements with Singapore, Southeast Asia, and
+              international clients. For Tier 1 standard builds, we currently focus on Malaysia
+              to keep timezones aligned and delivery quick.</p>
+            </div>
+          </details>
+
+          <details class="faq-item group bg-ink-800/50 border border-subtle rounded-xl p-6 reveal">
+            <summary class="flex items-center justify-between gap-4">
+              <span class="font-display font-semibold text-white text-lg">How small is too small for Tier 2 work?</span>
+              <span class="faq-icon flex-shrink-0 w-7 h-7 rounded-full border border-default flex items-center justify-center text-accent-400 text-xl leading-none">+</span>
+            </summary>
+            <div class="mt-5 text-slate-400 text-sm leading-relaxed">
+              <p>The Vision System Audit (RM 8k–18k) is the entry point. It's a 1–2 week
+              engagement that gives you a clear improvement roadmap without committing to a
+              full build. Many clients start there and decide afterwards whether to go further.</p>
+            </div>
+          </details>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== BIG CTA =================== -->
+    <section class="py-24 px-6">
+      <div class="max-w-5xl mx-auto reveal">
+        <div class="relative bg-gradient-to-br from-accent-600/20 via-ink-900 to-amber-500/10 border border-accent-500/30 rounded-3xl p-12 md:p-16 overflow-hidden">
+          <div class="absolute inset-0 bg-grid opacity-30"></div>
+          <div class="relative">
+            <h2 class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight mb-6 max-w-2xl">
+              Have a problem that needs solving?
+            </h2>
+            <p class="text-lg text-slate-300 max-w-2xl mb-10">
+              30-minute discovery call. No deck, no pitch. We discuss your problem and you
+              leave knowing whether we can help — and what it would cost if we can.
+            </p>
+            <div class="flex flex-col sm:flex-row gap-4">
+              <a href="#contact" class="btn-glow bg-accent-500 hover:bg-accent-600 text-white font-semibold px-7 py-3.5 rounded-lg transition-colors text-center">
+                Book a Discovery Call →
+              </a>
+              <a href="mailto:tgyuan.ai@gmail.com" class="border border-default hover:border-white/30 hover:bg-white/5 text-white font-medium px-7 py-3.5 rounded-lg transition-all text-center">
+                Email instead
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== CONTACT =================== -->
+    <section id="contact" class="py-32 px-6 bg-ink-900 border-t border-subtle">
+      <div class="max-w-6xl mx-auto">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-16 items-start">
+          <div class="reveal">
+            <p class="text-accent-400 text-sm font-medium uppercase tracking-wider mb-4">Get In Touch</p>
+            <h2 class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight mb-6">
+              Let's talk about your project.
+            </h2>
+            <p class="text-lg text-slate-400 leading-relaxed mb-10">
+              Book a 30-minute discovery call directly via the calendar — or reach out by
+              email or LinkedIn if you'd prefer to share context first.
+            </p>
+
+            <div class="space-y-5">
+              <div class="flex items-start gap-4">
+                <div class="w-10 h-10 rounded-lg bg-ink-800 border border-subtle flex items-center justify-center flex-shrink-0">📧</div>
+                <div>
+                  <p class="text-slate-500 text-xs uppercase tracking-wider mb-1">Email</p>
+                  <a href="mailto:tgyuan.ai@gmail.com" class="text-white font-medium hover:text-accent-400 transition-colors break-all">tgyuan.ai@gmail.com</a>
+                </div>
+              </div>
+              <div class="flex items-start gap-4">
+                <div class="w-10 h-10 rounded-lg bg-ink-800 border border-subtle flex items-center justify-center flex-shrink-0">💼</div>
+                <div>
+                  <p class="text-slate-500 text-xs uppercase tracking-wider mb-1">LinkedIn</p>
+                  <a href="https://linkedin.com/in/tgy1221" target="_blank" rel="noopener noreferrer" class="text-white font-medium hover:text-accent-400 transition-colors">linkedin.com/in/tgy1221 →</a>
+                </div>
+              </div>
+              <div class="flex items-start gap-4">
+                <div class="w-10 h-10 rounded-lg bg-ink-800 border border-subtle flex items-center justify-center flex-shrink-0">📍</div>
+                <div>
+                  <p class="text-slate-500 text-xs uppercase tracking-wider mb-1">Location</p>
+                  <p class="text-white font-medium">Selangor, Malaysia</p>
+                  <p class="text-slate-400 text-sm">Remote engagements globally</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-10 pt-8 border-t border-subtle">
+              <p class="text-slate-500 text-sm leading-relaxed">
+                <span class="text-amber-400">⚡</span> Currently accepting Q3 2026 engagements.
+                Limited slots per quarter — I take small numbers of projects to maintain quality.
+                If the timing or scope doesn't fit, I'll say so upfront.
+              </p>
+            </div>
+          </div>
 
           <!-- Cal.com embed -->
-          <div class="md:col-span-2 bg-slate-800/40 border border-white/10 rounded-2xl overflow-hidden" style="min-height:500px;">
-            <div id="my-cal-inline" style="width:100%;height:100%;min-height:500px;overflow:scroll"></div>
+          <div class="bg-ink-800 border border-subtle rounded-2xl overflow-hidden reveal" style="min-height:560px;">
+            <div id="my-cal-inline" style="width:100%;height:100%;min-height:560px;overflow:scroll"></div>
             <script type="text/javascript">
               (function (C, A, L) {
                 let p = function (a, ar) { a.q.push(ar); };
@@ -357,55 +1137,70 @@
               Cal("ui", { hideEventTypeDetails: false, layout: "month_view" });
             </script>
           </div>
-
-          <!-- Contact sidebar -->
-          <div class="md:col-span-1 space-y-6">
-            <div>
-              <p class="text-slate-400 text-sm mb-1">Email</p>
-              <a href="mailto:tgyuan.ai@gmail.com"
-                 class="text-white font-medium hover:text-brand-blue transition-colors break-all">
-                tgyuan.ai@gmail.com
-              </a>
-            </div>
-            <div>
-              <p class="text-slate-400 text-sm mb-1">LinkedIn</p>
-              <a href="https://linkedin.com/in/tgy1221"
-                 target="_blank"
-                 rel="noopener noreferrer"
-                 class="text-white font-medium hover:text-brand-blue transition-colors">
-                linkedin.com/in/tgy1221 →
-              </a>
-            </div>
-            <div>
-              <p class="text-slate-400 text-sm mb-1">Based in</p>
-              <p class="text-white font-medium">Selangor, Malaysia</p>
-            </div>
-            <div class="pt-4 border-t section-divider">
-              <p class="text-slate-500 text-xs leading-relaxed">
-                I take a small number of projects per year. If the timing or scope doesn't fit,
-                I'll say so upfront — no ghosting, no hard sell.
-              </p>
-            </div>
-          </div>
-
         </div>
       </div>
     </section>
+
   </main>
 
-  <!-- FOOTER -->
-  <footer class="border-t border-white/10 mt-24 py-8">
-    <div class="max-w-5xl mx-auto px-6 text-center text-slate-400 text-sm">
-      © 2026 Vision Forge · Malaysia ·
-      <a href="mailto:tgyuan.ai@gmail.com" class="hover:text-white transition-colors">tgyuan.ai@gmail.com</a>
+  <!-- =================== FOOTER =================== -->
+  <footer class="bg-ink-950 border-t border-subtle">
+    <div class="max-w-6xl mx-auto px-6 py-16">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
+
+        <div class="md:col-span-2">
+          <a href="#top" class="flex items-center gap-2.5 mb-4">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white text-sm">VF</div>
+            <span class="font-display font-semibold text-white text-lg tracking-tight">Vision Forge</span>
+          </a>
+          <p class="text-slate-400 text-sm max-w-md leading-relaxed">
+            PhD-led computer vision and AI engineering, based in Selangor, Malaysia.
+            Production-grade research for industrial and SME clients.
+          </p>
+        </div>
+
+        <div>
+          <p class="text-white font-semibold text-sm mb-4">Services</p>
+          <ul class="space-y-2.5 text-sm text-slate-400">
+            <li><a href="#services" class="hover:text-white transition-colors">Standard Builds</a></li>
+            <li><a href="#services" class="hover:text-white transition-colors">Vision Engagements</a></li>
+            <li><a href="#services" class="hover:text-white transition-colors">3D Capture</a></li>
+            <li><a href="#services" class="hover:text-white transition-colors">System Audits</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="text-white font-semibold text-sm mb-4">Company</p>
+          <ul class="space-y-2.5 text-sm text-slate-400">
+            <li><a href="#work" class="hover:text-white transition-colors">Work</a></li>
+            <li><a href="#process" class="hover:text-white transition-colors">Process</a></li>
+            <li><a href="#faq" class="hover:text-white transition-colors">FAQ</a></li>
+            <li><a href="#contact" class="hover:text-white transition-colors">Contact</a></li>
+          </ul>
+        </div>
+
+      </div>
+
+      <div class="pt-8 border-t border-subtle flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p class="text-slate-500 text-sm">
+          © 2026 Vision Forge · Selangor, Malaysia
+        </p>
+        <div class="flex items-center gap-6 text-sm text-slate-500">
+          <a href="mailto:tgyuan.ai@gmail.com" class="hover:text-white transition-colors">tgyuan.ai@gmail.com</a>
+          <a href="https://linkedin.com/in/tgy1221" target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors">LinkedIn</a>
+        </div>
+      </div>
     </div>
   </footer>
 
+  <!-- =================== ANIMATIONS + UX SCRIPTS =================== -->
   <script>
-    // Offset anchor scroll to account for fixed nav (64px)
+    // Smooth-scroll with offset for fixed nav
     document.querySelectorAll('a[href^="#"]').forEach(function(anchor) {
       anchor.addEventListener('click', function(e) {
-        var target = document.querySelector(this.getAttribute('href'));
+        var href = this.getAttribute('href');
+        if (href === '#') return;
+        var target = document.querySelector(href);
         if (target) {
           e.preventDefault();
           var offset = 80;
@@ -414,6 +1209,28 @@
         }
       });
     });
+
+    // Reveal on scroll via Intersection Observer
+    var observer = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+    document.querySelectorAll('.reveal').forEach(function(el) { observer.observe(el); });
+
+    // Subtle nav shadow on scroll
+    var nav = document.querySelector('nav');
+    window.addEventListener('scroll', function() {
+      if (window.scrollY > 20) {
+        nav.classList.add('shadow-xl', 'shadow-black/30');
+      } else {
+        nav.classList.remove('shadow-xl', 'shadow-black/30');
+      }
+    });
   </script>
+
 </body>
 </html>
