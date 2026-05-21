@@ -144,7 +144,82 @@
         </div>
       </div>
     </section>
-    <!-- CASE STUDY placeholder -->
+    <!-- CASE STUDY -->
+    <section id="case-study" class="py-24 px-6 border-t section-divider">
+      <div class="max-w-5xl mx-auto">
+
+        <p class="text-brand-blue text-sm font-medium uppercase tracking-wider mb-2">Case Study</p>
+        <h2 class="text-3xl font-bold text-white mb-2">
+          Semiconductor Defect Classification
+        </h2>
+        <p class="text-slate-400 text-sm mb-12">
+          Client: A leading Malaysian semiconductor visual inspection company · 2021–2022
+        </p>
+
+        <!-- Metric cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-12">
+          <div class="bg-slate-800/60 border border-white/10 rounded-xl p-6">
+            <p class="text-4xl font-bold text-white mb-1">+15%</p>
+            <p class="text-slate-400 text-sm">Defect classification accuracy improvement</p>
+          </div>
+          <div class="bg-slate-800/60 border border-white/10 rounded-xl p-6">
+            <p class="text-4xl font-bold text-white mb-1">EfficientNet</p>
+            <p class="text-slate-400 text-sm">Deep learning architecture used</p>
+          </div>
+          <div class="bg-slate-800/60 border border-white/10 rounded-xl p-6">
+            <p class="text-4xl font-bold text-white mb-1">Production</p>
+            <p class="text-slate-400 text-sm">Deployed on live inspection line</p>
+          </div>
+        </div>
+
+        <!-- Case study body -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+          <div>
+            <h3 class="text-white font-semibold text-lg mb-3">The Challenge</h3>
+            <p class="text-slate-300 leading-relaxed mb-6">
+              The client's automated optical inspection (AOI) system was producing unacceptable
+              false-positive rates that required costly manual re-inspection of flagged boards.
+              The existing classifier had limited ability to generalise across new product lines
+              and struggled with rare defect classes that had few training examples.
+            </p>
+
+            <h3 class="text-white font-semibold text-lg mb-3">The Approach</h3>
+            <p class="text-slate-300 leading-relaxed">
+              I designed and trained a custom EfficientNet-based defect classifier with a
+              domain-specific augmentation pipeline — rotation invariance for component orientation
+              and synthetic defect injection for rare defect classes. Transfer learning from
+              ImageNet was fine-tuned on the client's inspection image dataset with careful
+              class-balancing to address the extreme imbalance between pass and fail samples.
+            </p>
+          </div>
+          <div>
+            <h3 class="text-white font-semibold text-lg mb-3">The Result</h3>
+            <p class="text-slate-300 leading-relaxed mb-6">
+              Classification accuracy improved by <strong class="text-white">15% over the production baseline</strong>,
+              reducing manual re-inspection labour and improving throughput on the inspection line.
+              The model was deployed to a live production environment and validated on held-out test data
+              from new product lines not seen during training.
+            </p>
+
+            <h3 class="text-white font-semibold text-lg mb-3">Why This Matters for You</h3>
+            <p class="text-slate-300 leading-relaxed">
+              AOI defect classification is a solved problem at scale — but getting it to work
+              reliably on your specific process, defect taxonomy, and false-positive tolerance
+              is where most generalist vendors fail. I've done it in production. If you have
+              an inspection accuracy or false-escape problem, I'd like to understand it.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-12 pt-8 border-t section-divider">
+          <a href="#contact"
+             class="inline-flex items-center gap-2 bg-brand-blue hover:bg-brand-blueDark text-white font-medium px-6 py-3 rounded-lg transition-colors">
+            Have a similar problem? Book a 30-min call →
+          </a>
+        </div>
+
+      </div>
+    </section>
     <!-- SERVICES placeholder -->
     <!-- CONTACT placeholder -->
   </main>
