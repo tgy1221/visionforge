@@ -11,6 +11,7 @@
   <meta property="og:description" content="PhD-level CV work other agencies can't touch. Based in Malaysia." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://tgy1221.github.io/visionforge" />
+  <meta property="og:image" content="https://tgy1221.github.io/visionforge/assets/og.png" />
 
   <!-- Tailwind Play CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -400,5 +401,19 @@
     </div>
   </footer>
 
+  <script>
+    // Offset anchor scroll to account for fixed nav (64px)
+    document.querySelectorAll('a[href^="#"]').forEach(function(anchor) {
+      anchor.addEventListener('click', function(e) {
+        var target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+          e.preventDefault();
+          var offset = 80;
+          var top = target.getBoundingClientRect().top + window.pageYOffset - offset;
+          window.scrollTo({ top: top, behavior: 'smooth' });
+        }
+      });
+    });
+  </script>
 </body>
 </html>
