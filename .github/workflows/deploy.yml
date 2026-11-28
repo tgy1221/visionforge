@@ -1,0 +1,60 @@
+# Build → check → deploy to GitHub Pages.
+#
+# Every push and pull request runs the build and the checks (broken links and
+# anchors, share-image and SEO metadata, sitemap coverage, stale PNGs, Play CDN
+# regressions, non-site files leaking into the build). Only a green build of
+# `main` is deployed, and only the allow-listed files in _site/ are published.
+#
+# Requires: repo Settings → Pages → Source = "GitHub Actions".
+name: Build, check & deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # full history: sitemap <lastmod> comes from each page's last commit
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check
+
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false # never cut a deployment off halfway
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

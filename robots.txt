@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /assets/og-preview.html
 
 Sitemap: https://tgy1221.github.io/visionforge/sitemap.xml

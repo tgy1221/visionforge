@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vision Forge — Computer Vision & AI Engineering · Malaysia</title>
   <meta name="description" content="PhD-led computer vision and AI engineering for industrial and SME clients. Semiconductor inspection, 3D capture, custom AI systems. Published at AAAI 2026." />
+  <link rel="canonical" href="https://tgy1221.github.io/visionforge/" />
 
   <!-- Favicons -->
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-  <link rel="apple-touch-icon" href="assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
   <link rel="mask-icon" href="assets/favicon.svg" color="#3B82F6" />
   <meta name="theme-color" content="#0A0F1E" />
 
@@ -16,12 +17,13 @@
   <meta property="og:title" content="Vision Forge — Computer Vision & AI Engineering" />
   <meta property="og:description" content="PhD-led CV and AI systems for industrial and SME clients. AAAI 2026 research applied to production." />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://tgy1221.github.io/visionforge" />
-  <meta property="og:image" content="https://tgy1221.github.io/visionforge/assets/og.svg" />
+  <meta property="og:url" content="https://tgy1221.github.io/visionforge/" />
+  <meta property="og:image" content="https://tgy1221.github.io/visionforge/assets/og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Vision Forge — computer vision and AI engineering, built by researchers." />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="https://tgy1221.github.io/visionforge/assets/og.svg" />
+  <meta name="twitter:image" content="https://tgy1221.github.io/visionforge/assets/og.png" />
 
   <!-- Schema.org Structured Data -->
   <script type="application/ld+json">
@@ -33,8 +35,8 @@
         "@id": "https://tgy1221.github.io/visionforge/#organization",
         "name": "Vision Forge",
         "url": "https://tgy1221.github.io/visionforge",
-        "logo": "https://tgy1221.github.io/visionforge/assets/og.svg",
-        "image": "https://tgy1221.github.io/visionforge/assets/og.svg",
+        "logo": "https://tgy1221.github.io/visionforge/assets/apple-touch-icon.png",
+        "image": "https://tgy1221.github.io/visionforge/assets/og.png",
         "description": "PhD-led computer vision and AI engineering for industrial and SME clients. Semiconductor inspection, 3D capture, custom AI systems.",
         "areaServed": [
           { "@type": "Country", "name": "Malaysia" },
@@ -229,40 +231,6 @@
   }
   </script>
 
-  <!-- Tailwind Play CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            ink: {
-              950: '#0A0F1E',
-              900: '#0F1729',
-              800: '#1A2238',
-              700: '#212B45',
-            },
-            accent: {
-              50: '#EFF6FF',
-              400: '#60A5FA',
-              500: '#3B82F6',
-              600: '#2563EB',
-            },
-            amber: {
-              400: '#FBBF24',
-              500: '#F59E0B',
-            }
-          },
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            display: ['Manrope', 'Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
-          },
-        }
-      }
-    }
-  </script>
-
   <!-- Premium fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -395,6 +363,9 @@
       }
     }
   </style>
+  <!-- Tailwind is compiled at build time from tailwind.config.js (npm run dev / npm run build).
+       Keep this link last in <head> so utilities override the page styles above, as before. -->
+  <link rel="stylesheet" href="assets/tailwind.css" />
 </head>
 <body class="antialiased">
 

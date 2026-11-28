@@ -1,58 +1,49 @@
-# Deploying Vision Forge to GitHub Pages
+# Deploying Vision Forge
 
-## Prerequisites
-- GitHub account: tgy1221
-- GitHub CLI installed (already installed — just needs login)
+## How it works
 
-## Step 1: Authenticate GitHub CLI
+`.github/workflows/deploy.yml` runs on every push and pull request:
+
+1. `npm ci`
+2. `npm run build` — copies only the allow-listed site files into `_site/`, compiles Tailwind,
+   generates `sitemap.xml` (each page's `<lastmod>` is its last git commit)
+3. `npm run check` — fails the run on broken links, missing share/SEO metadata, stale PNGs, etc.
+4. On `main` only: uploads `_site/` and deploys it to GitHub Pages
+
+A failed check means nothing is deployed and the previous version stays live.
+Pull requests get the build and the checks but never deploy.
+
+## One-time switch (from the old branch build)
+
+The site used to be published by GitHub's "Deploy from a branch" (legacy) build, which served
+every file in the repo — including `outreach/` and this file. Pages must be pointed at the
+workflow **before** the first push of this pipeline, otherwise the legacy build would publish
+the new source tree, which no longer contains compiled CSS:
+
 ```bash
-gh auth login
-```
-Follow the prompts. Choose GitHub.com → HTTPS → Login with browser.
-
-## Step 2: Create the GitHub repository
-```bash
-cd ~/visionforge
-gh repo create visionforge --public --source=. --remote=origin --push
-```
-This creates `https://github.com/tgy1221/visionforge` and pushes all commits.
-
-## Step 3: Enable GitHub Pages
-```bash
-gh api repos/tgy1221/visionforge/pages \
-  --method POST \
-  --field build_type=legacy \
-  --field source='{"branch":"main","path":"/"}'
+gh api repos/tgy1221/visionforge/pages --method PUT --field build_type=workflow
 ```
 
-## Step 4: Verify live URL
-Wait 60–90 seconds, then open:
-```
-https://tgy1221.github.io/visionforge
-```
+(Same as repo Settings → Pages → Source → "GitHub Actions".) Then push `main` and watch the
+run under the Actions tab.
 
-## Step 5: Test the booking flow
-1. Open the live URL
-2. Click "Book a Discovery Call"
-3. Pick a date/time in the Cal.com embed
-4. Confirm you receive the email from Cal.com
+To roll back: `gh api repos/tgy1221/visionforge/pages --method PUT --field build_type=legacy`
+— but the legacy build cannot compile Tailwind, so revert the pipeline commit first.
 
-## Step 6: Update your LinkedIn outreach template
-Replace the placeholder URL in `outreach/penang-semiconductor-template.md` with:
-```
-https://tgy1221.github.io/visionforge
-```
+## Custom domain (later)
 
-## Custom Domain (Later)
-Once you register `visionforge.my`:
-```bash
-echo "visionforge.my" > CNAME
-git add CNAME && git commit -m "chore: add custom domain CNAME"
-git push origin main
-```
-Then in your DNS registrar, add a CNAME record: `www` → `tgy1221.github.io`
+`visionforge.my` already appears on the share image (`assets/og.svg`). To serve the site from it:
 
-## Notes
-- The Cal.com embed uses calLink `tgy1221/discovery` — make sure this event exists in your Cal.com account before sending outreach links
-- If the Cal.com embed shows blank, log in to cal.com and verify the event type name is exactly `discovery`
-- Add your photo: copy your photo to `assets/photo.jpg` and commit + push
+1. `site.config.mjs` → `url: 'https://visionforge.my'`
+2. `404.html` → `<base href="/" />`
+3. Replace the old URL everywhere it's hard-coded (canonical, `og:*`, JSON-LD, `robots.txt`):
+   `grep -rl "tgy1221.github.io/visionforge" index.html blog robots.txt`
+   — then `npm test` fails on any canonical, `og:url` or share-image URL you missed
+4. Set the domain on GitHub (Actions deploys ignore a `CNAME` file):
+   `gh api repos/tgy1221/visionforge/pages --method PUT --field cname=visionforge.my`
+5. DNS: apex `A` records → GitHub Pages IPs, `www` `CNAME` → `tgy1221.github.io`
+
+## Booking flow
+
+The contact section embeds Cal.com event `tgy1221/discovery` (checked live 2026-11-28). If the
+embed shows blank, confirm the event type slug in Cal.com is exactly `discovery`.

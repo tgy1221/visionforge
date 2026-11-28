@@ -1,0 +1,22 @@
+{
+  "name": "visionforge-site",
+  "private": true,
+  "type": "module",
+  "description": "Vision Forge outreach site — static HTML, Tailwind compiled at build time, deployed to GitHub Pages by Actions.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "npm run build && npm run check",
+    "preview": "npm run build && node scripts/serve.mjs _site 4001",
+    "render:images": "node scripts/render-images.mjs"
+  },
+  "devDependencies": {
+    "node-html-parser": "^9.0.7",
+    "playwright-core": "^1.65.1",
+    "tailwindcss": "3.4.17"
+  }
+}
