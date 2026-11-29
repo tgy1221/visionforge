@@ -69,11 +69,12 @@
   <link rel="stylesheet" href="../assets/tailwind.css" />
 </head>
 <body class="antialiased">
+  <a href="#main" class="skip-link">Skip to main content</a>
 
-  <nav class="fixed top-0 inset-x-0 z-50 bg-ink-950/80 backdrop-blur-md border-b border-subtle">
+  <nav aria-label="Primary navigation" class="fixed top-0 inset-x-0 z-50 bg-ink-950/80 backdrop-blur-md border-b border-subtle">
     <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
       <a href="../index.html" class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white text-sm">VF</div>
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white text-sm" aria-hidden="true">VF</div>
         <span class="font-display font-semibold text-white text-lg tracking-tight">Vision Forge</span>
       </a>
       <div class="hidden md:flex items-center gap-8 text-sm text-slate-300">
@@ -86,7 +87,7 @@
     </div>
   </nav>
 
-  <main class="pt-16">
+  <main id="main" class="pt-16">
 
     <article class="py-20 px-6">
       <div class="max-w-3xl mx-auto">

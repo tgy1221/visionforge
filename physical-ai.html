@@ -55,6 +55,9 @@
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto !important; } /* beats Tailwind's .scroll-smooth */
       .ticker-track, .blink { animation: none; }
+      .ticker-track { width: auto !important; justify-content: center; }
+      .ticker-copy { flex-wrap: wrap !important; flex-shrink: 1 !important; justify-content: center; row-gap: 0.5rem; padding: 0 1.5rem !important; }
+      .ticker-dup { display: none !important; }
     }
   </style>
   <!-- Tailwind is compiled at build time from tailwind.config.js (npm run dev / npm run build).
@@ -62,12 +65,13 @@
   <link rel="stylesheet" href="assets/tailwind.css" />
 </head>
 <body class="antialiased">
+  <a href="#main" class="skip-link">Skip to main content</a>
 
   <!-- NAV -->
-  <nav class="fixed top-0 inset-x-0 z-50 bg-ink-950/80 backdrop-blur-md border-b border-subtle">
+  <nav aria-label="Primary navigation" class="fixed top-0 inset-x-0 z-50 bg-ink-950/80 backdrop-blur-md border-b border-subtle">
     <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
       <a href="index.html" class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white text-sm">VF</div>
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white text-sm" aria-hidden="true">VF</div>
         <span class="font-display font-semibold text-white text-lg tracking-tight">Vision Forge</span>
       </a>
       <div class="hidden md:flex items-center gap-8 text-sm text-slate-300">
@@ -80,7 +84,7 @@
     </div>
   </nav>
 
-  <main class="pt-16">
+  <main id="main" class="pt-16">
 
     <!-- 1. HERO -->
     <section class="relative bg-grid border-b border-subtle overflow-hidden">
@@ -112,7 +116,7 @@
         <div class="relative rounded-2xl border border-accent-500/20 bg-ink-900/70 overflow-hidden aspect-[4/3]">
           <canvas id="pai-hero" class="absolute inset-0 w-full h-full" aria-hidden="true"></canvas>
           <div class="absolute top-0 inset-x-0 flex items-center justify-between px-4 py-3 font-mono text-[11px] text-slate-400 border-b border-white/5 bg-ink-950/40">
-            <span><span class="text-emerald-400">●</span> CAPTURE · MONOCULAR</span>
+            <span><span class="text-emerald-400" aria-hidden="true">●</span> CAPTURE · MONOCULAR</span>
             <span>4D · PHYSICS</span>
           </div>
           <div class="absolute bottom-0 inset-x-0 px-4 py-3 font-mono text-[11px] leading-relaxed text-slate-300 bg-ink-950/60 border-t border-white/5">
@@ -120,7 +124,7 @@
               <span>obj <span class="text-white">bottle_07</span></span>
               <span>mass <span class="text-white">0.52 kg ±0.04</span></span>
               <span>μ <span class="text-white">0.35 ±0.06</span></span>
-              <span>contacts <span class="text-white">2</span><span class="blink text-accent-400">_</span></span>
+              <span>contacts <span class="text-white">2</span><span class="blink text-accent-400" aria-hidden="true">_</span></span>
             </div>
             <p class="text-amber-400 mt-1">Illustrative example — values differ per scene</p>
           </div>
@@ -129,14 +133,14 @@
     </section>
 
     <!-- 2. TICKER -->
-    <div class="overflow-hidden border-b border-subtle bg-ink-900" aria-hidden="true">
+    <div class="overflow-hidden border-b border-subtle bg-ink-900">
       <div class="ticker-track flex w-max font-mono text-xs text-slate-400 tracking-wider py-3">
-        <div class="flex shrink-0 gap-10 pr-10">
-          <span>4D GAUSSIAN RECONSTRUCTION</span><span class="text-accent-400">163 FPS RENDERING</span><span>~11 MB PER SCENE</span><span class="text-accent-400">SfM-FREE INITIALIZATION</span><span>ECCV 2026 · AAAI 2026</span><span class="text-accent-400">MASS ± σ</span><span>FRICTION μ ± σ</span><span class="text-accent-400">CONTACT EVENTS</span><span>MONOCULAR OR MULTI-VIEW</span><span class="text-accent-400">EXPORT TO YOUR SIMULATOR</span>
-        </div>
-        <div class="flex shrink-0 gap-10 pr-10">
-          <span>4D GAUSSIAN RECONSTRUCTION</span><span class="text-accent-400">163 FPS RENDERING</span><span>~11 MB PER SCENE</span><span class="text-accent-400">SfM-FREE INITIALIZATION</span><span>ECCV 2026 · AAAI 2026</span><span class="text-accent-400">MASS ± σ</span><span>FRICTION μ ± σ</span><span class="text-accent-400">CONTACT EVENTS</span><span>MONOCULAR OR MULTI-VIEW</span><span class="text-accent-400">EXPORT TO YOUR SIMULATOR</span>
-        </div>
+        <ul class="ticker-copy flex shrink-0 gap-10 pr-10" aria-label="Key figures">
+          <li>4D GAUSSIAN RECONSTRUCTION</li><li class="text-accent-400">163 FPS RENDERING</li><li>~11 MB PER SCENE</li><li class="text-accent-400">SfM-FREE INITIALIZATION</li><li>ECCV 2026 · AAAI 2026</li><li class="text-accent-400">MASS ± σ</li><li>FRICTION μ ± σ</li><li class="text-accent-400">CONTACT EVENTS</li><li>MONOCULAR OR MULTI-VIEW</li><li class="text-accent-400">EXPORT TO YOUR SIMULATOR</li>
+        </ul>
+        <ul class="ticker-copy ticker-dup flex shrink-0 gap-10 pr-10" aria-hidden="true">
+          <li>4D GAUSSIAN RECONSTRUCTION</li><li class="text-accent-400">163 FPS RENDERING</li><li>~11 MB PER SCENE</li><li class="text-accent-400">SfM-FREE INITIALIZATION</li><li>ECCV 2026 · AAAI 2026</li><li class="text-accent-400">MASS ± σ</li><li>FRICTION μ ± σ</li><li class="text-accent-400">CONTACT EVENTS</li><li>MONOCULAR OR MULTI-VIEW</li><li class="text-accent-400">EXPORT TO YOUR SIMULATOR</li>
+        </ul>
       </div>
     </div>
 
@@ -295,6 +299,7 @@
     <!-- 8. WHO IT'S FOR -->
     <section class="py-28 px-6 bg-ink-900 border-y border-subtle">
       <div class="max-w-6xl mx-auto">
+        <h2 class="sr-only">Who it's for</h2>
         <p class="font-mono text-xs text-accent-400 tracking-wider mb-4">[ WHO IT'S FOR ]</p>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div class="bg-ink-950 border border-subtle rounded-2xl p-7">
@@ -316,6 +321,7 @@
     <!-- 9. RESEARCH STRIP -->
     <section class="py-24 px-6">
       <div class="max-w-6xl mx-auto">
+        <h2 class="sr-only">Research behind it</h2>
         <p class="font-mono text-xs text-accent-400 tracking-wider mb-4">[ RESEARCH ]</p>
         <p class="text-xl text-slate-300 leading-relaxed max-w-3xl mb-10">
           Built by a PhD researcher working on 4D vision, physics and robotics — Monash University

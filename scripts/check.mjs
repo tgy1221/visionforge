@@ -132,6 +132,18 @@ for (const [f, { root, ids, base }] of pages) {
     }
   }
 
+  // Accessibility basics on every sitemap page.
+  if (sitemapPages.has(f)) {
+    const mainId = root.querySelector('main')?.getAttribute('id');
+    const first = root.querySelector('body a');
+    if (!mainId) err(f, '<main> needs an id for the skip link to target');
+    else if (first?.getAttribute('href') !== `#${mainId}`) err(f, `first link should be a skip link to #${mainId}`);
+    for (const nav of root.querySelectorAll('nav')) if (!nav.getAttribute('aria-label')) err(f, '<nav> has no aria-label');
+    for (const sec of root.querySelectorAll('section')) {
+      if (!sec.querySelector('h1, h2')) err(f, `<section> without an h1/h2: "${sec.text.trim().replace(/\s+/g, ' ').slice(0, 40)}"`);
+    }
+  }
+
   // Overclaims the page must not make.
   const bodyText = (root.querySelector('body')?.text ?? '').toLowerCase().replace(/\s+/g, ' ');
   for (const phrase of site.overclaims?.[f] ?? []) {

@@ -133,6 +133,21 @@ function start(canvas) {
     }
   }
 
+  // Pixel density can change without a size change (window moved to another
+  // screen, browser zoom). This query matches only the current density, so it
+  // fires once on change; re-arm it for the new density each time.
+  const watchDensity = () => {
+    matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener(
+      'change',
+      () => {
+        resize();
+        watchDensity();
+      },
+      { once: true },
+    );
+  };
+  watchDensity();
+
   new ResizeObserver(resize).observe(canvas);
   new IntersectionObserver((entries) => {
     // Use the newest entry: a fast scroll can deliver "enter" and "leave" together.

@@ -335,20 +335,6 @@
       border-radius: 4px;
     }
 
-    /* Skip to content link */
-    .skip-link {
-      position: absolute;
-      top: -100px; left: 16px;
-      background: #3B82F6;
-      color: white;
-      padding: 10px 16px;
-      border-radius: 8px;
-      font-weight: 600;
-      z-index: 100;
-      transition: top 0.2s ease;
-    }
-    .skip-link:focus { top: 16px; }
-
     /* Respect prefers-reduced-motion */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -463,6 +449,7 @@
     <!-- =================== TRUST BAR =================== -->
     <section class="border-y border-subtle bg-ink-900">
       <div class="max-w-6xl mx-auto px-6 py-12">
+        <h2 class="sr-only">Credentials</h2>
         <p class="text-xs font-medium uppercase tracking-[0.2em] text-slate-500 text-center mb-8">
           Research · Industry · Education
         </p>
@@ -1491,7 +1478,7 @@
 
         <div class="md:col-span-2">
           <a href="#top" class="flex items-center gap-2.5 mb-4">
-            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white text-sm">VF</div>
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white text-sm" aria-hidden="true">VF</div>
             <span class="font-display font-semibold text-white text-lg tracking-tight">Vision Forge</span>
           </a>
           <p class="text-slate-400 text-sm max-w-md leading-relaxed">
