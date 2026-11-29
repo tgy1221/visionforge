@@ -34,8 +34,7 @@ jobs:
           node-version: 26
 
       - run: npm ci
-      - run: npm run build
-      - run: npm run check
+      - run: npm test # unit tests, then build, then check
 
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
