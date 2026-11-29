@@ -3,7 +3,7 @@
 //   2. compiles Tailwind (tailwind.config.js) to _site/assets/tailwind.css
 //   3. generates sitemap.xml with <lastmod> from each page's last git commit
 // The GitHub Actions workflow uploads _site/ as the Pages artifact, so nothing
-// outside the allow-list (outreach notes, docs, scripts) is ever published.
+// outside the allow-list (docs, scripts, config) is ever published.
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, relative } from 'node:path';

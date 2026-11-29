@@ -1,50 +1,59 @@
-// Renders SVG sources to PNG with headless Chrome so text uses the real web
-// fonts (Manrope / Inter). Run after editing assets/og.svg or assets/favicon.svg:
-//   npm run render:images
-// Needs Google Chrome installed locally (uses playwright-core's `chrome` channel).
+// Renders SVG sources to PNG with resvg (no browser), using the real web fonts
+// (Manrope / Inter / JetBrains Mono, downloaded once into .cache/fonts/).
+// Run after editing assets/og.svg or assets/favicon.svg:
+//   npm run render:images            # re-renders only images whose SVG changed
+//   npm run render:images -- --force # re-renders everything
 // The PNGs are committed; CI only verifies they match their SVG sources.
-import { readFileSync, writeFileSync } from 'node:fs';
-import { chromium } from 'playwright-core';
-import { rasterImages, addPngText, SOURCE_KEY, sha256File } from './lib/png.mjs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Resvg } from '@resvg/resvg-js';
+import { rasterImages, addPngText, readPngInfo, SOURCE_KEY, sha256File } from './lib/png.mjs';
 
-const FONTS =
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=block';
-const REQUIRED_FONTS = ['800 20px Manrope', '700 20px Manrope', '400 20px Inter', '500 20px Inter', '400 20px "JetBrains Mono"'];
+// A plain (non-browser) client gets static per-weight TTFs, which resvg needs.
+const FONT_CSS =
+  'https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400';
+const FONT_DIR = '.cache/fonts';
+const force = process.argv.includes('--force');
 
-const browser = await chromium.launch({ channel: 'chrome' });
-try {
-  for (const img of rasterImages) {
-    const svg = readFileSync(img.src, 'utf8').replace(/<\?xml[^>]*\?>\s*/, '');
-    const page = await browser.newPage({ viewport: { width: img.width, height: img.height }, deviceScaleFactor: 1 });
-    // Fetch fonts through Node rather than Chrome's network stack, which some
-    // sandboxes block.
-    await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, async (route) => {
-      const res = await fetch(route.request().url(), { headers: { 'user-agent': route.request().headers()['user-agent'] } });
-      const headers = Object.fromEntries([...res.headers].filter(([k]) => !['content-encoding', 'content-length'].includes(k)));
-      await route.fulfill({ status: res.status, headers, body: Buffer.from(await res.arrayBuffer()) });
-    });
-    await page.setContent(
-      `<!doctype html><html><head><link rel="stylesheet" href="${FONTS}">
-       <style>html,body{margin:0;background:transparent}svg{display:block;width:${img.width}px;height:${img.height}px}</style>
-       </head><body>${svg}</body></html>`,
-      { waitUntil: 'networkidle' },
-    );
-    if (img.fullBleed) await page.evaluate(() => document.querySelector('svg > rect')?.setAttribute('rx', '0'));
-    await page.evaluate(async (fonts) => {
-      await Promise.all(fonts.map((f) => document.fonts.load(f)));
-      await document.fonts.ready;
-    }, REQUIRED_FONTS);
-    const missing = await page.evaluate((fonts) => fonts.filter((f) => !document.fonts.check(f)), REQUIRED_FONTS);
-    const loaded = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').length);
-    if (loaded === 0 || missing.length) {
-      throw new Error(`web fonts did not load (${missing.join(', ') || 'none loaded'}) — refusing to render ${img.out} with fallback fonts`);
+async function fontFiles() {
+  mkdirSync(FONT_DIR, { recursive: true });
+  const css = await (await fetch(FONT_CSS)).text();
+  const faces = [...css.matchAll(/font-family:\s*'([^']+)';[\s\S]*?font-weight:\s*(\d+);[\s\S]*?src:\s*url\(([^)]+\.ttf)\)/g)];
+  if (faces.length < 7) throw new Error(`expected 7 font faces from Google Fonts, got ${faces.length}`);
+  const files = [];
+  for (const [, family, weight, url] of faces) {
+    const file = join(FONT_DIR, `${family.replace(/\s+/g, '')}-${weight}.ttf`);
+    if (!existsSync(file)) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`font download failed (${res.status}): ${url}`);
+      writeFileSync(file, Buffer.from(await res.arrayBuffer()));
     }
-    const png = await page.screenshot({ clip: { x: 0, y: 0, width: img.width, height: img.height }, omitBackground: !img.fullBleed });
-    writeFileSync(img.out, addPngText(png, SOURCE_KEY, sha256File(img.src)));
-    console.log(`rendered ${img.src} -> ${img.out} (${img.width}x${img.height}, ${(png.length / 1024).toFixed(0)} KB)`);
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
-    await page.close();
+    files.push(file);
   }
-} finally {
-  await browser.close();
+  return files;
+}
+
+const stale = rasterImages.filter(
+  (img) => force || !existsSync(img.out) || readPngInfo(readFileSync(img.out)).text[SOURCE_KEY] !== sha256File(img.src),
+);
+if (!stale.length) {
+  console.log('all rendered images are up to date (use --force to re-render)');
+  process.exit(0);
+}
+
+const fonts = await fontFiles();
+for (const img of stale) {
+  let svg = readFileSync(img.src, 'utf8');
+  // iOS masks the corners itself, so drop the rounding on the background rect.
+  if (img.fullBleed) svg = svg.replace(/(<rect\b[^>]*?)\s+rx="[^"]*"/, '$1');
+  const rendered = new Resvg(svg, {
+    fitTo: { mode: 'width', value: img.width },
+    font: { fontFiles: fonts, loadSystemFonts: false, defaultFontFamily: 'Inter' },
+  }).render();
+  if (rendered.width !== img.width || rendered.height !== img.height) {
+    throw new Error(`${img.src} rendered at ${rendered.width}x${rendered.height}, expected ${img.width}x${img.height}`);
+  }
+  const png = rendered.asPng();
+  writeFileSync(img.out, addPngText(png, SOURCE_KEY, sha256File(img.src)));
+  console.log(`rendered ${img.src} -> ${img.out} (${img.width}x${img.height}, ${(png.length / 1024).toFixed(0)} KB)`);
 }

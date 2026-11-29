@@ -32,9 +32,11 @@ To roll back: `gh api repos/tgy1221/visionforge/pages --method PUT --field build
 
 ## Custom domain (later)
 
-`visionforge.my` already appears on the share image (`assets/og.svg`). To serve the site from it:
+To serve the site from a domain such as `visionforge.my` (registered 2026-04-03, currently an empty
+hosting page; confirm you own it first):
 
-1. `site.config.mjs` → `url: 'https://visionforge.my'`
+1. `site.config.mjs` → `url: 'https://visionforge.my'`; put the domain back on `assets/og.svg`
+   and run `npm run render:images`
 2. `404.html` → `<base href="/" />`
 3. Replace the old URL everywhere it's hard-coded (canonical, `og:*`, JSON-LD, `robots.txt`):
    `grep -rl "tgy1221.github.io/visionforge" index.html blog robots.txt`

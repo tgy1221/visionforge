@@ -8,3 +8,4 @@ node_modules/
 .idea/
 _site/
 assets/tailwind.css
+.cache/

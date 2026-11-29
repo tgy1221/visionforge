@@ -4,8 +4,8 @@
 export const site = {
   url: 'https://tgy1221.github.io/visionforge',
 
-  // Only these paths are published. Everything else in the repo (outreach/,
-  // DEPLOY.md, scripts, node_modules, ...) stays out of the deployed site.
+  // Only these paths are published. Everything else in the repo (DEPLOY.md,
+  // scripts, node_modules, ...) stays out of the deployed site.
   publish: ['index.html', '404.html', 'robots.txt', 'blog', 'assets'],
 
   // Never published, even if they sit inside a published folder.

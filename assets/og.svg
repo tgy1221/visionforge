@@ -107,7 +107,7 @@
 
     <!-- URL bottom right -->
     <text x="1040" y="30" text-anchor="end"
-          font-family="JetBrains Mono, monospace" font-size="14"
-          fill="#94A3B8" letter-spacing="0.5">visionforge.my</text>
+          font-family="JetBrains Mono, monospace" font-size="13"
+          fill="#94A3B8">tgy1221.github.io/visionforge</text>
   </g>
 </svg>

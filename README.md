@@ -6,6 +6,8 @@ Live at **https://tgy1221.github.io/visionforge/**
 Plain HTML pages styled with Tailwind, which is compiled at build time (no Play CDN).
 GitHub Actions builds, checks and deploys every push to `main` — see [DEPLOY.md](DEPLOY.md).
 
+This repo is public. Keep business notes (outreach templates, trackers, pricing strategy) out of it.
+
 ## Working on the site
 
 ```bash
@@ -19,7 +21,7 @@ npm run preview      # serve the production build at http://localhost:4001/visio
 |---|---|
 | Page content | `index.html`, `blog/*.html` |
 | Colours, fonts (Tailwind theme) | `tailwind.config.js` — one theme for every page |
-| Share image / favicon | `assets/og.svg`, `assets/favicon.svg`, then `npm run render:images` (needs Chrome) and commit the PNGs |
+| Share image / favicon | `assets/og.svg`, `assets/favicon.svg`, then `npm run render:images` (resvg, no browser; re-renders only what changed) and commit the PNGs |
 | A new blog post | add `blog/<slug>.html` — it lands in the sitemap automatically; copy the `<head>` meta from an existing post |
 | Which files get published, sitemap rules, site URL | `site.config.mjs` |
 
@@ -33,7 +35,6 @@ tailwind.config.js, src/tailwind.css   Tailwind theme + entry
 scripts/build.mjs                      → _site/ (allow-listed files, compiled CSS, sitemap.xml)
 scripts/check.mjs                      checks _site/ before deploy
 scripts/render-images.mjs              og.svg → og.png, favicon.svg → apple-touch-icon.png
-outreach/                              private notes — never published (see DEPLOY.md)
 ```
 
 ## What `npm run check` enforces
