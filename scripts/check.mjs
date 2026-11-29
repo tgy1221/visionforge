@@ -59,8 +59,9 @@ function resolveRef(from, ref, base) {
     return { bad: `unparseable URL "${ref}"` };
   }
   if (!['http:', 'https:'].includes(url.protocol)) return null;
-  if (url.host !== siteHost) return null;
-  if (!url.pathname.startsWith(basePath)) return { bad: `"${ref}" points outside ${site.url}` };
+  // Other sites can share the host (e.g. tgy1221.github.io/ and its other project
+  // pages), so anything outside the base path is external too.
+  if (url.host !== siteHost || !url.pathname.startsWith(basePath)) return null;
   let path = decodeURIComponent(url.pathname.slice(basePath.length));
   if (path === '' || path.endsWith('/')) path += 'index.html';
   else if (!fileSet.has(path) && fileSet.has(`${path}/index.html`)) path += '/index.html';
