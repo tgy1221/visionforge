@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Physical AI data from video — Vision Forge</title>
+  <meta name="description" content="Paid pilot projects that turn ordinary video into 4D reconstructions and research-grade estimates of mass, friction and contact — for robotics, simulation and physical-AI teams." />
+  <link rel="canonical" href="https://tgy1221.github.io/visionforge/physical-ai.html" />
+
+  <meta property="og:title" content="Video in. Physics out. — Vision Forge" />
+  <meta property="og:description" content="4D reconstructions and research-grade physical-property estimates from ordinary video, delivered as fixed-scope paid pilots." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://tgy1221.github.io/visionforge/physical-ai.html" />
+  <meta property="og:image" content="https://tgy1221.github.io/visionforge/assets/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Vision Forge — computer vision and AI engineering, built by researchers." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://tgy1221.github.io/visionforge/assets/og.png" />
+
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <meta name="theme-color" content="#0A0F1E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    html, body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #0A0F1E;
+      color: #FAFAFA;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-display { font-family: 'Manrope', sans-serif; letter-spacing: -0.02em; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .border-subtle { border-color: rgba(255, 255, 255, 0.08); }
+    .text-gradient {
+      background: linear-gradient(135deg, #60A5FA 0%, #A78BFA 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .bg-grid {
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+    .ticker-track { animation: ticker 48s linear infinite; }
+    @keyframes ticker { to { transform: translateX(-50%); } }
+    .blink { animation: blink 1.2s steps(2, start) infinite; }
+    @keyframes blink { to { visibility: hidden; } }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto !important; } /* beats Tailwind's .scroll-smooth */
+      .ticker-track, .blink { animation: none; }
+    }
+  </style>
+  <!-- Tailwind is compiled at build time from tailwind.config.js (npm run dev / npm run build).
+       Keep this link last in <head> so utilities override the page styles above, as before. -->
+  <link rel="stylesheet" href="assets/tailwind.css" />
+</head>
+<body class="antialiased">
+
+  <!-- NAV -->
+  <nav class="fixed top-0 inset-x-0 z-50 bg-ink-950/80 backdrop-blur-md border-b border-subtle">
+    <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+      <a href="index.html" class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white text-sm">VF</div>
+        <span class="font-display font-semibold text-white text-lg tracking-tight">Vision Forge</span>
+      </a>
+      <div class="hidden md:flex items-center gap-8 text-sm text-slate-300">
+        <a href="index.html#work" class="hover:text-white">Work</a>
+        <a href="index.html#services" class="hover:text-white">Services</a>
+        <a href="physical-ai.html" class="text-white">Physical AI</a>
+        <a href="blog/" class="hover:text-white">Blog</a>
+      </div>
+      <a href="#book" class="bg-accent-500 hover:bg-accent-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">Book a pilot call</a>
+    </div>
+  </nav>
+
+  <main class="pt-16">
+
+    <!-- 1. HERO -->
+    <section class="relative bg-grid border-b border-subtle overflow-hidden">
+      <div class="absolute -top-40 right-0 w-[36rem] h-[36rem] bg-accent-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="relative max-w-6xl mx-auto px-6 pt-20 pb-24 grid grid-cols-1 lg:grid-cols-2 gap-14 items-center">
+        <div>
+          <p class="font-mono text-xs text-accent-400 tracking-wider mb-6">
+            [ PHYSICAL AI DATA · PILOT PROGRAM ]
+          </p>
+          <h1 class="font-display font-bold text-5xl sm:text-6xl lg:text-7xl text-white leading-[1.02] tracking-tight mb-8">
+            Video in.<br/><span class="text-gradient">Physics out.</span>
+          </h1>
+          <p class="text-lg sm:text-xl text-slate-300 leading-relaxed mb-5 max-w-xl">
+            We turn ordinary video of objects being handled into 4D reconstructions and
+            research-grade estimates of their physical properties — mass, friction, contact — that simulators
+            and robot-learning pipelines can use.
+          </p>
+          <p class="text-slate-400 mb-10 max-w-xl">
+            Offered as fixed-scope paid pilots, so you see real numbers on your own objects
+            before committing to more.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-4">
+            <a href="#book" class="bg-accent-500 hover:bg-accent-600 text-white font-semibold px-7 py-3.5 rounded-lg transition-colors text-center">Book a pilot call →</a>
+            <a href="index.html#work" class="border border-white/10 hover:border-white/30 hover:bg-white/5 text-white font-medium px-7 py-3.5 rounded-lg transition-all text-center">See the research</a>
+          </div>
+        </div>
+
+        <!-- Animated capture view (decorative) -->
+        <div class="relative rounded-2xl border border-accent-500/20 bg-ink-900/70 overflow-hidden aspect-[4/3]">
+          <canvas id="pai-hero" class="absolute inset-0 w-full h-full" aria-hidden="true"></canvas>
+          <div class="absolute top-0 inset-x-0 flex items-center justify-between px-4 py-3 font-mono text-[11px] text-slate-400 border-b border-white/5 bg-ink-950/40">
+            <span><span class="text-emerald-400">●</span> CAPTURE · MONOCULAR</span>
+            <span>4D · PHYSICS</span>
+          </div>
+          <div class="absolute bottom-0 inset-x-0 px-4 py-3 font-mono text-[11px] leading-relaxed text-slate-300 bg-ink-950/60 border-t border-white/5">
+            <div class="flex flex-wrap gap-x-5 gap-y-1">
+              <span>obj <span class="text-white">bottle_07</span></span>
+              <span>mass <span class="text-white">0.52 kg ±0.04</span></span>
+              <span>μ <span class="text-white">0.35 ±0.06</span></span>
+              <span>contacts <span class="text-white">2</span><span class="blink text-accent-400">_</span></span>
+            </div>
+            <p class="text-amber-400 mt-1">Illustrative example — values differ per scene</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. TICKER -->
+    <div class="overflow-hidden border-b border-subtle bg-ink-900" aria-hidden="true">
+      <div class="ticker-track flex w-max font-mono text-xs text-slate-400 tracking-wider py-3">
+        <div class="flex shrink-0 gap-10 pr-10">
+          <span>4D GAUSSIAN RECONSTRUCTION</span><span class="text-accent-400">163 FPS RENDERING</span><span>~11 MB PER SCENE</span><span class="text-accent-400">SfM-FREE INITIALIZATION</span><span>ECCV 2026 · AAAI 2026</span><span class="text-accent-400">MASS ± σ</span><span>FRICTION μ ± σ</span><span class="text-accent-400">CONTACT EVENTS</span><span>MONOCULAR OR MULTI-VIEW</span><span class="text-accent-400">EXPORT TO YOUR SIMULATOR</span>
+        </div>
+        <div class="flex shrink-0 gap-10 pr-10">
+          <span>4D GAUSSIAN RECONSTRUCTION</span><span class="text-accent-400">163 FPS RENDERING</span><span>~11 MB PER SCENE</span><span class="text-accent-400">SfM-FREE INITIALIZATION</span><span>ECCV 2026 · AAAI 2026</span><span class="text-accent-400">MASS ± σ</span><span>FRICTION μ ± σ</span><span class="text-accent-400">CONTACT EVENTS</span><span>MONOCULAR OR MULTI-VIEW</span><span class="text-accent-400">EXPORT TO YOUR SIMULATOR</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. THE GAP -->
+    <section class="py-28 px-6">
+      <div class="max-w-6xl mx-auto">
+        <p class="font-mono text-xs text-accent-400 tracking-wider mb-4">[ THE GAP ]</p>
+        <h2 class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight mb-14 max-w-3xl">
+          Simulators and robots need physics. Video doesn't come labelled with it.
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="bg-ink-900 border border-subtle rounded-2xl p-7">
+            <p class="font-mono text-xs text-slate-500 mb-4">01</p>
+            <h3 class="font-display font-semibold text-xl text-white mb-3">Parameters are guessed</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">Mass, friction and contact behaviour are usually hand-tuned, so the gap between simulation and reality starts with the numbers.</p>
+          </div>
+          <div class="bg-ink-900 border border-subtle rounded-2xl p-7">
+            <p class="font-mono text-xs text-slate-500 mb-4">02</p>
+            <h3 class="font-display font-semibold text-xl text-white mb-3">Measuring them is slow</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">Scales, rigs, force sensors and lab time per object don't scale to the thousands of objects a robot meets.</p>
+          </div>
+          <div class="bg-ink-900 border border-subtle rounded-2xl p-7">
+            <p class="font-mono text-xs text-slate-500 mb-4">03</p>
+            <h3 class="font-display font-semibold text-xl text-white mb-3">Footage carries it implicitly</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">Every video of someone lifting, pushing or dropping an object encodes how it behaves. The work is getting that out as numbers you can trust.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. PIPELINE -->
+    <section class="py-28 px-6 bg-ink-900 border-y border-subtle">
+      <div class="max-w-6xl mx-auto">
+        <p class="font-mono text-xs text-accent-400 tracking-wider mb-4">[ PIPELINE ]</p>
+        <h2 class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight mb-14">From footage to a parameter file.</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div class="bg-ink-950 border border-subtle rounded-2xl p-7 flex flex-col">
+            <p class="font-mono text-xs text-slate-500 mb-4">01 · CAPTURE</p>
+            <p class="text-slate-300 text-sm leading-relaxed mb-6">Phone or multi-camera video of the objects and interactions you care about. We help you set up a simple capture protocol.</p>
+            <span class="mt-auto self-start text-xs font-medium px-2.5 py-1 rounded-full bg-ink-800 text-slate-300">Your footage</span>
+          </div>
+          <div class="bg-ink-950 border border-subtle rounded-2xl p-7 flex flex-col">
+            <p class="font-mono text-xs text-slate-500 mb-4">02 · RECONSTRUCT</p>
+            <p class="text-slate-300 text-sm leading-relaxed mb-6">4D reconstruction of geometry and motion, built on our own methods: real-time rendering, compact models, no structure-from-motion step.</p>
+            <span class="mt-auto self-start text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400">Published · ECCV &amp; AAAI 2026</span>
+          </div>
+          <div class="bg-ink-950 border border-accent-500/30 rounded-2xl p-7 flex flex-col">
+            <p class="font-mono text-xs text-slate-500 mb-4">03 · ESTIMATE</p>
+            <p class="text-slate-300 text-sm leading-relaxed mb-6">Mass, friction and contact events estimated from the observed motion, each with an uncertainty range rather than a single confident number.</p>
+            <span class="mt-auto self-start text-xs font-medium px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400">Research-grade · pilot</span>
+          </div>
+          <div class="bg-ink-950 border border-subtle rounded-2xl p-7 flex flex-col">
+            <p class="font-mono text-xs text-slate-500 mb-4">04 · EXPORT</p>
+            <p class="text-slate-300 text-sm leading-relaxed mb-6">Point clouds, meshes, 4D sequences and a parameter file for your simulator or training pipeline, in formats agreed per pilot.</p>
+            <span class="mt-auto self-start text-xs font-medium px-2.5 py-1 rounded-full bg-ink-800 text-slate-300">Your formats</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. EXAMPLE RECORD -->
+    <section class="py-28 px-6">
+      <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-14 items-center">
+        <div>
+          <p class="font-mono text-xs text-accent-400 tracking-wider mb-4">[ WHAT YOU GET ]</p>
+          <h2 class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight mb-6">One record per object, with its error bars.</h2>
+          <p class="text-slate-400 leading-relaxed">
+            Every estimate comes with an uncertainty range and a note on how it was checked. Where you
+            have ground truth — a scale reading, a friction test — the pilot report compares against it
+            directly, including where the estimates miss.
+          </p>
+        </div>
+        <div class="rounded-2xl border border-subtle bg-ink-900 overflow-hidden">
+          <div class="flex items-center justify-between px-5 py-3 border-b border-subtle font-mono text-xs">
+            <span class="text-slate-300">record · bottle_07</span>
+            <span class="text-amber-400">Illustrative example</span>
+          </div>
+          <dl class="font-mono text-[13px] leading-7 px-5 py-4 grid grid-cols-[7.5rem_1fr] gap-x-4">
+            <dt class="text-slate-500">geometry</dt><dd class="text-slate-200">mesh · 21.6k faces · 7.4 × 7.4 × 24.1 cm</dd>
+            <dt class="text-slate-500">motion</dt><dd class="text-slate-200">4D sequence · 312 frames · 30 fps</dd>
+            <dt class="text-slate-500">mass</dt><dd class="text-slate-200">0.52 kg <span class="text-slate-500">± 0.04</span></dd>
+            <dt class="text-slate-500">friction</dt><dd class="text-slate-200">μ 0.35 <span class="text-slate-500">± 0.06 · PET on laminate</span></dd>
+            <dt class="text-slate-500">contacts</dt><dd class="text-slate-200">2 · grasp 1.4 s · release 6.9 s</dd>
+            <dt class="text-slate-500">status</dt><dd class="text-amber-400">research-grade · checked in pilot</dd>
+          </dl>
+          <p class="px-5 pb-4 text-xs text-amber-400">Illustrative example — values differ per scene.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. READY NOW vs IN PILOT -->
+    <section class="py-28 px-6 bg-ink-900 border-y border-subtle">
+      <div class="max-w-6xl mx-auto">
+        <p class="font-mono text-xs text-accent-400 tracking-wider mb-4">[ STATUS ]</p>
+        <h2 class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight mb-14">What's ready, and what's in pilot.</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="bg-ink-950 border border-emerald-500/20 rounded-2xl p-7">
+            <h3 class="font-display font-semibold text-lg text-emerald-400 mb-5">Ready now · published</h3>
+            <ul class="space-y-3 text-sm text-slate-300">
+              <li>4D reconstruction of dynamic scenes from video</li>
+              <li>Real-time playback of reconstructions</li>
+              <li>Compact scene models and point clouds</li>
+            </ul>
+          </div>
+          <div class="bg-ink-950 border border-amber-500/20 rounded-2xl p-7">
+            <h3 class="font-display font-semibold text-lg text-amber-400 mb-5">Research-grade · in pilot</h3>
+            <ul class="space-y-3 text-sm text-slate-300">
+              <li>Mass and friction estimates with uncertainty</li>
+              <li>Contact events: when and where objects touch</li>
+              <li>A parameter file for your simulator</li>
+              <li>Accuracy checked against your measurements</li>
+            </ul>
+          </div>
+          <div class="bg-ink-950 border border-subtle rounded-2xl p-7">
+            <h3 class="font-display font-semibold text-lg text-slate-400 mb-5">Not offered yet</h3>
+            <ul class="space-y-3 text-sm text-slate-400">
+              <li>A self-serve API or upload portal</li>
+              <li>Accuracy guarantees</li>
+              <li>Real-time inference on the robot</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. PILOT OFFER -->
+    <section class="py-28 px-6">
+      <div class="max-w-6xl mx-auto">
+        <p class="font-mono text-xs text-accent-400 tracking-wider mb-4">[ HOW A PILOT WORKS ]</p>
+        <h2 class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight mb-14">Small, fixed, and measured.</h2>
+        <ol class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <li class="border-t-2 border-accent-500 pt-6">
+            <p class="font-mono text-xs text-slate-500 mb-2">STEP 1</p>
+            <h3 class="font-display font-semibold text-lg text-white mb-2">30-minute call</h3>
+            <p class="text-sm text-slate-400 leading-relaxed">Your objects, your simulator or training stack, and which numbers actually matter to you.</p>
+          </li>
+          <li class="border-t-2 border-accent-500/60 pt-6">
+            <p class="font-mono text-xs text-slate-500 mb-2">STEP 2</p>
+            <h3 class="font-display font-semibold text-lg text-white mb-2">Fixed scope and price</h3>
+            <p class="text-sm text-slate-400 leading-relaxed">One object set or scene type, an agreed number of videos, and written success criteria. Quoted after the call.</p>
+          </li>
+          <li class="border-t-2 border-accent-500/40 pt-6">
+            <p class="font-mono text-xs text-slate-500 mb-2">STEP 3</p>
+            <h3 class="font-display font-semibold text-lg text-white mb-2">Delivery</h3>
+            <p class="text-sm text-slate-400 leading-relaxed">Typically 4–6 weeks: the dataset plus a report with uncertainty per estimate, accuracy against your ground truth, and failure cases.</p>
+          </li>
+          <li class="border-t-2 border-accent-500/20 pt-6">
+            <p class="font-mono text-xs text-slate-500 mb-2">STEP 4</p>
+            <h3 class="font-display font-semibold text-lg text-white mb-2">Decide</h3>
+            <p class="text-sm text-slate-400 leading-relaxed">Scale up, adjust, or stop — no lock-in either way.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 8. WHO IT'S FOR -->
+    <section class="py-28 px-6 bg-ink-900 border-y border-subtle">
+      <div class="max-w-6xl mx-auto">
+        <p class="font-mono text-xs text-accent-400 tracking-wider mb-4">[ WHO IT'S FOR ]</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="bg-ink-950 border border-subtle rounded-2xl p-7">
+            <h3 class="font-display font-semibold text-xl text-white mb-3">Robotics teams</h3>
+            <p class="text-sm text-slate-400 leading-relaxed">Manipulation data with estimated masses and frictions, with uncertainty, instead of defaults.</p>
+          </div>
+          <div class="bg-ink-950 border border-subtle rounded-2xl p-7">
+            <h3 class="font-display font-semibold text-xl text-white mb-3">Simulation providers</h3>
+            <p class="text-sm text-slate-400 leading-relaxed">Calibrate physics parameters against real footage of real objects.</p>
+          </div>
+          <div class="bg-ink-950 border border-subtle rounded-2xl p-7">
+            <h3 class="font-display font-semibold text-xl text-white mb-3">Research labs</h3>
+            <p class="text-sm text-slate-400 leading-relaxed">4D and physical annotations for datasets, with uncertainty you can report.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. RESEARCH STRIP -->
+    <section class="py-24 px-6">
+      <div class="max-w-6xl mx-auto">
+        <p class="font-mono text-xs text-accent-400 tracking-wider mb-4">[ RESEARCH ]</p>
+        <p class="text-xl text-slate-300 leading-relaxed max-w-3xl mb-10">
+          Built by a PhD researcher working on 4D vision, physics and robotics — Monash University
+          and a visiting scholar at Carnegie Mellon's AirLab.
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <a href="https://tgy1221.github.io/mobags/" target="_blank" rel="noopener noreferrer" class="block bg-ink-900 border border-subtle hover:border-accent-500/30 rounded-2xl p-6 transition-colors">
+            <p class="font-mono text-xs text-accent-400 mb-2">ECCV 2026</p>
+            <p class="font-display font-semibold text-white mb-1">MoBa-GS</p>
+            <p class="text-sm text-slate-400">Real-time 4D reconstruction from a spatially-varying motion basis. ↗</p>
+          </a>
+          <a href="https://tgy1221.github.io/flag4d/" target="_blank" rel="noopener noreferrer" class="block bg-ink-900 border border-subtle hover:border-accent-500/30 rounded-2xl p-6 transition-colors">
+            <p class="font-mono text-xs text-accent-400 mb-2">AAAI 2026</p>
+            <p class="font-display font-semibold text-white mb-1">FLAG-4D</p>
+            <p class="text-sm text-slate-400">Flow-guided local-global dual deformation for dynamic scenes. ↗</p>
+          </a>
+          <a href="https://tgy1221.github.io/" target="_blank" rel="noopener noreferrer" class="block bg-ink-900 border border-subtle hover:border-accent-500/30 rounded-2xl p-6 transition-colors">
+            <p class="font-mono text-xs text-accent-400 mb-2">CMU · AIRLAB</p>
+            <p class="font-display font-semibold text-white mb-1">Physics from observation</p>
+            <p class="text-sm text-slate-400">Ongoing research on estimating mass, friction and contact from video. ↗</p>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. BOOK -->
+    <section id="book" class="py-28 px-6 bg-grid border-t border-subtle">
+      <div class="max-w-3xl mx-auto text-center">
+        <p class="font-mono text-xs text-accent-400 tracking-wider mb-4">[ START A PILOT ]</p>
+        <h2 class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight mb-6">Bring one object set. Leave with numbers.</h2>
+        <p class="text-slate-400 leading-relaxed mb-10">
+          Book a 30-minute call to scope a pilot. We work from Malaysia and the USA, with hours that
+          overlap Asia and North America.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+          <a href="https://cal.com/tgy1221/discovery" target="_blank" rel="noopener noreferrer" class="bg-accent-500 hover:bg-accent-600 text-white font-semibold px-7 py-3.5 rounded-lg transition-colors">Book a pilot call →</a>
+          <a href="mailto:tguanyuan@gmail.com?subject=Physical%20AI%20pilot" class="border border-white/10 hover:border-white/30 hover:bg-white/5 text-white font-medium px-7 py-3.5 rounded-lg transition-all">tguanyuan@gmail.com</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-ink-950 border-t border-subtle">
+    <div class="max-w-6xl mx-auto px-6 py-12 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <p class="text-slate-500 text-sm">© 2026 Vision Forge · Malaysia · USA</p>
+      <div class="flex items-center gap-6 text-sm text-slate-500">
+        <a href="index.html" class="hover:text-white">← Back to home</a>
+        <a href="mailto:tguanyuan@gmail.com" class="hover:text-white">tguanyuan@gmail.com</a>
+        <a href="https://www.linkedin.com/in/guan-yuan-tan/" target="_blank" rel="noopener noreferrer" class="hover:text-white">LinkedIn</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="assets/physical-ai.js"></script>
+</body>
+</html>

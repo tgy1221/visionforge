@@ -1,12 +1,12 @@
 // Site-wide constants used by the build and check scripts.
-// If you move to a custom domain (e.g. visionforge.my), change `url` here —
-// `npm run check` will then flag every hard-coded old URL left in the HTML.
+// If you move to a custom domain (e.g. visionforge.my), change `url` here and see
+// DEPLOY.md: `npm run check` then flags canonical, og:url and share-image URLs that don't match.
 export const site = {
   url: 'https://tgy1221.github.io/visionforge',
 
   // Only these paths are published. Everything else in the repo (DEPLOY.md,
   // scripts, node_modules, ...) stays out of the deployed site.
-  publish: ['index.html', '404.html', 'robots.txt', 'blog', 'assets'],
+  publish: ['index.html', 'physical-ai.html', '404.html', 'robots.txt', 'blog', 'assets'],
 
   // Never published, even if they sit inside a published folder.
   exclude: ['assets/.gitkeep', 'assets/tailwind.css', 'assets/og-preview.html'],
@@ -15,10 +15,22 @@ export const site = {
   // a published folder must be listed here or in `unlisted`, or the check fails.
   sitemap: [
     ['index.html', 'weekly', '1.0'],
+    ['physical-ai.html', 'monthly', '0.9'],
     ['blog/index.html', 'weekly', '0.9'],
     ['blog/*.html', 'monthly', '0.8'],
   ],
   unlisted: ['404.html', 'assets/flag4d-demo.html'],
+
+  // Honesty labels: text each page must contain.
+  labelled: {
+    'physical-ai.html': ['Research-grade', 'Illustrative example'],
+  },
+
+  // Overclaims: phrases a page must not use (case-insensitive) — physics
+  // estimates are research-grade, so nothing may read as guaranteed or real.
+  overclaims: {
+    'physical-ai.html': ['real masses', 'guaranteed accuracy', 'production-ready', 'production ready'],
+  },
 };
 
 // Public URL of a source path: index.html -> <url>/, blog/index.html -> <url>/blog/

@@ -6,10 +6,12 @@ import { join, normalize, posix } from 'node:path';
 import { parse } from 'node-html-parser';
 import { site, pageUrl, basePath } from '../site.config.mjs';
 import { rasterImages, readPngInfo, SOURCE_KEY, sha256File } from './lib/png.mjs';
+import { findForbidden, loadTerms } from './lib/forbidden.mjs';
 
 const OUT = '_site';
 const errors = [];
 const warnings = [];
+const notes = [];
 const err = (file, msg) => errors.push(`${file}: ${msg}`);
 const warn = (file, msg) => warnings.push(`${file}: ${msg}`);
 
@@ -27,7 +29,7 @@ const htmlFiles = files.filter((f) => f.endsWith('.html'));
 const siteHost = new URL(site.url).host;
 
 // ---------------------------------------------------------------- published set
-for (const f of ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'assets/tailwind.css', 'assets/og.png']) {
+for (const f of ['index.html', 'physical-ai.html', '404.html', 'robots.txt', 'sitemap.xml', 'assets/tailwind.css', 'assets/og.png']) {
   if (!fileSet.has(f)) err(f, 'required file missing from build');
 }
 for (const f of files) {
@@ -76,6 +78,7 @@ for (const [pattern] of site.sitemap) {
 }
 
 const year = new Date().getFullYear();
+
 const quarterEnd = (q, y) => new Date(y, q * 3, 0, 23, 59, 59);
 
 for (const [f, { root, ids, base }] of pages) {
@@ -129,6 +132,17 @@ for (const [f, { root, ids, base }] of pages) {
     }
   }
 
+  // Overclaims the page must not make.
+  const bodyText = (root.querySelector('body')?.text ?? '').toLowerCase().replace(/\s+/g, ' ');
+  for (const phrase of site.overclaims?.[f] ?? []) {
+    if (bodyText.includes(phrase)) err(f, `overclaims: "${phrase}"`);
+  }
+
+  // Honesty labels the page must carry.
+  for (const label of site.labelled[f] ?? []) {
+    if (!(root.querySelector('body')?.text ?? '').includes(label)) err(f, `missing required label "${label}"`);
+  }
+
   // Stale, time-sensitive copy (warning only — it's a content decision).
   const text = root.querySelector('body')?.text ?? '';
   for (const m of text.matchAll(/\bQ([1-4])\s+(20\d\d)\b/g)) {
@@ -162,6 +176,20 @@ if (fileSet.has('robots.txt')) {
   if (!robots.includes(`Sitemap: ${site.url}/sitemap.xml`)) err('robots.txt', `should contain "Sitemap: ${site.url}/sitemap.xml"`);
 }
 
+// ---------------------------------------------------------------- forbidden words
+// The list is kept out of this public repo (.forbidden-terms, git-ignored, or the
+// FORBIDDEN_TERMS env var). Matched words are never printed in CI: its logs are public.
+const terms = loadTerms();
+if (!terms) {
+  notes.push('forbidden-word scan skipped: no .forbidden-terms file or FORBIDDEN_TERMS env var');
+} else {
+  for (const f of files) {
+    if (!/\.(html|js|mjs|css|svg|xml|txt|json)$/i.test(f)) continue;
+    const hits = findForbidden(readFileSync(join(OUT, f), 'utf8'), terms, { markup: /\.(html|svg|xml)$/i.test(f) });
+    if (hits.length) err(f, process.env.GITHUB_ACTIONS ? `contains ${hits.length} forbidden word(s)` : `contains forbidden word(s): ${hits.join(', ')}`);
+  }
+}
+
 // ---------------------------------------------------------------- rendered images
 for (const img of rasterImages) {
   if (!fileSet.has(img.out)) { err(img.out, 'missing — run `npm run render:images`'); continue; }
@@ -172,6 +200,7 @@ for (const img of rasterImages) {
 
 // ---------------------------------------------------------------- report
 const gha = !!process.env.GITHUB_ACTIONS;
+for (const n of notes) console.log(gha ? `::notice::${n}` : `note     ${n}`);
 for (const w of warnings) console.log(gha ? `::warning::${w}` : `warning  ${w}`);
 for (const e of errors) console.log(gha ? `::error::${e}` : `error    ${e}`);
 console.log(`\nchecked ${htmlFiles.length} pages, ${files.length} files: ${errors.length} error(s), ${warnings.length} warning(s)`);

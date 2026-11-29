@@ -9,3 +9,4 @@ node_modules/
 _site/
 assets/tailwind.css
 .cache/
+.forbidden-terms

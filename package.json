@@ -2,7 +2,7 @@
   "name": "visionforge-site",
   "private": true,
   "type": "module",
-  "description": "Vision Forge outreach site — static HTML, Tailwind compiled at build time, deployed to GitHub Pages by Actions.",
+  "description": "Vision Forge outreach site \u2014 static HTML, Tailwind compiled at build time, deployed to GitHub Pages by Actions.",
   "engines": {
     "node": ">=22"
   },
@@ -10,9 +10,10 @@
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
     "check": "node scripts/check.mjs",
-    "test": "npm run build && npm run check",
+    "test": "node --test \"scripts/**/*.test.mjs\" && npm run build && npm run check",
     "preview": "npm run build && node scripts/serve.mjs _site 4001",
-    "render:images": "node scripts/render-images.mjs"
+    "render:images": "node scripts/render-images.mjs",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",

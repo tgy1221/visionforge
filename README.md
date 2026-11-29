@@ -7,6 +7,8 @@ Plain HTML pages styled with Tailwind, which is compiled at build time (no Play 
 GitHub Actions builds, checks and deploys every push to `main` — see [DEPLOY.md](DEPLOY.md).
 
 This repo is public. Keep business notes (outreach templates, trackers, pricing strategy) out of it.
+`npm install` turns on the git hooks in `.githooks/`, which block commits containing any word listed in the
+git-ignored `.forbidden-terms` file (unpublished project names and similar; the list is never committed).
 
 ## Working on the site
 
@@ -23,7 +25,8 @@ npm run preview      # serve the production build at http://localhost:4001/visio
 | Colours, fonts (Tailwind theme) | `tailwind.config.js` — one theme for every page |
 | Share image / favicon | `assets/og.svg`, `assets/favicon.svg`, then `npm run render:images` (resvg, no browser; re-renders only what changed) and commit the PNGs |
 | A new blog post | add `blog/<slug>.html` — it lands in the sitemap automatically; copy the `<head>` meta from an existing post |
-| Which files get published, sitemap rules, site URL | `site.config.mjs` |
+| Which files get published, sitemap rules, site URL, honesty rules | `site.config.mjs` |
+| The physical-AI page | `physical-ai.html`, hero animation `assets/physical-ai.js` |
 
 ## Layout
 
@@ -46,3 +49,5 @@ scripts/render-images.mjs              og.svg → og.png, favicon.svg → apple-
 - `og.png` / `apple-touch-icon.png` match their current SVG sources
 - no Tailwind Play CDN, no `.md`, `outreach/` or dotfiles in the published build
 - warns (without failing) on time-sensitive copy that has gone stale, e.g. a quarter that has ended
+- `physical-ai.html` keeps its honesty labels and avoids listed overclaims (`site.config.mjs`)
+- no published file contains a word from `.forbidden-terms` (skipped with a notice when the list is absent, as in CI)

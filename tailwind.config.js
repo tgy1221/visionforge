@@ -4,7 +4,7 @@
 // so compiled output matches what visitors saw before the migration.
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./index.html', './404.html', './blog/**/*.html'],
+  content: ['./*.html', './blog/**/*.html'],
   theme: {
     extend: {
       colors: {
