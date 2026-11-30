@@ -6,6 +6,8 @@ import { parse } from 'node-html-parser';
 
 const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
 const norm = (s) => s.replace(/\s+/g, ' ').trim();
+// Bullets, emoji and arrows around a chunk are decoration, not copy.
+const undecorate = (s) => s.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
 const letters = (s) => (s.match(/\p{L}/gu) ?? []).length;
 
 function textChunks(html) {
@@ -26,7 +28,7 @@ function textChunks(html) {
 export function missingText(oldHtml, newHtml) {
   const haystack = norm(textChunks(newHtml).join(' '));
   const missing = [];
-  for (const chunk of textChunks(oldHtml)) {
+  for (const chunk of textChunks(oldHtml).map(undecorate)) {
     if (letters(chunk) < 3 || haystack.includes(chunk) || missing.includes(chunk)) continue;
     missing.push(chunk);
   }

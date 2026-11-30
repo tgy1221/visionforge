@@ -19,6 +19,18 @@ test('ignores script/style text, emoji-only chunks and whitespace/entity differe
   assert.deepEqual(missingText(a, '<body><p>Malaysia  &  USA</p></body>'), []);
 });
 
+test('leading and trailing decoration symbols are not copy', () => {
+  const a = '<body><p>⏱ 5–7 days delivery</p><ul><li>• Data audit + baseline benchmarking</li></ul></body>';
+  const b = '<body><p>5–7 days delivery</p><ul><li>Data audit + baseline benchmarking</li></ul></body>';
+  assert.deepEqual(missingText(a, b), []);
+});
+
+test('changed words inside a chunk are still reported', () => {
+  assert.deepEqual(missingText('<body><p>• RM 4,500 per build</p></body>', '<body><p>RM 4,900 per build</p></body>'), [
+    'RM 4,500 per build',
+  ]);
+});
+
 test('text-transform is not a difference: case of the new text must match exactly', () => {
   assert.deepEqual(missingText('<body><p>Research-grade</p></body>', '<body><p>RESEARCH-GRADE</p></body>'), [
     'Research-grade',
