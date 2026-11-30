@@ -316,6 +316,22 @@
   }
 }
 
+/* ---- Ticker (physical AI): scrolls when motion is welcome, wraps when it isn't ---- */
+.ticker { overflow: hidden; }
+.ticker-track { display: flex; width: max-content; }
+.ticker-track > ul { display: flex; flex-shrink: 0; gap: 2.5rem; padding-right: 2.5rem; white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .ticker-track { animation: vf-ticker 48s linear infinite; }
+  .blink { animation: vf-blink 1.2s steps(2, start) infinite; }
+  @keyframes vf-ticker { to { transform: translateX(-50%); } }
+  @keyframes vf-blink { to { visibility: hidden; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { width: auto; justify-content: center; }
+  .ticker-track > ul { flex-wrap: wrap; flex-shrink: 1; justify-content: center; row-gap: 0.5rem; padding: 0 1.25rem; white-space: normal; }
+  .ticker-track > ul[aria-hidden='true'] { display: none; }
+}
+
 /* Skip-to-content link, shared by every page (visible only when focused). */
 .skip-link {
   position: absolute;
