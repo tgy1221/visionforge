@@ -96,7 +96,7 @@ export function timecode(t) {
   return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}:${pad(frames % 30)}`;
 }
 
-/** Perspective camera orbiting the origin; returns a point → screen function. */
+/** Perspective camera orbiting the origin; returns point → [screenX, screenY, depth] (depth > 0 faces the camera). */
 export function projector({ width, height, yaw, pitch, dist, zoom, cx, cy }) {
   const focal = Math.min(width, height * 1.3) * zoom;
   const [cosY, sinY, cosP, sinP] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
@@ -106,7 +106,7 @@ export function projector({ width, height, yaw, pitch, dist, zoom, cx, cy }) {
     const y2 = y * cosP - z1 * sinP;
     const z2 = y * sinP + z1 * cosP;
     const s = focal / (dist - z2);
-    return [cx + x1 * s, cy - y2 * s];
+    return [cx + x1 * s, cy - y2 * s, z2];
   };
 }
 
