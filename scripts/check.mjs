@@ -7,6 +7,7 @@ import { parse } from 'node-html-parser';
 import { site, pageUrl, basePath } from '../site.config.mjs';
 import { rasterImages, readPngInfo, SOURCE_KEY, sha256File } from './lib/png.mjs';
 import { findForbidden, loadTerms } from './lib/forbidden.mjs';
+import { findLegacy } from './lib/legacy.mjs';
 
 const OUT = '_site';
 const errors = [];
@@ -154,6 +155,10 @@ for (const [f, { root, ids, base }] of pages) {
   for (const label of site.labelled[f] ?? []) {
     if (!(root.querySelector('body')?.text ?? '').includes(label)) err(f, `missing required label "${label}"`);
   }
+
+  // Leftovers of the old design (fonts, colour classes, page styles, gradient text).
+  // The embedded 3D demo is a standalone document with its own <style>; check its fonts only.
+  for (const finding of findLegacy(html, { fontsOnly: f === 'assets/flag4d-demo.html' })) err(f, finding);
 
   // Stale, time-sensitive copy (warning only — it's a content decision).
   const text = root.querySelector('body')?.text ?? '';
