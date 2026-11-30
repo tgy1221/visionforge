@@ -299,15 +299,15 @@
             applications for businesses that need to ship fast.
           </p>
           <p class="secondary mt-4 max-w-2xl leading-relaxed" data-reveal data-delay="1">
-            Led by a PhD researcher (Monash · visiting scholar at Carnegie Mellon's AirLab) published
-            at ECCV and AAAI 2026, with industry experience at <span class="text-bone">Intel</span>
-            and in Malaysia's semiconductor industry.
+            Led by a PhD researcher at Monash and Carnegie Mellon's AirLab, now working on how robots
+            learn from video — from pixels to physics to action. Published work at ECCV and AAAI 2026,
+            with industry experience at <span class="text-bone">Intel</span> and in Malaysia's semiconductor industry.
             Working from Selangor, Malaysia and Pittsburgh, USA.
           </p>
         </div>
         <dl class="readout lg:pt-1" data-reveal data-delay="2">
           <div><dt>Available</dt><dd>Q1 2027 · Malaysia &amp; USA</dd></div>
-          <div><dt>Published</dt><dd>ECCV · AAAI 2026</dd></div>
+          <div><dt>Research</dt><dd>4D vision · physics · robotics</dd></div>
           <div><dt>Based</dt><dd>Selangor · Pittsburgh</dd></div>
         </dl>
       </div>
@@ -321,8 +321,8 @@
               <p class="mono-label secondary mt-3">AOI accuracy gain<br/>on production line</p>
             </div>
             <div class="px-5 py-7 lg:px-6">
-              <p class="headline text-[1.6rem] sm:text-3xl lg:whitespace-nowrap lg:text-[1.75rem] xl:text-4xl">2 papers</p>
-              <p class="mono-label secondary mt-3">ECCV &amp; AAAI 2026<br/>peer-reviewed</p>
+              <p class="headline text-[1.6rem] sm:text-3xl lg:whitespace-nowrap lg:text-[1.75rem] xl:text-4xl">Robotics</p>
+              <p class="mono-label secondary mt-3">pixels → physics → action<br/>CMU AirLab research</p>
             </div>
             <div class="px-5 py-7 lg:px-6">
               <p class="headline text-[1.6rem] sm:text-3xl lg:whitespace-nowrap lg:text-[1.75rem] xl:text-4xl">4D</p>
@@ -343,8 +343,7 @@
         <h2 class="sr-only">Credentials</h2>
         <p class="mono-label secondary shrink-0">Research · Industry · Education</p>
         <ul class="mono-label flex flex-wrap gap-x-8 gap-y-2 text-bone">
-          <li>ECCV 2026</li>
-          <li>AAAI 2026</li>
+          <li>ECCV · AAAI 2026</li>
           <li>Carnegie Mellon · AirLab</li>
           <li>Monash University Malaysia</li>
           <li>Intel Corporation</li>
@@ -424,130 +423,17 @@
         <div class="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
           <div class="flex items-start justify-between gap-4 lg:block">
             <p class="section-index">02 / Selected Work</p>
-            <p class="mono-label secondary lg:mt-3">03 projects</p>
+            <p class="mono-label secondary lg:mt-3">Industry · research · now</p>
           </div>
           <div>
             <h2 class="headline text-[clamp(1.75rem,4vw,3.25rem)]" data-reveal>Research and industry projects.</h2>
             <p class="secondary mt-6 max-w-2xl text-lg leading-relaxed" data-reveal data-delay="1">
-              Three representative projects — two peer-reviewed research contributions, one
-              confidential production deployment.
+              A confidential production deployment, published research, and what we're working on now.
             </p>
           </div>
         </div>
 
-        <!-- WORK 1: ECCV 2026 RESEARCH -->
-        <article class="mt-16 border-t border-line pt-10" data-reveal>
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="tag text-ember">ECCV 2026</span>
-            <span class="tag">Peer Reviewed</span>
-            <span class="tag">4D Reconstruction</span>
-            <span class="tag">Monash University</span>
-          </div>
-          <h3 class="headline mt-6 max-w-5xl text-[clamp(1.5rem,3vw,2.5rem)]">
-            MoBa-GS: A Spatially-Varying Motion Basis for 4D Reconstruction
-          </h3>
-          <p class="mono-label secondary mt-4">European Conference on Computer Vision · 2026</p>
-          <div class="hairline-grid mt-10 grid-cols-2 lg:grid-cols-4">
-            <div class="p-5"><p class="headline text-xl md:text-2xl">24.14 <span class="normal-case">dB</span></p><p class="mono-label secondary mt-2">mean PSNR on NeRF-DS<br/>state of the art</p></div>
-            <div class="p-5"><p class="headline text-xl md:text-2xl">163 FPS</p><p class="mono-label secondary mt-2">real-time rendering<br/>from a cached basis</p></div>
-            <div class="p-5"><p class="headline text-xl md:text-2xl">~11 MB</p><p class="mono-label secondary mt-2">per reconstructed<br/>dynamic scene</p></div>
-            <div class="p-5"><p class="headline text-xl md:text-2xl">SfM-free</p><p class="mono-label secondary mt-2">random initialization,<br/>no COLMAP step</p></div>
-          </div>
-          <div class="mt-10 grid gap-10 lg:grid-cols-5">
-            <div class="lg:col-span-3">
-              <h4 class="mono-label secondary">The Contribution</h4>
-              <p class="mt-3 leading-relaxed">
-                Most 4D methods describe motion over time — with one large deformation network or a
-                globally shared trajectory dictionary — and struggle with complex, non-rigid movement.
-                MoBa-GS inverts this and factorizes motion over <em>space</em>: every Gaussian predicts
-                its own local motion basis from its canonical position.
-              </p>
-              <p class="mt-4 leading-relaxed">
-                Because that basis doesn't change over time, it is computed once and cached, so
-                rendering reduces to a dot product. The model trains in minutes from random
-                initialization — no structure-from-motion point cloud — and plays back in real time.
-              </p>
-              <p class="mono-label mt-6 flex flex-wrap gap-x-6 gap-y-2">
-                <a href="https://tgy1221.github.io/mobags/" target="_blank" rel="noopener noreferrer" class="text-ember hover:text-bone">Project page ↗</a>
-                <a href="https://github.com/tgy1221/MoBa-GS" target="_blank" rel="noopener noreferrer" class="text-ember hover:text-bone">Code ↗</a>
-              </p>
-            </div>
-            <div class="lg:col-span-2">
-              <h4 class="mono-label secondary">What It Enables</h4>
-              <ul class="mt-3 space-y-3 text-sm leading-relaxed">
-                <li class="flex gap-3"><span aria-hidden="true" class="mt-2 h-1.5 w-1.5 flex-none bg-ember"></span><span><strong class="text-bone">Lightweight captures</strong> — around 11 MB per dynamic scene, practical to store and serve</span></li>
-                <li class="flex gap-3"><span aria-hidden="true" class="mt-2 h-1.5 w-1.5 flex-none bg-ember"></span><span><strong class="text-bone">Smooth playback</strong> — 163 FPS leaves headroom for interactive viewing</span></li>
-                <li class="flex gap-3"><span aria-hidden="true" class="mt-2 h-1.5 w-1.5 flex-none bg-ember"></span><span><strong class="text-bone">Fewer failed captures</strong> — no SfM step to break on difficult footage</span></li>
-                <li class="flex gap-3"><span aria-hidden="true" class="mt-2 h-1.5 w-1.5 flex-none bg-ember"></span><span><strong class="text-bone">Fast turnaround</strong> — minutes of training per scene, not hours</span></li>
-              </ul>
-            </div>
-          </div>
-        </article>
-
-        <!-- WORK 2: AAAI 2026 RESEARCH -->
-        <article class="mt-16 border-t border-line pt-10" data-reveal>
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="tag text-ember">AAAI 2026</span>
-            <span class="tag">Peer Reviewed</span>
-            <span class="tag">4D Reconstruction</span>
-            <span class="tag">Monash University</span>
-          </div>
-          <h3 class="headline mt-6 max-w-5xl text-[clamp(1.5rem,3vw,2.5rem)]">
-            FLAG-4D: Flow-Guided Local-Global Dual-Deformation for 4D Reconstruction
-          </h3>
-          <p class="mono-label secondary mt-4">Published · Association for the Advancement of Artificial Intelligence · 2026</p>
-
-          <!-- Interactive 3D demo -->
-          <figure class="mt-10 border border-line bg-ink-2">
-            <div class="h-[420px]">
-              <iframe
-                src="assets/flag4d-demo.html"
-                title="Interactive 3D point cloud demo — FLAG-4D"
-                loading="lazy"
-                class="block h-full w-full"
-                style="border: 0;"
-                allow="accelerometer; gyroscope">
-              </iframe>
-            </div>
-            <figcaption class="mono-label secondary border-t border-line px-4 py-3">
-              ▸ Live WebGL render · 38k points · GPU-accelerated · drag to orbit
-            </figcaption>
-          </figure>
-
-          <div class="mt-10 grid gap-10 lg:grid-cols-5">
-            <div class="lg:col-span-3">
-              <h4 class="mono-label secondary">The Contribution</h4>
-              <p class="mt-3 leading-relaxed">
-                FLAG-4D renders new views of a moving scene from monocular video by reconstructing
-                how a canonical set of 3D Gaussians moves and deforms through space and time.
-              </p>
-              <p class="mt-4 leading-relaxed">
-                Most methods model all of that motion with a single network and lose fine detail or
-                temporal consistency. FLAG-4D splits it in two — an Instantaneous Deformation Network
-                for fine local motion and a Global Motion Network for long-range dynamics, trained
-                together through mutual learning and guided by dense optical flow. The result is
-                higher-fidelity, more temporally coherent reconstruction with finer detail than prior
-                state-of-the-art methods.
-              </p>
-              <p class="mono-label mt-6 flex flex-wrap gap-x-6 gap-y-2">
-                <a href="https://tgy1221.github.io/flag4d/" target="_blank" rel="noopener noreferrer" class="text-ember hover:text-bone">Project page ↗</a>
-                <a href="https://arxiv.org/abs/2602.08558" target="_blank" rel="noopener noreferrer" class="text-ember hover:text-bone">arXiv ↗</a>
-                <a href="https://github.com/tgy1221/FLAG-4D" target="_blank" rel="noopener noreferrer" class="text-ember hover:text-bone">Code ↗</a>
-              </p>
-            </div>
-            <div class="lg:col-span-2">
-              <h4 class="mono-label secondary">Production Applications</h4>
-              <ul class="mt-3 space-y-3 text-sm leading-relaxed">
-                <li class="flex gap-3"><span aria-hidden="true" class="mt-2 h-1.5 w-1.5 flex-none bg-ember"></span><span><strong class="text-bone">Property capture</strong> — interactive 3D walkthroughs of show units, hotels, resorts</span></li>
-                <li class="flex gap-3"><span aria-hidden="true" class="mt-2 h-1.5 w-1.5 flex-none bg-ember"></span><span><strong class="text-bone">Sports analytics</strong> — single-camera 3D athlete tracking for coaching</span></li>
-                <li class="flex gap-3"><span aria-hidden="true" class="mt-2 h-1.5 w-1.5 flex-none bg-ember"></span><span><strong class="text-bone">Industrial inspection</strong> — spatial scene reconstruction for measurement</span></li>
-                <li class="flex gap-3"><span aria-hidden="true" class="mt-2 h-1.5 w-1.5 flex-none bg-ember"></span><span><strong class="text-bone">Medical motion</strong> — clinical motion capture without specialised hardware</span></li>
-              </ul>
-            </div>
-          </div>
-        </article>
-
-        <!-- WORK 3: SEMICONDUCTOR CASE STUDY (anonymised) -->
+        <!-- INDUSTRY: SEMICONDUCTOR CASE STUDY (anonymised) -->
         <article class="mt-16 border-t border-line pt-10" data-reveal>
           <div class="flex flex-wrap items-center gap-2">
             <span class="tag text-bone">Production Deployed</span>
@@ -595,6 +481,60 @@
               </blockquote>
             </div>
           </div>
+        </article>
+
+
+        <!-- PUBLISHED RESEARCH (kept brief) -->
+        <article class="mt-16 border-t border-line pt-10" data-reveal>
+          <p class="mono-label secondary">Published research · 4D reconstruction</p>
+          <div class="mt-8 grid gap-12 lg:grid-cols-2">
+            <div>
+              <span class="tag text-ember">ECCV 2026</span>
+              <h3 class="headline mt-5 text-xl md:text-2xl">MoBa-GS: A Spatially-Varying Motion Basis for 4D Reconstruction</h3>
+              <p class="mono-label secondary mt-3">European Conference on Computer Vision · 2026</p>
+              <p class="mt-4 text-sm leading-relaxed">Most 4D methods describe motion over time — with one large deformation network or a globally shared trajectory dictionary — and struggle with complex, non-rigid movement. MoBa-GS inverts this and factorizes motion over <em>space</em>: every Gaussian predicts its own local motion basis from its canonical position.</p>
+              <p class="mono-label mt-5 flex flex-wrap gap-x-6 gap-y-2"><a href="https://tgy1221.github.io/mobags/" target="_blank" rel="noopener noreferrer" class="text-ember hover:text-bone">Project page ↗</a> <a href="https://github.com/tgy1221/MoBa-GS" target="_blank" rel="noopener noreferrer" class="text-ember hover:text-bone">Code ↗</a></p>
+            </div>
+            <div>
+              <span class="tag text-ember">AAAI 2026</span>
+              <h3 class="headline mt-5 text-xl md:text-2xl">FLAG-4D: Flow-Guided Local-Global Dual-Deformation for 4D Reconstruction</h3>
+              <p class="mono-label secondary mt-3">Published · Association for the Advancement of Artificial Intelligence · 2026</p>
+              <p class="mt-4 text-sm leading-relaxed">FLAG-4D renders new views of a moving scene from monocular video by reconstructing how a canonical set of 3D Gaussians moves and deforms through space and time.</p>
+              <p class="mono-label mt-5 flex flex-wrap gap-x-6 gap-y-2"><a href="https://tgy1221.github.io/flag4d/" target="_blank" rel="noopener noreferrer" class="text-ember hover:text-bone">Project page ↗</a> <a href="https://arxiv.org/abs/2602.08558" target="_blank" rel="noopener noreferrer" class="text-ember hover:text-bone">arXiv ↗</a> <a href="https://github.com/tgy1221/FLAG-4D" target="_blank" rel="noopener noreferrer" class="text-ember hover:text-bone">Code ↗</a></p>
+            </div>
+          </div>
+          <!-- Interactive 3D demo -->
+          <figure class="mt-10 border border-line bg-ink-2">
+            <div class="h-[420px]">
+              <iframe
+                src="assets/flag4d-demo.html"
+                title="Interactive 3D point cloud demo — FLAG-4D"
+                loading="lazy"
+                class="block h-full w-full"
+                style="border: 0;"
+                allow="accelerometer; gyroscope">
+              </iframe>
+            </div>
+            <figcaption class="mono-label secondary border-t border-line px-4 py-3">
+              ▸ Live WebGL render · 38k points · GPU-accelerated · drag to orbit
+            </figcaption>
+          </figure>
+        </article>
+
+        <!-- NOW: current research (described as on the personal site; no project names or results) -->
+        <article class="mt-16 border-t border-line pt-10" data-reveal>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="tag text-ember">Now</span>
+            <span class="tag">Carnegie Mellon · AirLab</span>
+            <span class="tag">Robotics</span>
+          </div>
+          <h3 class="headline mt-6 max-w-4xl text-[clamp(1.5rem,3vw,2.5rem)]">From pixels to physics to action.</h3>
+          <p class="mt-5 max-w-3xl leading-relaxed">
+            Current research at Carnegie Mellon's AirLab: perception for loco-manipulation — what a robot
+            must infer about a scene before it makes contact. Ordinary video in; how objects move, when contact
+            happens, and the physical properties a simulator or a robot controller needs, out.
+          </p>
+          <a href="physical-ai.html" class="mono-label mt-6 inline-block text-ember hover:text-bone">The same work is behind our physical-AI data pilots →</a>
         </article>
 
         <div class="mt-16">

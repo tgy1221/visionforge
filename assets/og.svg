@@ -51,7 +51,7 @@
   <!-- Readout -->
   <line x1="80" y1="500" x2="1120" y2="500" stroke="#F2F0EB" stroke-opacity="0.15" stroke-width="1"/>
   <g font-family="JetBrains Mono" font-weight="500" font-size="17" letter-spacing="1.5">
-    <text x="80" y="540" fill="#8D8A84">PUBLISHED <tspan fill="#F2F0EB">ECCV · AAAI 2026</tspan></text>
+    <text x="80" y="540" fill="#8D8A84">RESEARCH <tspan fill="#F2F0EB">4D VISION · ROBOTICS</tspan></text>
     <text x="470" y="540" fill="#8D8A84">LAB <tspan fill="#F2F0EB">MONASH · CMU</tspan></text>
     <text x="760" y="540" fill="#8D8A84">BASED <tspan fill="#F2F0EB">MALAYSIA &amp; USA</tspan></text>
     <text x="80" y="572" fill="#8D8A84">tgy1221.github.io/visionforge</text>
