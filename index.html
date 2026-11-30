@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,8 +10,8 @@
   <!-- Favicons -->
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
-  <link rel="mask-icon" href="assets/favicon.svg" color="#3B82F6" />
-  <meta name="theme-color" content="#0A0F1E" />
+  <link rel="mask-icon" href="assets/favicon.svg" color="#FF5B1F" />
+  <meta name="theme-color" content="#0B0B0C" />
 
   <!-- Open Graph -->
   <meta property="og:title" content="Vision Forge — Computer Vision & AI Engineering" />
@@ -235,250 +235,121 @@
   }
   </script>
 
-  <!-- Premium fonts -->
+  <script>document.documentElement.classList.add('js')</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-
-  <style>
-    :root {
-      --ink-950: #0A0F1E;
-      --ink-900: #0F1729;
-      --ink-800: #1A2238;
-      --accent: #3B82F6;
-    }
-    html, body {
-      font-family: 'Inter', system-ui, sans-serif;
-      background-color: var(--ink-950);
-      color: #FAFAFA;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-    }
-    .font-display { font-family: 'Manrope', Inter, sans-serif; letter-spacing: -0.02em; }
-    .font-mono { font-family: 'JetBrains Mono', monospace; }
-
-    /* Gradient backgrounds */
-    .bg-hero-gradient {
-      background:
-        radial-gradient(ellipse at top right, rgba(96, 165, 250, 0.12), transparent 60%),
-        radial-gradient(ellipse at bottom left, rgba(245, 158, 11, 0.06), transparent 60%),
-        linear-gradient(180deg, #0A0F1E 0%, #0F1729 100%);
-    }
-    .text-gradient {
-      background: linear-gradient(135deg, #60A5FA 0%, #A78BFA 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    /* Card hover lift */
-    .card-lift {
-      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s, box-shadow 0.3s;
-    }
-    .card-lift:hover {
-      transform: translateY(-4px);
-      border-color: rgba(96, 165, 250, 0.3);
-      box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(96, 165, 250, 0.1);
-    }
-
-    /* Subtle borders */
-    .border-subtle { border-color: rgba(255, 255, 255, 0.08); }
-    .border-default { border-color: rgba(255, 255, 255, 0.12); }
-
-    /* Scroll fade in */
-    .reveal {
-      opacity: 0;
-      transform: translateY(24px);
-      transition: opacity 0.7s ease-out, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .reveal.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    /* Glow on focus button */
-    .btn-glow {
-      box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
-      transition: all 0.3s ease;
-    }
-    .btn-glow:hover {
-      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15), 0 8px 24px -4px rgba(59, 130, 246, 0.35);
-    }
-
-    /* FAQ accordion */
-    .faq-item summary {
-      list-style: none;
-      cursor: pointer;
-    }
-    .faq-item summary::-webkit-details-marker { display: none; }
-    .faq-icon { transition: transform 0.3s ease; }
-    .faq-item[open] .faq-icon { transform: rotate(45deg); }
-
-    /* Custom scrollbar */
-    ::-webkit-scrollbar { width: 10px; height: 10px; }
-    ::-webkit-scrollbar-track { background: var(--ink-950); }
-    ::-webkit-scrollbar-thumb { background: var(--ink-800); border-radius: 5px; }
-    ::-webkit-scrollbar-thumb:hover { background: var(--ink-700); }
-
-    /* Subtle grid pattern overlay */
-    .bg-grid {
-      background-image:
-        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
-      background-size: 48px 48px;
-    }
-
-    /* Focus visible */
-    *:focus-visible {
-      outline: 2px solid #60A5FA;
-      outline-offset: 2px;
-      border-radius: 4px;
-    }
-
-    /* Respect prefers-reduced-motion */
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
-      }
-      .reveal {
-        opacity: 1 !important;
-        transform: none !important;
-        transition: none !important;
-      }
-      .card-lift:hover {
-        transform: none !important;
-      }
-    }
-  </style>
-  <!-- Tailwind is compiled at build time from tailwind.config.js (npm run dev / npm run build).
-       Keep this link last in <head> so utilities override the page styles above, as before. -->
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <!-- Tailwind is compiled at build time from tailwind.config.js + src/tailwind.css.
+       Keep this link last in <head>. -->
   <link rel="stylesheet" href="assets/tailwind.css" />
 </head>
-<body class="antialiased">
-
-  <!-- Skip to content (a11y) -->
+<body>
   <a href="#top" class="skip-link">Skip to main content</a>
 
   <!-- =================== NAV =================== -->
-  <nav class="fixed top-0 inset-x-0 z-50 bg-ink-950/80 backdrop-blur-md border-b border-subtle transition-shadow" aria-label="Primary navigation">
-    <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-      <a href="#top" class="flex items-center gap-2.5 group" aria-label="Vision Forge — back to top">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white text-sm" aria-hidden="true">VF</div>
-        <span class="font-display font-semibold text-white text-lg tracking-tight">Vision Forge</span>
-      </a>
-      <div class="hidden md:flex items-center gap-8 text-sm text-slate-300">
-        <a href="#work" class="hover:text-white transition-colors">Work</a>
-        <a href="#services" class="hover:text-white transition-colors">Services</a>
-        <a href="physical-ai.html" class="hover:text-white transition-colors">Physical AI</a>
-        <a href="#process" class="hover:text-white transition-colors">Process</a>
-        <a href="blog/index.html" class="hover:text-white transition-colors">Blog</a>
-        <a href="#faq" class="hover:text-white transition-colors">FAQ</a>
-      </div>
-      <a href="#contact" class="btn-glow bg-accent-500 hover:bg-accent-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-        Book a Call
-      </a>
+  <nav class="bar" aria-label="Primary navigation" data-bar="over-hero">
+    <a href="#top" class="bar-logo" aria-label="Vision Forge — back to top">
+      <span class="logo-mark" aria-hidden="true"></span><span class="wide">Vision Forge</span>
+    </a>
+    <div class="bar-links mono-label">
+      <a href="#work">Work</a>
+      <a href="#services">Services</a>
+      <a href="physical-ai.html">Physical AI</a>
+      <a href="#process">Process</a>
+      <a href="blog/index.html">Blog</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <a href="#contact" class="btn btn-primary bar-cta">Book a Call</a>
+    <button type="button" class="bar-menu-btn mono-label" aria-expanded="false" aria-controls="site-menu">Menu</button>
+    <div id="site-menu" class="menu" hidden>
+      <a href="#work">Work</a>
+      <a href="#services">Services</a>
+      <a href="physical-ai.html">Physical AI</a>
+      <a href="#process">Process</a>
+      <a href="blog/index.html">Blog</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact" class="btn btn-primary">Book a Call</a>
     </div>
   </nav>
 
-  <main id="top" class="pt-16">
+  <main id="top">
 
-    <!-- =================== HERO =================== -->
-    <section class="relative bg-hero-gradient overflow-hidden">
-      <div class="absolute inset-0 bg-grid opacity-40"></div>
-      <div class="relative max-w-6xl mx-auto px-6 pt-24 pb-32">
-
-        <div class="inline-flex items-center gap-2 bg-accent-500/10 border border-accent-500/20 text-accent-400 text-xs font-medium px-3 py-1.5 rounded-full mb-8 reveal">
-          <span class="relative flex h-2 w-2">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2 w-2 bg-accent-500"></span>
-          </span>
-          Now accepting Q1 2027 engagements · Malaysia &amp; USA
+    <!-- =================== HERO: viewfinder =================== -->
+    <section class="surface-ink">
+      <div class="relative overflow-hidden h-[100svh] min-h-[620px] max-h-[860px]">
+        <canvas data-scene="home" class="absolute inset-x-0 bottom-0 top-16 h-[calc(100%-4rem)] w-full" aria-hidden="true"></canvas>
+        <div class="wrap relative z-10 flex h-full flex-col justify-end pb-10 md:pb-14">
+          <p class="mono-label secondary" data-reveal>Vision Forge — computer vision &amp; AI engineering</p>
+          <h1 class="headline mt-4 max-w-[17ch] text-[clamp(2rem,5.2vw,4.5rem)]" data-reveal data-delay="1">
+            Computer vision and AI engineering,
+            <span class="text-ember">built by researchers.</span>
+          </h1>
         </div>
+      </div>
 
-        <h1 class="font-display font-bold text-5xl sm:text-6xl lg:text-7xl text-white leading-[1.05] tracking-tight mb-8 max-w-4xl reveal">
-          Computer vision and AI engineering,
-          <span class="text-gradient">built by researchers.</span>
-        </h1>
-
-        <p class="text-xl text-slate-300 max-w-2xl leading-relaxed mb-4 reveal">
-          We design and ship production computer vision systems for industrial clients —
-          semiconductor inspection, 3D capture, motion analysis — and modern AI-enabled web
-          applications for businesses that need to ship fast.
-        </p>
-        <p class="text-base text-slate-400 max-w-2xl mb-12 reveal">
-          Led by a PhD researcher (Monash · visiting scholar at Carnegie Mellon's AirLab) published
-          at ECCV and AAAI 2026, with industry experience at <span class="text-slate-200">Intel</span>
-          and in Malaysia's semiconductor industry.
-          Working from Selangor, Malaysia and Pittsburgh, USA.
-        </p>
-
-        <div class="flex flex-col sm:flex-row gap-4 mb-20 reveal">
-          <a href="#contact" class="btn-glow bg-accent-500 hover:bg-accent-600 text-white font-semibold px-7 py-3.5 rounded-lg transition-colors text-center">
-            Book a Discovery Call →
-          </a>
-          <a href="#work" class="border border-default hover:border-white/30 hover:bg-white/5 text-white font-medium px-7 py-3.5 rounded-lg transition-all text-center">
-            View Selected Work
-          </a>
+      <div class="wrap grid gap-10 border-t border-line py-10 md:py-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16">
+        <div>
+          <p class="max-w-2xl text-lg leading-relaxed md:text-xl" data-reveal>
+            We design and ship production computer vision systems for industrial clients —
+            semiconductor inspection, 3D capture, motion analysis — and modern AI-enabled web
+            applications for businesses that need to ship fast.
+          </p>
+          <p class="secondary mt-4 max-w-2xl leading-relaxed" data-reveal data-delay="1">
+            Led by a PhD researcher (Monash · visiting scholar at Carnegie Mellon's AirLab) published
+            at ECCV and AAAI 2026, with industry experience at <span class="text-bone">Intel</span>
+            and in Malaysia's semiconductor industry.
+            Working from Selangor, Malaysia and Pittsburgh, USA.
+          </p>
+          <div class="mt-8 flex flex-wrap gap-3" data-reveal data-delay="2">
+            <a href="#contact" class="btn btn-primary">Book a Discovery Call →</a>
+            <a href="#work" class="btn btn-ghost">View Selected Work</a>
+          </div>
         </div>
+        <dl class="readout lg:pt-1" data-reveal data-delay="2">
+          <div><dt>Available</dt><dd>Q1 2027 · Malaysia &amp; USA</dd></div>
+          <div><dt>Published</dt><dd>ECCV · AAAI 2026</dd></div>
+          <div><dt>Based</dt><dd>Selangor · Pittsburgh</dd></div>
+        </dl>
+      </div>
 
-        <!-- Hero stats -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-6 pt-12 border-t border-subtle reveal">
-          <div>
-            <p class="font-display font-bold text-3xl text-white mb-1">+15%</p>
-            <p class="text-sm text-slate-400">AOI accuracy gain<br/>on production line</p>
-          </div>
-          <div>
-            <p class="font-display font-bold text-3xl text-white mb-1">2 papers</p>
-            <p class="text-sm text-slate-400">ECCV &amp; AAAI 2026<br/>peer-reviewed</p>
-          </div>
-          <div>
-            <p class="font-display font-bold text-3xl text-white mb-1">4D</p>
-            <p class="text-sm text-slate-400">scene reconstruction<br/>research lineage</p>
-          </div>
-          <div>
-            <p class="font-display font-bold text-3xl text-white mb-1">&lt; 14d</p>
-            <p class="text-sm text-slate-400">typical SME build<br/>delivery time</p>
+      <!-- Spec strip -->
+      <div class="border-t border-line">
+        <div class="wrap">
+          <div class="hairline-grid grid-cols-2 border-y-0 lg:grid-cols-4" data-reveal>
+            <div class="px-5 py-7 lg:px-6">
+              <p class="headline text-[1.6rem] sm:text-3xl lg:whitespace-nowrap lg:text-[1.75rem] xl:text-4xl">+15%</p>
+              <p class="mono-label secondary mt-3">AOI accuracy gain<br/>on production line</p>
+            </div>
+            <div class="px-5 py-7 lg:px-6">
+              <p class="headline text-[1.6rem] sm:text-3xl lg:whitespace-nowrap lg:text-[1.75rem] xl:text-4xl">2 papers</p>
+              <p class="mono-label secondary mt-3">ECCV &amp; AAAI 2026<br/>peer-reviewed</p>
+            </div>
+            <div class="px-5 py-7 lg:px-6">
+              <p class="headline text-[1.6rem] sm:text-3xl lg:whitespace-nowrap lg:text-[1.75rem] xl:text-4xl">4D</p>
+              <p class="mono-label secondary mt-3">scene reconstruction<br/>research lineage</p>
+            </div>
+            <div class="px-5 py-7 lg:px-6">
+              <p class="headline text-[1.6rem] sm:text-3xl lg:whitespace-nowrap lg:text-[1.75rem] xl:text-4xl">&lt; 14d</p>
+              <p class="mono-label secondary mt-3">typical SME build<br/>delivery time</p>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- =================== TRUST BAR =================== -->
-    <section class="border-y border-subtle bg-ink-900">
-      <div class="max-w-6xl mx-auto px-6 py-12">
+    <!-- =================== CREDENTIALS =================== -->
+    <section class="surface-ink border-y border-line">
+      <div class="wrap flex flex-col gap-4 py-7 lg:flex-row lg:items-center lg:gap-12">
         <h2 class="sr-only">Credentials</h2>
-        <p class="text-xs font-medium uppercase tracking-[0.2em] text-slate-500 text-center mb-8">
-          Research · Industry · Education
-        </p>
-        <div class="grid grid-cols-2 md:grid-cols-3 justify-items-center gap-x-8 gap-y-6 text-slate-400 text-center">
-          <div class="flex items-center gap-2 text-base font-display font-semibold">
-            <span class="w-1.5 h-1.5 rounded-full bg-accent-500"></span>
-            ECCV 2026
-          </div>
-          <div class="flex items-center gap-2 text-base font-display font-semibold">
-            <span class="w-1.5 h-1.5 rounded-full bg-accent-500"></span>
-            AAAI 2026
-          </div>
-          <div class="flex items-center gap-2 text-base font-display font-semibold">
-            <span class="w-1.5 h-1.5 rounded-full bg-accent-500"></span>
-            Carnegie Mellon · AirLab
-          </div>
-          <div class="flex items-center gap-2 text-base font-display font-semibold">
-            <span class="w-1.5 h-1.5 rounded-full bg-accent-500"></span>
-            Monash University Malaysia
-          </div>
-          <div class="flex items-center gap-2 text-base font-display font-semibold">
-            <span class="w-1.5 h-1.5 rounded-full bg-accent-500"></span>
-            Intel Corporation
-          </div>
-          <div class="flex items-center gap-2 text-base font-display font-semibold">
-            <span class="w-1.5 h-1.5 rounded-full bg-accent-500"></span>
-            Penang Semiconductor Ecosystem
-          </div>
-        </div>
+        <p class="mono-label secondary shrink-0">Research · Industry · Education</p>
+        <ul class="mono-label flex flex-wrap gap-x-8 gap-y-2 text-bone">
+          <li>ECCV 2026</li>
+          <li>AAAI 2026</li>
+          <li>Carnegie Mellon · AirLab</li>
+          <li>Monash University Malaysia</li>
+          <li>Intel Corporation</li>
+          <li>Penang Semiconductor Ecosystem</li>
+        </ul>
       </div>
     </section>
 
@@ -1523,44 +1394,8 @@
     </div>
   </footer>
 
-  <!-- =================== ANIMATIONS + UX SCRIPTS =================== -->
-  <script>
-    // Smooth-scroll with offset for fixed nav
-    document.querySelectorAll('a[href^="#"]').forEach(function(anchor) {
-      anchor.addEventListener('click', function(e) {
-        var href = this.getAttribute('href');
-        if (href === '#') return;
-        var target = document.querySelector(href);
-        if (target) {
-          e.preventDefault();
-          var offset = 80;
-          var top = target.getBoundingClientRect().top + window.pageYOffset - offset;
-          window.scrollTo({ top: top, behavior: 'smooth' });
-        }
-      });
-    });
-
-    // Reveal on scroll via Intersection Observer
-    var observer = new IntersectionObserver(function(entries) {
-      entries.forEach(function(entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
-    document.querySelectorAll('.reveal').forEach(function(el) { observer.observe(el); });
-
-    // Subtle nav shadow on scroll
-    var nav = document.querySelector('nav');
-    window.addEventListener('scroll', function() {
-      if (window.scrollY > 20) {
-        nav.classList.add('shadow-xl', 'shadow-black/30');
-      } else {
-        nav.classList.remove('shadow-xl', 'shadow-black/30');
-      }
-    });
-  </script>
+  <script type="module" src="assets/site.js"></script>
+  <script type="module" src="assets/scene.js"></script>
 
 </body>
 </html>

@@ -44,6 +44,11 @@
   .surface-ink-2 { --surface: #141416; --fg: #f2f0eb; --fg-2: #8d8a84; --hair: #2a2a2e; }
   .surface-paper { --surface: #ece9e2; --fg: #0b0b0c; --fg-2: #625d55; --hair: #0b0b0c; }
 
+  /* ---- Layout ---- */
+  .wrap { margin-inline: auto; max-width: 1440px; padding-inline: 1.25rem; }
+  @media (min-width: 768px) { .wrap { padding-inline: 2rem; } }
+  @media (min-width: 1024px) { .wrap { padding-inline: 3rem; } }
+
   /* ---- Type ---- */
   .wide { font-stretch: 125%; }
   .semi-wide { font-stretch: 112%; }
