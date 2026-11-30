@@ -153,7 +153,8 @@
   .logo-mark::after { content: ''; position: absolute; inset: 3px; background: #ff5b1f; }
   .bar-links { display: none; gap: 1.75rem; }
   .bar-links a { white-space: nowrap; transition: color 0.2s; }
-  .bar-links a:hover { color: #f2f0eb; }
+  .bar-links a:hover,
+  .bar-links a[aria-current='page'] { color: #f2f0eb; }
   .bar-cta { display: none; padding: 0.5rem 0.875rem; }
   .bar-menu-btn {
     color: #f2f0eb;
@@ -162,9 +163,15 @@
     padding: 0.5rem 0.75rem;
     cursor: pointer;
   }
+  /* The bar's backdrop-filter makes it the containing block for this fixed
+     overlay, so size it explicitly instead of with bottom: 0. */
   .menu {
     position: fixed;
-    inset: 4rem 0 0;
+    top: 4rem;
+    left: 0;
+    right: 0;
+    height: calc(100vh - 4rem);
+    height: calc(100dvh - 4rem);
     z-index: 49;
     display: flex;
     flex-direction: column;
@@ -185,6 +192,7 @@
   }
   .menu .btn { align-self: flex-start; margin-top: 0.75rem; font-stretch: 100%; font-size: 0.75rem; }
   .menu-open { overflow: hidden; }
+  .menu-open .bar { background: #0b0b0c; }
   @media (min-width: 768px) {
     .bar { padding: 0 2rem; }
     .bar-links { display: flex; }

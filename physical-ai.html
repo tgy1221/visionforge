@@ -68,19 +68,24 @@
   <a href="#main" class="skip-link">Skip to main content</a>
 
   <!-- NAV -->
-  <nav aria-label="Primary navigation" class="fixed top-0 inset-x-0 z-50 bg-ink-950/80 backdrop-blur-md border-b border-subtle">
-    <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-      <a href="index.html" class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white text-sm" aria-hidden="true">VF</div>
-        <span class="font-display font-semibold text-white text-lg tracking-tight">Vision Forge</span>
-      </a>
-      <div class="hidden md:flex items-center gap-8 text-sm text-slate-300">
-        <a href="index.html#work" class="hover:text-white">Work</a>
-        <a href="index.html#services" class="hover:text-white">Services</a>
-        <a href="physical-ai.html" class="text-white">Physical AI</a>
-        <a href="blog/" class="hover:text-white">Blog</a>
-      </div>
-      <a href="#book" class="bg-accent-500 hover:bg-accent-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">Book a pilot call</a>
+  <nav class="bar" aria-label="Primary navigation" data-bar>
+    <a href="index.html" class="bar-logo" aria-label="Vision Forge — home">
+      <span class="logo-mark" aria-hidden="true"></span><span class="wide">Vision Forge</span>
+    </a>
+    <div class="bar-links mono-label">
+      <a href="index.html#work">Work</a>
+      <a href="index.html#services">Services</a>
+      <a href="physical-ai.html" aria-current="page">Physical AI</a>
+      <a href="blog/">Blog</a>
+    </div>
+    <a href="#book" class="btn btn-primary bar-cta">Book a pilot call</a>
+    <button type="button" class="bar-menu-btn mono-label" aria-expanded="false" aria-controls="site-menu">Menu</button>
+    <div id="site-menu" class="menu" hidden>
+      <a href="index.html#work">Work</a>
+      <a href="index.html#services">Services</a>
+      <a href="physical-ai.html" aria-current="page">Physical AI</a>
+      <a href="blog/">Blog</a>
+      <a href="#book" class="btn btn-primary">Book a pilot call</a>
     </div>
   </nav>
 
@@ -377,6 +382,7 @@
     </div>
   </footer>
 
+  <script type="module" src="assets/site.js"></script>
   <script type="module" src="assets/scene.js"></script>
 </body>
 </html>
