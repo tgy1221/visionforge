@@ -48,7 +48,7 @@ if (menu) {
   menu.addEventListener('click', (e) => {
     if (e.target.closest('a')) setMenu(false, { restoreFocus: false });
   });
-  matchMedia('(min-width: 768px)').addEventListener('change', (e) => {
+  matchMedia('(min-width: 1024px)').addEventListener('change', (e) => {
     if (e.matches && !menu.hidden) setMenu(false, { restoreFocus: false });
   });
 }

@@ -325,9 +325,14 @@
     let dragging = false;
     let raf = 0;
     let resumeTimer = 0;
+    let lastDraw = 0;
+    const FRAME_MS = 1000 / 30; // decorative: no need for the display's full refresh rate
     controls.autoRotate = !reducedMotion.matches;
 
     function tick(now) {
+      raf = requestAnimationFrame(tick);
+      if (now - lastDraw < FRAME_MS - 1) return;
+      lastDraw = now;
       if (!reducedMotion.matches) {
         // Subtle breathing motion on the entire cloud (suggests 4D temporal evolution)
         points.scale.setScalar(1.0 + Math.sin(now * 0.0008) * 0.02);
@@ -336,7 +341,6 @@
       material.uniforms.uTime.value = now * 0.001;
       controls.update();
       renderer.render(scene, camera);
-      raf = requestAnimationFrame(tick);
     }
 
     function update() {
@@ -369,7 +373,9 @@
       clearTimeout(resumeTimer);
       update();
     });
-    window.addEventListener('pointerup', () => {
+    // A touch that the browser takes over for scrolling ends in pointercancel,
+    // not pointerup; both must end the drag or the demo would never stop.
+    function endDrag() {
       if (!dragging) return;
       dragging = false;
       update();
@@ -377,7 +383,9 @@
       resumeTimer = setTimeout(() => {
         if (!dragging && !reducedMotion.matches) controls.autoRotate = true;
       }, 4000);
-    });
+    }
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
   </script>
 </body>
 </html>

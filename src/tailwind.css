@@ -30,6 +30,8 @@
     outline: 2px solid #ff5b1f;
     outline-offset: 2px;
   }
+  /* Ember on paper is only 2.6:1, below the 3:1 a focus indicator needs. */
+  .surface-paper :focus-visible { outline-color: #0b0b0c; }
 }
 
 @layer components {
@@ -187,7 +189,7 @@
     border-top: 1px solid #222225;
   }
   .menu[hidden] { display: none; }
-  .menu a {
+  .menu a:not(.btn) {
     color: #f2f0eb;
     font-stretch: 125%;
     font-weight: 800;
@@ -195,18 +197,20 @@
     line-height: 1.1;
     text-transform: uppercase;
   }
-  .menu .btn { align-self: flex-start; margin-top: 0.75rem; font-stretch: 100%; font-size: 0.75rem; }
+  .menu .btn { align-self: flex-start; margin-top: 0.75rem; }
   .menu-open { overflow: hidden; }
   .menu-open .bar { background: #0b0b0c; }
+  /* Six mono links plus the CTA need ~830px, so they go inline from 1024px;
+     below that the Menu button carries them (the CTA stays visible from 768px). */
   @media (min-width: 768px) {
     .bar { padding: 0 2rem; }
-    .bar-links { display: flex; }
     .bar-cta { display: inline-flex; }
-    .bar-menu-btn,
-    .menu { display: none; }
   }
   @media (min-width: 1024px) {
     .bar { padding: 0 3rem; }
+    .bar-links { display: flex; }
+    .bar-menu-btn,
+    .menu { display: none; }
   }
 
   /* ---- Readouts, grids, frames ---- */

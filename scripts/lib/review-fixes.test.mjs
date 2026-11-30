@@ -1,0 +1,59 @@
+// Regression tests for the whole-branch review of the Viewfinder redesign.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { parse } from 'node-html-parser';
+import { findCaseHazards } from './casing.mjs';
+
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+const css = read('src/tailwind.css');
+const PAGES = ['index.html', 'physical-ai.html', '404.html', ...readdirSync(new URL('../../blog', import.meta.url)).map((f) => `blog/${f}`)];
+
+test('menu link styling does not repaint the menu button (bone text on ember)', () => {
+  assert.doesNotMatch(css, /\.menu a\s*\{/);
+  assert.match(css, /\.menu a:not\(\.btn\)\s*\{/);
+});
+
+test('focus ring is ink on paper surfaces (ember on paper is 2.6:1)', () => {
+  assert.match(css, /\.surface-paper :focus-visible\s*\{[^}]*outline-color:\s*#0b0b0c/i);
+});
+
+// Every `@media (min-width: Npx) { ... }` block with its (brace-balanced) body.
+function minWidthBlocks(text) {
+  const out = [];
+  for (const m of text.matchAll(/@media \(min-width: (\d+)px\) \{/g)) {
+    let depth = 1;
+    let i = m.index + m[0].length;
+    for (; i < text.length && depth; i++) depth += text[i] === '{' ? 1 : text[i] === '}' ? -1 : 0;
+    out.push({ width: +m[1], body: text.slice(m.index + m[0].length, i - 1) });
+  }
+  return out;
+}
+
+test('inline bar links only from 1024px, so the bar never overflows on tablets', () => {
+  const showing = minWidthBlocks(css).filter((b) => /\.bar-links \{ display: flex; \}/.test(b.body));
+  assert.deepEqual(showing.map((b) => b.width), [1024]);
+});
+
+test('uppercased text keeps Greek letters and units in their own case', () => {
+  assert.deepEqual(findCaseHazards('<p class="mono-label">MASS ± σ</p>'), ['σ in "MASS ± σ"']);
+  assert.deepEqual(findCaseHazards('<p class="mono-label">MASS ± <span class="normal-case">σ</span></p>'), []);
+  assert.deepEqual(findCaseHazards('<p class="headline">24.14 dB</p>'), ['dB in "24.14 dB"']);
+  assert.deepEqual(findCaseHazards('<p class="font-mono">μ 0.35</p>'), []);
+});
+
+test('no page uppercases Greek letters or units', () => {
+  for (const page of PAGES) assert.deepEqual(findCaseHazards(read(page)), [], page);
+});
+
+test('home: the hero CTA is on the first screen, next to the h1', () => {
+  const root = parse(read('index.html'));
+  const h1 = root.querySelector('h1');
+  assert.ok(h1.parentNode.querySelector('a.btn-primary[href="#contact"]'), 'Book a Discovery Call sits with the h1');
+});
+
+test('embedded demo: 30 fps cap and no stuck drag after a cancelled touch', () => {
+  const demo = read('assets/flag4d-demo.html');
+  assert.match(demo, /FRAME_MS = 1000 \/ 30/);
+  assert.match(demo, /addEventListener\('pointercancel'/);
+});

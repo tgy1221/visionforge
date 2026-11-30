@@ -136,7 +136,7 @@ export const PRESETS = {
     detections: true,
     contacts: false,
     viewfinder: true,
-    layout: { cxF: 0.7, cyF: 0.34, zoom: 0.72, dist: 5.2, narrow: { cxF: 0.5, cyF: 0.3, zoom: 0.95 } },
+    layout: { cxF: 0.7, cyF: 0.34, zoom: 0.72, dist: 5.2, narrow: { cxF: 0.5, cyF: 0.26, zoom: 0.95 } },
   },
   physical: {
     groups: [{ label: 'BOTTLE', sample: (r) => sampleBottle(2600, { x: 0, z: 0, scale: 1 }, r) }],
