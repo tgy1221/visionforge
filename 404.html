@@ -4,46 +4,48 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!-- GitHub Pages serves this page at whatever URL was missing, so every
-       relative link below resolves against the site root via <base>. -->
+       relative link below resolves against the site root via <base>.
+       (That is also why there is no "#main" skip link here: <base> would send
+       it to the home page. The page is short: one bar link, then the content.) -->
   <base href="/visionforge/" />
   <title>Page not found — Vision Forge</title>
   <meta name="robots" content="noindex" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
-  <meta name="theme-color" content="#0A0F1E" />
+  <meta name="theme-color" content="#0B0B0C" />
+  <script>document.documentElement.classList.add('js')</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@700;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
-  <style>
-    html, body { background-color: #0A0F1E; color: #FAFAFA; -webkit-font-smoothing: antialiased; }
-    .font-display { letter-spacing: -0.02em; }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/tailwind.css" />
 </head>
-<body class="font-sans min-h-screen flex flex-col">
-  <header class="max-w-6xl w-full mx-auto px-6 py-6">
-    <a href="./" class="inline-flex items-center gap-2.5">
-      <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white text-sm" aria-hidden="true">VF</span>
-      <span class="font-display font-bold text-lg">Vision Forge</span>
+<body>
+  <nav class="bar" aria-label="Primary navigation" data-bar>
+    <a href="./" class="bar-logo" aria-label="Vision Forge — home">
+      <span class="logo-mark" aria-hidden="true"></span><span class="wide">Vision Forge</span>
     </a>
-  </header>
+  </nav>
 
-  <main class="flex-1 flex items-center">
-    <div class="max-w-6xl w-full mx-auto px-6 py-24">
-      <p class="font-mono text-sm text-accent-400 mb-4">404 · page not found</p>
-      <h1 class="font-display font-extrabold text-4xl md:text-6xl leading-tight mb-6">
+  <main id="main" class="surface-ink relative flex min-h-[100svh] items-end overflow-hidden pt-16">
+    <canvas data-scene="nosignal" class="absolute inset-x-0 bottom-0 top-16 h-[calc(100%-4rem)] w-full" aria-hidden="true"></canvas>
+    <div class="wrap relative z-10 w-full pb-14 md:pb-20">
+      <p class="mono-label text-ember">404 · No signal</p>
+      <h1 class="headline mt-5 max-w-[16ch] text-[clamp(2.25rem,6vw,4.5rem)]">
         This page doesn't exist.
       </h1>
-      <p class="text-slate-400 text-lg max-w-xl mb-10">
+      <p class="secondary mt-6 max-w-xl text-lg leading-relaxed">
         The link may be out of date or mistyped. Everything we do is on the home page,
         and you can book a call from there.
       </p>
-      <div class="flex flex-wrap gap-3">
-        <a href="./" class="px-5 py-3 rounded-lg bg-accent-500 hover:bg-accent-600 text-white font-medium transition-colors">Go to the home page</a>
-        <a href="./#contact" class="px-5 py-3 rounded-lg border border-white/10 hover:border-white/25 text-slate-200 font-medium transition-colors">Book a discovery call</a>
-        <a href="blog/" class="px-5 py-3 rounded-lg text-slate-400 hover:text-white font-medium transition-colors">Read the blog</a>
+      <div class="mt-10 flex flex-wrap gap-3">
+        <a href="./" class="btn btn-primary">Go to the home page</a>
+        <a href="./#contact" class="btn btn-ghost">Book a discovery call</a>
+        <a href="blog/" class="btn btn-ghost">Read the blog</a>
       </div>
     </div>
   </main>
+
+  <script type="module" src="assets/site.js"></script>
+  <script type="module" src="assets/scene.js"></script>
 </body>
 </html>

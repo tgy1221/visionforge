@@ -296,6 +296,78 @@
   }
   .faq-item[open] summary::after { content: '\2212'; }
   .footer { border-top: 1px solid var(--hair); color: var(--fg-2); }
+
+  /* ---- Blog article body (on paper) ---- */
+  .prose-vf { color: #0b0b0c; }
+  .prose-vf p,
+  .prose-vf li { font-size: 1.125rem; line-height: 1.72; }
+  .prose-vf p { margin-bottom: 1.5rem; }
+  .prose-vf h2 {
+    font-stretch: 125%;
+    font-weight: 800;
+    text-transform: uppercase;
+    font-size: 1.625rem;
+    line-height: 1.05;
+    margin-top: 3.5rem;
+    margin-bottom: 1.25rem;
+  }
+  .prose-vf h3 { font-weight: 700; font-size: 1.3125rem; line-height: 1.25; margin-top: 2.5rem; margin-bottom: 0.875rem; }
+  .prose-vf strong { font-weight: 650; }
+  .prose-vf a { text-decoration: underline; text-decoration-color: #ff5b1f; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .prose-vf a:hover { text-decoration-color: #0b0b0c; }
+  .prose-vf ul,
+  .prose-vf ol { margin-bottom: 1.5rem; padding-left: 1.5rem; }
+  .prose-vf ul { list-style: square; }
+  .prose-vf ol { list-style: decimal; }
+  .prose-vf li { margin-bottom: 0.5rem; }
+  .prose-vf li::marker { color: #ff5b1f; }
+  .prose-vf blockquote {
+    border-left: 3px solid #ff5b1f;
+    padding: 0.25rem 0 0.25rem 1.5rem;
+    margin: 2rem 0;
+    font-size: 1.375rem;
+    line-height: 1.5;
+    font-weight: 500;
+  }
+  .prose-vf code:not(pre code) {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.875em;
+    padding: 0.1em 0.35em;
+    background: rgba(11, 11, 12, 0.06);
+    border: 1px solid rgba(11, 11, 12, 0.15);
+  }
+  .prose-vf pre { margin: 2rem 0; padding: 1.25rem; overflow-x: auto; background: #0b0b0c; color: #f2f0eb; }
+  .prose-vf pre code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.875rem; }
+  .prose-vf hr { margin: 3rem 0; border-color: rgba(11, 11, 12, 0.2); }
+  .stage-card { margin: 1.25rem 0; padding: 1.5rem; border: 1px solid #0b0b0c; }
+  .stage-card ul { margin-bottom: 0; }
+  .compare-table { width: 100%; margin: 2rem 0; border-collapse: collapse; font-size: 0.9375rem; }
+  .compare-table th,
+  .compare-table td { padding: 0.75rem 0.875rem; border-bottom: 1px solid rgba(11, 11, 12, 0.2); text-align: left; vertical-align: top; }
+  .compare-table th {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-weight: 500;
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    border-bottom: 1px solid #0b0b0c;
+  }
+  .compare-table .row-label { color: #625d55; font-weight: 500; font-size: 0.875rem; }
+  .compare-table .win { font-weight: 700; }
+  .compare-table .win::before {
+    content: '';
+    display: inline-block;
+    width: 0.5em;
+    height: 0.5em;
+    margin-right: 0.5em;
+    background: #ff5b1f;
+    vertical-align: 0.1em;
+  }
+  .compare-table .lose { color: #625d55; }
+  @media (max-width: 640px) {
+    /* Scroll the table itself rather than the page. */
+    .compare-table { display: block; overflow-x: auto; white-space: nowrap; }
+  }
 }
 
 /* ---- Motion: only with JS running and no reduced-motion request ---- */

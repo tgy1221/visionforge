@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -20,104 +20,56 @@
 
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
-  <meta name="theme-color" content="#0A0F1E" />
+  <meta name="theme-color" content="#0B0B0C" />
 
+  <script>document.documentElement.classList.add('js')</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-
-  <style>
-    html, body { font-family: 'Inter', sans-serif; background-color: #0A0F1E; color: #FAFAFA; -webkit-font-smoothing: antialiased; }
-    .font-display { font-family: 'Manrope', sans-serif; letter-spacing: -0.02em; }
-    .font-serif { font-family: 'Newsreader', Georgia, serif; }
-    .font-mono { font-family: 'JetBrains Mono', monospace; }
-    .border-subtle { border-color: rgba(255, 255, 255, 0.08); }
-
-    /* Article typography */
-    .prose-vf p {
-      font-size: 1.0625rem; line-height: 1.78;
-      color: #CBD5E1; margin-bottom: 1.5rem;
-    }
-    .prose-vf h2 {
-      font-family: 'Manrope', sans-serif;
-      font-weight: 700; letter-spacing: -0.02em;
-      font-size: 1.875rem; color: #FAFAFA;
-      margin-top: 3.5rem; margin-bottom: 1.25rem;
-    }
-    .prose-vf h3 {
-      font-family: 'Manrope', sans-serif;
-      font-weight: 600; letter-spacing: -0.01em;
-      font-size: 1.375rem; color: #F1F5F9;
-      margin-top: 2.5rem; margin-bottom: 0.875rem;
-    }
-    .prose-vf strong { color: #FFFFFF; font-weight: 600; }
-    .prose-vf em { color: #E2E8F0; }
-    .prose-vf a { color: #60A5FA; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-    .prose-vf a:hover { color: #93C5FD; }
-    .prose-vf ul { margin-bottom: 1.5rem; padding-left: 1.5rem; }
-    .prose-vf li { font-size: 1.0625rem; line-height: 1.78; color: #CBD5E1; margin-bottom: 0.5rem; }
-    .prose-vf li::marker { color: #60A5FA; }
-    .prose-vf blockquote {
-      border-left: 3px solid #60A5FA;
-      padding: 0.25rem 0 0.25rem 1.5rem;
-      font-family: 'Newsreader', Georgia, serif;
-      font-size: 1.375rem; line-height: 1.6;
-      color: #F1F5F9; font-style: italic;
-      margin: 2rem 0;
-    }
-    .prose-vf code:not(pre code) {
-      background: #1A2238; border: 1px solid rgba(255,255,255,0.08);
-      padding: 0.125rem 0.375rem; border-radius: 4px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.875em; color: #FBBF24;
-    }
-    .prose-vf pre {
-      background: #0F1729; border: 1px solid rgba(255,255,255,0.08);
-      padding: 1.25rem; border-radius: 12px; margin: 2rem 0;
-      overflow-x: auto;
-    }
-    .prose-vf pre code { font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; color: #E2E8F0; }
-    .prose-vf hr { border-color: rgba(255, 255, 255, 0.08); margin: 3rem 0; }
-  </style>
-  <!-- Tailwind is compiled at build time from tailwind.config.js (npm run dev / npm run build).
-       Keep this link last in <head> so utilities override the page styles above, as before. -->
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <!-- Tailwind is compiled at build time from tailwind.config.js + src/tailwind.css.
+       Keep this link last in <head>. -->
   <link rel="stylesheet" href="../assets/tailwind.css" />
 </head>
-<body class="antialiased">
+<body>
   <a href="#main" class="skip-link">Skip to main content</a>
 
-  <nav aria-label="Primary navigation" class="fixed top-0 inset-x-0 z-50 bg-ink-950/80 backdrop-blur-md border-b border-subtle">
-    <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-      <a href="../index.html" class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white text-sm" aria-hidden="true">VF</div>
-        <span class="font-display font-semibold text-white text-lg tracking-tight">Vision Forge</span>
-      </a>
-      <div class="hidden md:flex items-center gap-8 text-sm text-slate-300">
-        <a href="../index.html#work" class="hover:text-white">Work</a>
-        <a href="../index.html#services" class="hover:text-white">Services</a>
-        <a href="../index.html#process" class="hover:text-white">Process</a>
-        <a href="index.html" class="text-white">Blog</a>
-      </div>
-      <a href="../index.html#contact" class="bg-accent-500 hover:bg-accent-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">Book a Call</a>
+  <nav class="bar" aria-label="Primary navigation" data-bar>
+    <a href="../index.html" class="bar-logo" aria-label="Vision Forge — home">
+      <span class="logo-mark" aria-hidden="true"></span><span class="wide">Vision Forge</span>
+    </a>
+    <div class="bar-links mono-label">
+      <a href="../index.html#work">Work</a>
+      <a href="../index.html#services">Services</a>
+      <a href="../index.html#process">Process</a>
+      <a href="index.html">Blog</a>
+    </div>
+    <a href="../index.html#contact" class="btn btn-primary bar-cta">Book a Call</a>
+    <button type="button" class="bar-menu-btn mono-label" aria-expanded="false" aria-controls="site-menu">Menu</button>
+    <div id="site-menu" class="menu" hidden>
+      <a href="../index.html#work">Work</a>
+      <a href="../index.html#services">Services</a>
+      <a href="../index.html#process">Process</a>
+      <a href="index.html">Blog</a>
+      <a href="../index.html#contact" class="btn btn-primary">Book a Call</a>
     </div>
   </nav>
 
-  <main id="main" class="pt-16">
+  <main id="main" class="surface-paper pt-16">
 
-    <article class="py-20 px-6">
+    <article class="wrap py-16 md:py-24">
       <div class="max-w-3xl mx-auto">
 
         <!-- Article header -->
         <header class="mb-16">
-          <a href="index.html" class="text-accent-400 text-sm font-medium hover:text-accent-300 mb-8 inline-block">← Back to blog</a>
+          <a href="index.html" class="mono-label mb-10 inline-block underline decoration-ember decoration-2 underline-offset-4 hover:decoration-ink">← Back to blog</a>
           <div class="flex items-center gap-3 mb-6">
-            <span class="bg-accent-500/15 text-accent-400 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider">Opinion</span>
-            <span class="text-slate-500 text-xs font-mono">22 May 2026 · 6 min read</span>
+            <span class="tag">Opinion</span>
+            <span class="mono-label secondary">22 May 2026 · 6 min read</span>
           </div>
-          <h1 class="font-display font-bold text-4xl sm:text-5xl text-white tracking-tight leading-[1.1] mb-6">
-            What an AI agency actually means in 2026 <span class="text-gradient" style="background:linear-gradient(135deg,#60A5FA,#A78BFA);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;">(and what it doesn't)</span>
+          <h1 class="headline mb-8 text-[clamp(1.75rem,4.5vw,3rem)] leading-[1.02]">
+            What an AI agency actually means in 2026 <span>(and what it doesn't)</span>
           </h1>
-          <p class="text-xl text-slate-300 leading-relaxed font-serif italic">
+          <p class="secondary text-[1.375rem] leading-relaxed">
             The word "AI" on an agency homepage has lost most of its information value.
             Here's a working test for distinguishing real AI engineering from marketing.
           </p>
@@ -278,7 +230,7 @@
 
           <hr/>
 
-          <p class="text-slate-500 text-sm">
+          <p class="secondary text-sm">
             <em>If you're trying to figure out whether the AI work you need is Layer 1, 2, or 3 —
             or whether the agency you're talking to can actually do it — we offer a 30-minute
             discovery call at no cost. We'll tell you honestly which layer your problem is and
@@ -288,22 +240,22 @@
         </div>
 
         <!-- CTA -->
-        <div class="mt-16 pt-12 border-t border-subtle">
-          <div class="bg-gradient-to-br from-accent-600/15 to-ink-900 border border-accent-500/20 rounded-2xl p-8">
-            <h3 class="font-display font-bold text-2xl text-white mb-3">Have an AI project to vet?</h3>
-            <p class="text-slate-400 mb-6">Book a 30-minute discovery call. We'll tell you what layer your problem is, and what realistic delivery looks like.</p>
-            <a href="../index.html#contact" class="inline-block bg-accent-500 hover:bg-accent-600 text-white font-semibold px-6 py-3 rounded-lg transition-colors">
+        <div class="mt-16 border-t border-ink pt-12">
+          <div class="surface-ink viewfinder p-8 md:p-10">
+            <h3 class="headline mb-4 text-2xl">Have an AI project to vet?</h3>
+            <p class="secondary mb-8">Book a 30-minute discovery call. We'll tell you what layer your problem is, and what realistic delivery looks like.</p>
+            <a href="../index.html#contact" class="btn btn-primary">
               Book a Discovery Call →
             </a>
           </div>
         </div>
 
         <!-- Author -->
-        <div class="mt-12 pt-8 border-t border-subtle flex items-center gap-4">
-          <div class="w-12 h-12 rounded-full bg-gradient-to-br from-accent-500 to-accent-600 flex items-center justify-center font-display font-bold text-white">TG</div>
+        <div class="mt-12 flex items-center gap-4 border-t border-ink pt-8">
+          <div class="wide flex h-12 w-12 flex-none items-center justify-center bg-ink text-sm font-extrabold text-bone">TG</div>
           <div>
-            <p class="text-white font-semibold">Tan Guan Yuan</p>
-            <p class="text-slate-500 text-sm">PhD researcher · Founder, Vision Forge</p>
+            <p class="font-semibold">Tan Guan Yuan</p>
+            <p class="secondary text-sm">PhD researcher · Founder, Vision Forge</p>
           </div>
         </div>
 
@@ -312,16 +264,17 @@
 
   </main>
 
-  <footer class="bg-ink-950 border-t border-subtle">
-    <div class="max-w-6xl mx-auto px-6 py-12 flex flex-col sm:flex-row items-center justify-between gap-4">
-      <p class="text-slate-500 text-sm">© 2026 Vision Forge · Malaysia · USA</p>
-      <div class="flex items-center gap-6 text-sm text-slate-500">
-        <a href="index.html" class="hover:text-white">All posts</a>
-        <a href="mailto:tguanyuan@gmail.com" class="hover:text-white">Email</a>
-        <a href="https://www.linkedin.com/in/guan-yuan-tan/" target="_blank" rel="noopener noreferrer" class="hover:text-white">LinkedIn</a>
+  <footer class="footer surface-ink">
+    <div class="wrap mono-label flex flex-col gap-4 py-10 sm:flex-row sm:items-center sm:justify-between">
+      <p>© 2026 Vision Forge · Malaysia · USA</p>
+      <div class="flex flex-wrap gap-6">
+        <a href="index.html" class="hover:text-bone">All posts</a>
+        <a href="mailto:tguanyuan@gmail.com" class="hover:text-bone">Email</a>
+        <a href="https://www.linkedin.com/in/guan-yuan-tan/" target="_blank" rel="noopener noreferrer" class="hover:text-bone">LinkedIn</a>
       </div>
     </div>
   </footer>
 
+  <script type="module" src="../assets/site.js"></script>
 </body>
 </html>

@@ -120,7 +120,7 @@ export function mountScene(canvas, presetName) {
       ctx.font = `500 12px ${MONO}`;
       ctx.fillStyle = BONE;
       ctx.textAlign = 'center';
-      ctx.fillText(preset.label, width / 2, height * 0.42);
+      ctx.fillText(preset.label, width / 2, height * 0.3);
       ctx.textAlign = 'left';
     }
   }
