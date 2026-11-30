@@ -4,14 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FLAG-4D Interactive Demo · Vision Forge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body {
       width: 100%; height: 100%;
-      background: #0F1729;
+      background: #0B0B0C;
       overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
-      color: #FAFAFA;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      color: #F2F0EB;
     }
     #canvas-wrap {
       position: relative;
@@ -24,7 +27,7 @@
     .hud {
       position: absolute;
       pointer-events: none;
-      color: rgba(250, 250, 250, 0.85);
+      color: rgba(242, 240, 235, 0.85);
       font-size: 11px;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -36,22 +39,22 @@
     .hud-bottom-right { bottom: 16px; right: 16px; text-align: right; }
 
     .hud-label {
-      color: rgba(96, 165, 250, 0.9);
+      color: #FF5B1F;
       font-family: 'JetBrains Mono', ui-monospace, monospace;
       font-size: 10px;
       letter-spacing: 0.12em;
       margin-bottom: 4px;
     }
     .hud-value {
-      color: rgba(250, 250, 250, 0.95);
-      font-size: 13px;
-      font-weight: 600;
+      color: #F2F0EB;
+      font-size: 12px;
+      font-weight: 500;
       letter-spacing: 0;
       text-transform: none;
     }
     .hud-help {
       pointer-events: none;
-      color: rgba(148, 163, 184, 0.65);
+      color: #8D8A84;
       font-size: 10px;
       letter-spacing: 0.05em;
       text-transform: none;
@@ -59,21 +62,19 @@
     .dot {
       display: inline-block;
       width: 6px; height: 6px;
-      background: #60A5FA;
-      border-radius: 50%;
+      background: #FF5B1F;
       margin-right: 6px;
       vertical-align: middle;
-      animation: pulse 2s infinite;
     }
-    @keyframes pulse {
-      0%, 100% { opacity: 0.4; transform: scale(1); }
-      50% { opacity: 1; transform: scale(1.3); }
+    @media (prefers-reduced-motion: no-preference) {
+      .dot { animation: blink 1s steps(2, start) infinite; }
+      @keyframes blink { to { visibility: hidden; } }
     }
 
     .corner-frame {
       position: absolute;
-      width: 24px; height: 24px;
-      border: 1px solid rgba(96, 165, 250, 0.35);
+      width: 22px; height: 22px;
+      border: 1.5px solid rgba(242, 240, 235, 0.55);
       pointer-events: none;
     }
     .corner-tl { top: 8px; left: 8px; border-right: none; border-bottom: none; }
@@ -142,11 +143,11 @@
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(wrap.clientWidth, wrap.clientHeight, false);
-    renderer.setClearColor(0x0F1729, 1);
+    renderer.setClearColor(0x0B0B0C, 1);
 
     // ---------- Scene ----------
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x0F1729, 0.08);
+    scene.fog = new THREE.FogExp2(0x0B0B0C, 0.08);
 
     // ---------- Camera ----------
     const camera = new THREE.PerspectiveCamera(
@@ -173,10 +174,10 @@
     const colors = new Float32Array(POINT_COUNT * 3);
     const sizes = new Float32Array(POINT_COUNT);
 
-    // Color palette (Vision Forge accents)
-    const colA = new THREE.Color(0x60A5FA); // accent blue
-    const colB = new THREE.Color(0xA78BFA); // violet
-    const colC = new THREE.Color(0xF59E0B); // amber
+    // Colour palette (Vision Forge viewfinder: bone, warm grey, ember)
+    const colA = new THREE.Color(0xF2F0EB).multiplyScalar(0.7); // bone (dimmed: points add up)
+    const colB = new THREE.Color(0x8D8A84).multiplyScalar(0.7); // warm grey
+    const colC = new THREE.Color(0xFF5B1F); // ember
     const colD = new THREE.Color(0xFFFFFF); // white highlight
     const tmpColor = new THREE.Color();
 
@@ -215,9 +216,9 @@
       const radialT = offsetR / tubeR;
 
       tmpColor.copy(colA).lerp(colB, colorT);
-      // Add amber edge highlight
-      if (radialT > 0.6 && Math.random() > 0.85) {
-        tmpColor.lerp(colC, 0.5);
+      // Ember edge highlight
+      if (radialT > 0.6 && Math.random() > 0.8) {
+        tmpColor.lerp(colC, 0.8);
       }
       // White core highlight occasionally
       if (radialT < 0.2 && Math.random() > 0.92) {
@@ -244,7 +245,7 @@
       positions[i * 3 + 2] = r * Math.cos(phi);
 
       // Dimmer, more uniform color for ambient
-      tmpColor.copy(colA).multiplyScalar(0.15 + Math.random() * 0.15);
+      tmpColor.copy(colB).multiplyScalar(0.2 + Math.random() * 0.2);
       colors[i * 3] = tmpColor.r;
       colors[i * 3 + 1] = tmpColor.g;
       colors[i * 3 + 2] = tmpColor.b;
@@ -314,34 +315,68 @@
     }
     window.addEventListener('resize', resize);
 
-    // ---------- Animate ----------
-    let lastT = performance.now();
+    // ---------- Animate (only while it can be seen) ----------
+    // Stops when the frame is scrolled off-screen (the implicit IntersectionObserver
+    // root is the top-level viewport, so this works inside the iframe), when the tab
+    // is hidden, and under prefers-reduced-motion (one still frame; dragging still works).
+    // canvas[data-running] exposes the state for testing.
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let onScreen = false;
+    let dragging = false;
+    let raf = 0;
+    let resumeTimer = 0;
+    controls.autoRotate = !reducedMotion.matches;
+
     function tick(now) {
-      const dt = (now - lastT) / 1000;
-      lastT = now;
-
+      if (!reducedMotion.matches) {
+        // Subtle breathing motion on the entire cloud (suggests 4D temporal evolution)
+        points.scale.setScalar(1.0 + Math.sin(now * 0.0008) * 0.02);
+        points.rotation.z = Math.sin(now * 0.0003) * 0.05;
+      }
       material.uniforms.uTime.value = now * 0.001;
-
-      // Subtle breathing motion on the entire cloud (suggests 4D temporal evolution)
-      points.scale.setScalar(1.0 + Math.sin(now * 0.0008) * 0.02);
-      points.rotation.z = Math.sin(now * 0.0003) * 0.05;
-
       controls.update();
       renderer.render(scene, camera);
-      requestAnimationFrame(tick);
+      raf = requestAnimationFrame(tick);
     }
-    requestAnimationFrame(tick);
+
+    function update() {
+      const run = dragging || (onScreen && !document.hidden && !reducedMotion.matches);
+      if (run && !raf) raf = requestAnimationFrame(tick);
+      if (!run && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      canvas.dataset.running = run ? '1' : '0';
+    }
+
+    new IntersectionObserver((entries) => {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      update();
+    }).observe(canvas);
+    document.addEventListener('visibilitychange', update);
+    reducedMotion.addEventListener('change', () => {
+      controls.autoRotate = !reducedMotion.matches;
+      update();
+    });
+    window.addEventListener('resize', () => renderer.render(scene, camera));
+    renderer.render(scene, camera); // a still frame until the observer reports in
+    canvas.dataset.running = '0';
 
     // ---------- Pause auto-rotate on interaction ----------
-    let interacting = false;
     canvas.addEventListener('pointerdown', () => {
-      interacting = true;
+      dragging = true;
       controls.autoRotate = false;
+      clearTimeout(resumeTimer);
+      update();
     });
-    canvas.addEventListener('pointerup', () => {
-      interacting = false;
+    window.addEventListener('pointerup', () => {
+      if (!dragging) return;
+      dragging = false;
+      update();
       // Resume auto-rotate after 4s of inactivity
-      setTimeout(() => { if (!interacting) controls.autoRotate = true; }, 4000);
+      resumeTimer = setTimeout(() => {
+        if (!dragging && !reducedMotion.matches) controls.autoRotate = true;
+      }, 4000);
     });
   </script>
 </body>
