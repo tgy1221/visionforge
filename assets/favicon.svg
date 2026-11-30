@@ -1,17 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Vision Forge mark: an ember point locked inside a viewfinder square. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <defs>
-    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#60A5FA"/>
-      <stop offset="100%" stop-color="#2563EB"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="url(#g)"/>
-  <text x="32" y="44"
-        text-anchor="middle"
-        font-family="-apple-system, BlinkMacSystemFont, 'Manrope', 'Inter', sans-serif"
-        font-weight="800"
-        font-size="28"
-        fill="#FFFFFF"
-        letter-spacing="-1">VF</text>
+  <rect width="64" height="64" rx="12" fill="#0B0B0C"/>
+  <rect x="15" y="15" width="34" height="34" fill="none" stroke="#FF5B1F" stroke-width="5"/>
+  <rect x="25" y="25" width="14" height="14" fill="#FF5B1F"/>
 </svg>

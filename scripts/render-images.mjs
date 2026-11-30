@@ -1,5 +1,5 @@
 // Renders SVG sources to PNG with resvg (no browser), using the real web fonts
-// (Manrope / Inter / JetBrains Mono, downloaded once into .cache/fonts/).
+// (Archivo regular + expanded, JetBrains Mono; downloaded once into .cache/fonts/).
 // Run after editing assets/og.svg or assets/favicon.svg:
 //   npm run render:images            # re-renders only images whose SVG changed
 //   npm run render:images -- --force # re-renders everything
@@ -10,8 +10,10 @@ import { Resvg } from '@resvg/resvg-js';
 import { rasterImages, addPngText, readPngInfo, SOURCE_KEY, sha256File } from './lib/png.mjs';
 
 // A plain (non-browser) client gets static per-weight TTFs, which resvg needs.
+// Archivo comes as two static instances: 500 at normal width, 800 expanded (wdth 125).
 const FONT_CSS =
-  'https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400';
+  'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,500;125,800&family=JetBrains+Mono:wght@400;500';
+const FONT_FACES = 4;
 const FONT_DIR = '.cache/fonts';
 const force = process.argv.includes('--force');
 
@@ -19,7 +21,7 @@ async function fontFiles() {
   mkdirSync(FONT_DIR, { recursive: true });
   const css = await (await fetch(FONT_CSS)).text();
   const faces = [...css.matchAll(/font-family:\s*'([^']+)';[\s\S]*?font-weight:\s*(\d+);[\s\S]*?src:\s*url\(([^)]+\.ttf)\)/g)];
-  if (faces.length < 7) throw new Error(`expected 7 font faces from Google Fonts, got ${faces.length}`);
+  if (faces.length !== FONT_FACES) throw new Error(`expected ${FONT_FACES} font faces from Google Fonts, got ${faces.length}`);
   const files = [];
   for (const [, family, weight, url] of faces) {
     const file = join(FONT_DIR, `${family.replace(/\s+/g, '')}-${weight}.ttf`);
@@ -48,7 +50,7 @@ for (const img of stale) {
   if (img.fullBleed) svg = svg.replace(/(<rect\b[^>]*?)\s+rx="[^"]*"/, '$1');
   const rendered = new Resvg(svg, {
     fitTo: { mode: 'width', value: img.width },
-    font: { fontFiles: fonts, loadSystemFonts: false, defaultFontFamily: 'Inter' },
+    font: { fontFiles: fonts, loadSystemFonts: false, defaultFontFamily: 'Archivo' },
   }).render();
   if (rendered.width !== img.width || rendered.height !== img.height) {
     throw new Error(`${img.src} rendered at ${rendered.width}x${rendered.height}, expected ${img.width}x${img.height}`);
