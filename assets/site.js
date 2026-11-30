@@ -1,7 +1,7 @@
 // Shared page behaviour for every Vision Forge page:
 // reveal-on-scroll, top-bar state, mobile menu, word-by-word statements and
 // section progress lines. Helpers in ./site-core.js. No globals.
-import { splitWords, litCount, statementProgress, sectionProgress } from './site-core.js';
+import { splitWords, litCount, statementProgress, sectionProgress, onFirstScreen } from './site-core.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -17,7 +17,13 @@ const reveal = new IntersectionObserver(
   },
   { rootMargin: '0px 0px -12% 0px' },
 );
-document.querySelectorAll('[data-reveal]').forEach((el) => reveal.observe(el));
+document.querySelectorAll('[data-reveal]').forEach((el) => {
+  // Whatever is on screen at load (the hero's buttons sit in the bottom strip the
+  // margin excludes) reveals at once instead of waiting for a scroll.
+  const r = el.getBoundingClientRect();
+  if (onFirstScreen(r.top, r.bottom, innerHeight)) el.classList.add('is-in');
+  else reveal.observe(el);
+});
 
 // ---- Top bar: solid once the page has scrolled (CSS keeps "over-hero" bars clear until then).
 const bar = document.querySelector('[data-bar]');

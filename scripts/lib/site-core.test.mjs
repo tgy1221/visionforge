@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { splitWords, litCount, statementProgress, sectionProgress } from '../../assets/site-core.js';
+import { splitWords, litCount, statementProgress, sectionProgress, onFirstScreen } from '../../assets/site-core.js';
+
+test('anything on the first screen at load is revealed at once, even in the bottom strip', () => {
+  assert.equal(onFirstScreen(746, 790, 806), true); // the hero buttons: bottom 12% of the viewport
+  assert.equal(onFirstScreen(900, 1000, 806), false); // below the fold: waits for scrolling
+  assert.equal(onFirstScreen(-300, -10, 806), false); // already scrolled past
+});
 
 test('splitWords', () => {
   assert.deepEqual(splitWords('  Two  lines.\nHonest pricing. '), ['Two', 'lines.', 'Honest', 'pricing.']);

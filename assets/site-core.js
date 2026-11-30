@@ -12,3 +12,6 @@ export const statementProgress = (top, height, vh) => clamp01((0.8 * vh - top) /
 
 /** Section progress: 0 as it enters at the bottom, 1 as it leaves at the top. */
 export const sectionProgress = (top, height, vh) => clamp01((vh - top) / (height + vh));
+
+/** Is an element (by its viewport rect) visible on the screen the page loads on? */
+export const onFirstScreen = (top, bottom, vh) => top < vh && bottom > 0;
