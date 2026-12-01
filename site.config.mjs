@@ -6,7 +6,7 @@ export const site = {
 
   // Only these paths are published. Everything else in the repo (DEPLOY.md,
   // scripts, node_modules, ...) stays out of the deployed site.
-  publish: ['index.html', 'physical-ai.html', 'small-business.html', '404.html', 'robots.txt', 'blog', 'assets'],
+  publish: ['index.html', 'physical-ai.html', 'small-business.html', '404.html', 'robots.txt', 'blog', 'demos', 'assets'],
 
   // Never published, even if they sit inside a published folder.
   exclude: ['assets/.gitkeep', 'assets/tailwind.css', 'assets/og-preview.html'],

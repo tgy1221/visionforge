@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kopi Contoh (demo) — a made-up café by Vision Forge</title>
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="Demo landing page for a made-up café, built by Vision Forge to show its Corporate Landing Page package." />
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --cream: #f6efe4; --bean: #3b2418; --kaya: #d9a441; --pandan: #5f7f4e; --ink: #241710; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--cream); color: var(--ink); line-height: 1.6; }
+    a { color: inherit; }
+    .demo-banner { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; padding: 8px 16px;
+      background: #0b0b0c; color: #f2f0eb; font: 500 12px/1.5 ui-monospace, 'JetBrains Mono', monospace; text-align: center; }
+    .demo-banner a { color: #ff5b1f; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+    header.top { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+    .brand { font-family: Fraunces, serif; font-weight: 700; font-size: 22px; }
+    .brand span { color: var(--kaya); }
+    nav.links { display: flex; gap: 18px; font-weight: 500; font-size: 15px; }
+    nav.links a { text-decoration: none; }
+    nav.links a:hover { color: var(--pandan); }
+    .hero { display: grid; gap: 32px; padding: 40px 0 64px; align-items: center; }
+    .hero h1 { font-family: Fraunces, serif; font-weight: 700; font-size: clamp(2.4rem, 7vw, 4.2rem); line-height: 1.02; color: var(--bean); }
+    .hero p { margin-top: 16px; font-size: 18px; max-width: 30ch; }
+    .btn { display: inline-block; margin-top: 24px; padding: 14px 22px; border-radius: 999px; background: var(--bean); color: var(--cream);
+      font-weight: 700; text-decoration: none; }
+    .btn:hover { background: var(--pandan); }
+    .cup { position: relative; aspect-ratio: 1; max-width: 360px; width: 100%; margin: 0 auto; border-radius: 50%;
+      background: radial-gradient(circle at 50% 45%, #6b3e26 0 34%, #f6efe4 35% 38%, var(--kaya) 39% 62%, var(--pandan) 63% 100%); }
+    .cup::after { content: 'Kaya toast + kopi · RM 9.50'; position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); white-space: nowrap;
+      background: var(--cream); border: 2px solid var(--bean); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 14px; }
+    section { padding: 56px 0; }
+    h2 { font-family: Fraunces, serif; font-size: clamp(1.8rem, 4vw, 2.6rem); color: var(--bean); }
+    .menu { display: grid; gap: 14px; margin-top: 24px; }
+    .item { display: flex; justify-content: space-between; gap: 16px; padding: 16px 0; border-bottom: 1px dashed rgba(59, 36, 24, 0.3); }
+    .item b { display: block; }
+    .item small { color: #6d5a4e; }
+    .item .price { font-weight: 700; white-space: nowrap; }
+    .band { background: var(--bean); color: var(--cream); }
+    .band h2 { color: var(--kaya); }
+    .grid2 { display: grid; gap: 32px; margin-top: 24px; }
+    .hours div { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(246, 239, 228, 0.2); }
+    footer { padding: 32px 0 48px; font-size: 14px; color: #6d5a4e; }
+    @media (min-width: 760px) {
+      .hero { grid-template-columns: 1.1fr 0.9fr; padding: 64px 0 96px; }
+      .menu { grid-template-columns: 1fr 1fr; column-gap: 48px; }
+      .grid2 { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 520px) { nav.links { display: none; } }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <div class="demo-banner" role="note">
+    <span>Demo by Vision Forge — a made-up business, not a real one.</span>
+    <a href="../../small-business.html">Back to Vision Forge →</a>
+  </div>
+
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">Kopi <span>Contoh</span></div>
+      <nav class="links" aria-label="Café sections">
+        <a href="#menu">Menu</a>
+        <a href="#visit">Visit</a>
+        <a href="#reserve">Reserve</a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="hero">
+        <div>
+          <h1>Slow coffee. Kaya toast. Good mornings.</h1>
+          <p>A neighbourhood café in Taman Contoh, roasting small batches and toasting bread the old way.</p>
+          <a class="btn" href="#reserve">Reserve a table</a>
+        </div>
+        <div class="cup" aria-hidden="true"></div>
+      </div>
+
+      <section id="menu">
+        <h2>Menu highlights</h2>
+        <div class="menu">
+          <div class="item"><div><b>Kopi O</b><small>Dark roast, local beans</small></div><span class="price">RM 3.50</span></div>
+          <div class="item"><div><b>Kaya butter toast</b><small>House kaya, charcoal-toasted</small></div><span class="price">RM 6.00</span></div>
+          <div class="item"><div><b>Flat white</b><small>Single origin, oat milk available</small></div><span class="price">RM 11.00</span></div>
+          <div class="item"><div><b>Half-boiled eggs</b><small>Two eggs, soy and white pepper</small></div><span class="price">RM 4.50</span></div>
+          <div class="item"><div><b>Pandan chiffon</b><small>Baked every morning</small></div><span class="price">RM 7.50</span></div>
+          <div class="item"><div><b>Iced teh tarik</b><small>Pulled to order</small></div><span class="price">RM 5.00</span></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <section id="visit" class="band">
+    <div class="wrap">
+      <h2>Visit us</h2>
+      <div class="grid2">
+        <div class="hours">
+          <div><span>Monday – Friday</span><span>7.30am – 6pm</span></div>
+          <div><span>Saturday – Sunday</span><span>8am – 8pm</span></div>
+          <div><span>Tuesday</span><span>Closed</span></div>
+        </div>
+        <p>Taman Contoh, Selangor — a made-up place for this demo. In a real build this is your address with a map.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="reserve">
+    <div class="wrap">
+      <h2>Reserve a table</h2>
+      <p style="margin-top:12px; max-width: 46ch;">Email us the day, time and number of people, and we'll confirm by email.</p>
+      <a class="btn" href="mailto:hello@example.com?subject=Table%20reservation">Email to reserve</a>
+    </div>
+  </section>
+
+  <footer class="wrap">
+    Kopi Contoh is a made-up café. This page is a demo of Vision Forge's Corporate Landing Page package.
+    <a href="../../small-business.html">See the packages</a>.
+  </footer>
+</body>
+</html>
