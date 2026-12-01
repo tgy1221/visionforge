@@ -8,7 +8,7 @@ import { site, pageUrl, basePath } from '../site.config.mjs';
 import { rasterImages, readPngInfo, SOURCE_KEY, sha256File } from './lib/png.mjs';
 import { findForbidden, loadTerms } from './lib/forbidden.mjs';
 import { findLegacy } from './lib/legacy.mjs';
-import { findPhoneNumbers, tierOnePackages } from './lib/contact-rules.mjs';
+import { findPhoneNumbers, tierOnePackages, adsPackages } from './lib/contact-rules.mjs';
 import { videoProblems, overBudget } from './lib/media-rules.mjs';
 
 const OUT = '_site';
@@ -187,6 +187,18 @@ if (pages.has('index.html') && pages.has('small-business.html')) {
   if (!home.length || !sme.length) err('small-business.html', 'Tier 1 packages (article[data-tier1]) missing on the home page or this page');
   else if (JSON.stringify(home) !== JSON.stringify(sme)) {
     err('small-business.html', `Tier 1 packages differ from the home page: home ${JSON.stringify(home)} vs this page ${JSON.stringify(sme)}`);
+  }
+}
+
+// The home page shows three of the AI ads packages: each must exist on ai-ads.html with the same price.
+if (pages.has('index.html') && pages.has('ai-ads.html')) {
+  const home = adsPackages(pages.get('index.html').root.toString());
+  const ads = adsPackages(pages.get('ai-ads.html').root.toString());
+  if (!home.length) err('index.html', 'AI ads packages (article[data-ads]) missing on the home page');
+  for (const c of home) {
+    const match = ads.find((a) => a.name === c.name);
+    if (!match) err('index.html', `AI ads package "${c.name}" is not on ai-ads.html`);
+    else if (match.price !== c.price) err('index.html', `AI ads package "${c.name}" price differs: home ${c.price} vs ai-ads.html ${match.price}`);
   }
 }
 
