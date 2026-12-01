@@ -19,11 +19,14 @@ export const site = {
     ['blog/index.html', 'weekly', '0.9'],
     ['blog/*.html', 'monthly', '0.8'],
   ],
-  unlisted: ['404.html', 'assets/flag4d-demo.html'],
+  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html'],
 
   // Honesty labels: text each page must contain.
   labelled: {
     'physical-ai.html': ['Research-grade', 'Illustrative example'],
+    // Demos are made-up businesses and must say so.
+    'demos/cafe/index.html': ['made-up business'],
+    'demos/clinic/index.html': ['made-up business'],
   },
 
   // Overclaims: phrases a page must not use (case-insensitive) — physics

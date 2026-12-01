@@ -8,6 +8,7 @@ import { site, pageUrl, basePath } from '../site.config.mjs';
 import { rasterImages, readPngInfo, SOURCE_KEY, sha256File } from './lib/png.mjs';
 import { findForbidden, loadTerms } from './lib/forbidden.mjs';
 import { findLegacy } from './lib/legacy.mjs';
+import { findPhoneNumbers, tierOnePackages } from './lib/contact-rules.mjs';
 
 const OUT = '_site';
 const errors = [];
@@ -158,7 +159,14 @@ for (const [f, { root, ids, base }] of pages) {
 
   // Leftovers of the old design (fonts, colour classes, page styles, gradient text).
   // The embedded 3D demo is a standalone document with its own <style>; check its fonts only.
-  for (const finding of findLegacy(html, { fontsOnly: f === 'assets/flag4d-demo.html' })) err(f, finding);
+  // Demos are made-up client sites with their own styles: no legacy check, but never indexed.
+  const isDemo = f.startsWith('demos/');
+  if (!isDemo) for (const finding of findLegacy(html, { fontsOnly: f === 'assets/flag4d-demo.html' })) err(f, finding);
+  if (isDemo && meta('name', 'robots') !== 'noindex') err(f, 'demo pages need <meta name="robots" content="noindex">');
+
+  // Email only: no phone numbers or call links anywhere (Yuan, 2026-12-01).
+  const phones = findPhoneNumbers(html);
+  if (phones.length) err(f, `contains a phone number or call link (${phones.join(', ')})`);
 
   // Stale, time-sensitive copy (warning only — it's a content decision).
   const text = root.querySelector('body')?.text ?? '';
@@ -169,6 +177,16 @@ for (const [f, { root, ids, base }] of pages) {
 }
 
 // 404 page is served at any URL depth, so it must anchor relative URLs with <base>.
+// The small-business page repeats the home page's Tier 1 packages: names and prices must match.
+if (pages.has('index.html') && pages.has('small-business.html')) {
+  const home = tierOnePackages(pages.get('index.html').root.toString());
+  const sme = tierOnePackages(pages.get('small-business.html').root.toString());
+  if (!home.length || !sme.length) err('small-business.html', 'Tier 1 packages (article[data-tier1]) missing on the home page or this page');
+  else if (JSON.stringify(home) !== JSON.stringify(sme)) {
+    err('small-business.html', `Tier 1 packages differ from the home page: home ${JSON.stringify(home)} vs this page ${JSON.stringify(sme)}`);
+  }
+}
+
 if (pages.has('404.html') && pages.get('404.html').base !== basePath) {
   err('404.html', `needs <base href="${basePath}"> so its links work at any URL depth`);
 }
