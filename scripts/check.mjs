@@ -9,6 +9,7 @@ import { rasterImages, readPngInfo, SOURCE_KEY, sha256File } from './lib/png.mjs
 import { findForbidden, loadTerms } from './lib/forbidden.mjs';
 import { findLegacy } from './lib/legacy.mjs';
 import { findPhoneNumbers, tierOnePackages } from './lib/contact-rules.mjs';
+import { videoProblems, overBudget } from './lib/media-rules.mjs';
 
 const OUT = '_site';
 const errors = [];
@@ -168,6 +169,8 @@ for (const [f, { root, ids, base }] of pages) {
   const phones = findPhoneNumbers(html);
   if (phones.length) err(f, `contains a phone number or call link (${phones.join(', ')})`);
 
+  for (const msg of videoProblems(html)) err(f, msg);
+
   // Stale, time-sensitive copy (warning only — it's a content decision).
   const text = root.querySelector('body')?.text ?? '';
   for (const m of text.matchAll(/\bQ([1-4])\s+(20\d\d)\b/g)) {
@@ -232,6 +235,9 @@ for (const img of rasterImages) {
   if (info.width !== img.width || info.height !== img.height) err(img.out, `is ${info.width}x${info.height}, expected ${img.width}x${img.height}`);
   if (info.text[SOURCE_KEY] !== sha256File(img.src)) err(img.out, `is stale — ${img.src} changed since it was rendered; run \`npm run render:images\``);
 }
+
+// ---------------------------------------------------------------- media budget
+for (const msg of overBudget(files.map((path) => ({ path, size: statSync(join(OUT, path)).size })))) err(msg.split(' ')[0], msg);
 
 // ---------------------------------------------------------------- report
 const gha = !!process.env.GITHUB_ACTIONS;
