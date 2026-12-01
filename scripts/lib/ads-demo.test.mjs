@@ -46,6 +46,9 @@ test('ending() maps choices', () => {
   assert.ok(MEDIA.includes(ending('kopi').track));
   assert.throws(() => ending('milo'));
 });
+test('ending() throws for inherited object keys, not just unknown words', () => {
+  for (const key of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) assert.throws(() => ending(key), /unknown ending/, key);
+});
 test('shouldAutoplay follows reduced-motion', () => {
   assert.equal(shouldAutoplay((q) => ({ matches: q === '(prefers-reduced-motion: no-preference)' })), true);
   assert.equal(shouldAutoplay(() => ({ matches: false })), false);

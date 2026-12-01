@@ -24,9 +24,11 @@ export function episode(lang, screen) {
     : { video: `media/ep1-mall-${lang}.mp4`, track: null };
 }
 
+const ENDINGS = new Map([['kopi', 'end-a'], ['teh', 'end-b']]);
+
 /** The ending the viewer picked: kopi or teh. */
 export function ending(choice) {
-  const key = { kopi: 'end-a', teh: 'end-b' }[choice];
+  const key = ENDINGS.get(choice);
   if (!key) throw new Error(`unknown ending: ${choice}`);
   return { video: `media/${key}.mp4`, track: `media/${key}.vtt` };
 }
