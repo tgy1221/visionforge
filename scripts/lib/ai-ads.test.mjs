@@ -71,14 +71,42 @@ test('bigger campaigns, the website bundle and introductory pricing are spelled 
   }
 });
 
-test('hero price list matches the packages, and "From" is the lowest price', () => {
+test('hero price list matches the packages, and the readout gives the fixed price range', () => {
   const rows = root.querySelectorAll('[data-price-list] > div').map((d) => ({
     name: d.querySelector('dt').text.trim(),
     price: d.querySelector('dd').text.trim(),
   }));
   assert.deepEqual(rows, PACKAGES);
-  const lowest = Math.min(...PACKAGES.map((p) => Number(p.price.replace(/[^\d]/g, ''))));
-  assert.equal(Number(root.querySelector('[data-from-price]').text.replace(/[^\d]/g, '')), lowest);
+  // "RM 3,000 / month" counts as 3,000: the amount only, never the "/ month".
+  const amounts = adsPackages(page).map((p) => Number(p.price.match(/^RM ([\d,]+)/)[1].replace(/,/g, '')));
+  const rm = (n) => n.toLocaleString('en-US');
+  const range = root.querySelector('[data-price-range]');
+  assert.ok(range, 'no [data-price-range] readout');
+  assert.equal(range.text.trim(), `RM ${rm(Math.min(...amounts))}–${rm(Math.max(...amounts))}`);
+  assert.equal(range.parentNode.querySelector('dt').text.trim(), 'Fixed prices');
+});
+
+test('no "from RM" anywhere: the page promises fixed prices, not "starting from"', () => {
+  const meta = (sel) => root.querySelector(sel).getAttribute('content');
+  for (const [where, text] of [
+    ['visible text', visibleText],
+    ['meta description', meta('meta[name="description"]')],
+    ['og:description', meta('meta[property="og:description"]')],
+  ]) {
+    assert.doesNotMatch(text, /\bfrom RM/i, where);
+  }
+});
+
+test('package grid buttons fit a 320 px screen, so the grid never widens the page', () => {
+  // Buttons never wrap (white-space: nowrap). Mono 12 px + 0.12em tracking is 8.64 px a character;
+  // with the button's 42 px of padding and border and the cell's 48 px of padding, a 280 px column
+  // (320 px minus the 20 px gutters) holds at most 22 characters.
+  const grid = root.querySelector('#packages .hairline-grid');
+  assert.match(grid.getAttribute('class'), /(^|\s)grid-cols-1(\s|$)/, 'base column must be minmax(0, 1fr)');
+  for (const btn of grid.querySelectorAll('.btn')) {
+    const label = btn.childNodes.filter((n) => !n.classList?.contains('sr-only')).map((n) => n.text).join('').replace(/\s+/g, ' ').trim();
+    assert.ok(label.length <= 22, `"${label}" is ${label.length} characters`);
+  }
 });
 
 test('the preview is a silent loop that never autoplays from markup, with a poster', () => {
