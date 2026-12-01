@@ -6,7 +6,7 @@ export const site = {
 
   // Only these paths are published. Everything else in the repo (DEPLOY.md,
   // scripts, node_modules, ...) stays out of the deployed site.
-  publish: ['index.html', 'physical-ai.html', '404.html', 'robots.txt', 'blog', 'assets'],
+  publish: ['index.html', 'physical-ai.html', 'small-business.html', '404.html', 'robots.txt', 'blog', 'assets'],
 
   // Never published, even if they sit inside a published folder.
   exclude: ['assets/.gitkeep', 'assets/tailwind.css', 'assets/og-preview.html'],
@@ -16,6 +16,7 @@ export const site = {
   sitemap: [
     ['index.html', 'weekly', '1.0'],
     ['physical-ai.html', 'monthly', '0.9'],
+    ['small-business.html', 'monthly', '0.9'],
     ['blog/index.html', 'weekly', '0.9'],
     ['blog/*.html', 'monthly', '0.8'],
   ],
