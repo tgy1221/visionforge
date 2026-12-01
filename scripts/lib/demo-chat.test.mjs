@@ -7,3 +7,12 @@ test('answers booking', () => assert.match(reply('Can I book an appointment'), /
 test('answers prices', () => assert.match(reply('How much is a scaling and polishing?'), /RM/));
 test('unknown questions fall back to email, never invent facts', () => assert.match(reply('do you sell cars'), /email/i));
 test('empty input gets a prompt, not an error', () => assert.match(reply('   '), /ask/i));
+
+// ---- review fixes: answer the right question, invent nothing ----
+test('pain wins over opening hours', () => assert.match(reply('I have a toothache, are you open now?'), /pain/i));
+test('"sometimes" is not "time"; bleeding gums are a pain/urgent case', () => assert.match(reply('sometimes my gums bleed'), /pain|same day/i));
+test('children are covered by the services answer', () => assert.match(reply('Do you treat children?'), /children/i));
+test('no facts the page does not state', () => {
+  assert.doesNotMatch(reply('what services do you have'), /brace/i);
+  assert.doesNotMatch(reply('where are you'), /parking/i);
+});

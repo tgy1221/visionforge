@@ -32,6 +32,8 @@
   }
   /* Ember on paper is only 2.6:1, below the 3:1 a focus indicator needs. */
   .surface-paper :focus-visible { outline-color: #0b0b0c; }
+  /* An ink panel inside a paper section needs the ember ring back. */
+  .surface-paper .surface-ink :focus-visible { outline-color: #ff5b1f; }
 }
 
 @layer components {

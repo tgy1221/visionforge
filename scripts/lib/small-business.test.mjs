@@ -36,3 +36,44 @@ test('six packages, same as the home page', () => {
   assert.equal(tierOnePackages(page).length, 6);
   assert.deepEqual(tierOnePackages(page), tierOnePackages(home));
 });
+
+// ---- review fixes ----
+const css = read('src/tailwind.css');
+
+test('hero price list matches the packages, and "From" is the lowest price', () => {
+  const rows = parse(page).querySelectorAll('[data-price-list] > div').map((d) => ({
+    name: d.querySelector('dt').text.trim(),
+    price: d.querySelector('dd').text.trim(),
+  }));
+  assert.deepEqual(rows, tierOnePackages(page));
+  const lowest = Math.min(...tierOnePackages(page).map((p) => Number(p.price.replace(/[^\d]/g, ''))));
+  const from = parse(page).querySelector('[data-from-price]').text.trim();
+  assert.equal(Number(from.replace(/[^\d]/g, '')), lowest);
+});
+
+test('focus ring is ember inside an ink box that sits on paper', () => {
+  assert.match(css, /\.surface-paper \.surface-ink :focus-visible\s*\{[^}]*outline-color:\s*#ff5b1f/i);
+});
+
+test('the page promises code ownership, not "everything"', () => {
+  assert.doesNotMatch(visibleText(page), /own everything/i);
+});
+
+test('demo previews are inert, so keyboard focus cannot enter them', () => {
+  const frames = parse(page).querySelectorAll('iframe');
+  assert.equal(frames.length, 2);
+  for (const f of frames) assert.ok(f.parentNode.hasAttribute('inert'), f.getAttribute('src'));
+});
+
+test('café demo never lists a day as both open and closed', () => {
+  const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+  const rows = parse(read('demos/cafe/index.html')).querySelectorAll('.hours div').map((d) => d.text.toLowerCase());
+  const daysIn = (label) => {
+    const range = label.match(/(\w+day)\s*[–-]\s*(\w+day)/);
+    if (range) return DAYS.slice(DAYS.indexOf(range[1]), DAYS.indexOf(range[2]) + 1);
+    return DAYS.filter((d) => label.includes(d));
+  };
+  const closed = rows.filter((r) => r.includes('closed')).flatMap(daysIn);
+  const open = rows.filter((r) => !r.includes('closed')).flatMap(daysIn);
+  assert.deepEqual(closed.filter((d) => open.includes(d)), []);
+});

@@ -1,9 +1,17 @@
 // Demo chatbot for the made-up "Klinik Gigi Contoh": scripted answers only, no AI and
 // no network calls. A real build would answer from the clinic's own documents.
 
+// Order matters: the first entry whose keyword starts a word in the question wins, so
+// pain comes before opening hours ("toothache, are you open now?"). Answers only state
+// what the page itself says.
 const SCRIPT = [
   {
-    keys: ['hour', 'open', 'close', 'time', 'sunday', 'weekend'],
+    keys: ['pain', 'toothache', 'emergency', 'urgent', 'bleed', 'swollen', 'hurt'],
+    answer:
+      "Sorry you're in pain. Please email hello@example.com and the clinic will get back to you as soon as it can. For a medical emergency, go to the nearest hospital.",
+  },
+  {
+    keys: ['hour', 'open', 'close', 'time', 'sunday', 'weekend', 'holiday'],
     answer: "We're open Monday to Saturday, 9am to 6pm, and closed on Sundays and public holidays.",
   },
   {
@@ -13,20 +21,15 @@ const SCRIPT = [
   {
     keys: ['price', 'cost', 'how much', 'fee', 'charge', 'rm'],
     answer:
-      'Check-up with scaling and polishing: from RM 120. Fillings: from RM 150. Whitening: from RM 600. (Example prices for this demo.)',
+      'Check-up and cleaning: from RM 120. Fillings: from RM 150. Whitening: from RM 600. (Example prices for this demo.)',
   },
   {
-    keys: ['where', 'address', 'location', 'parking', 'find you'],
-    answer: "We're in Taman Contoh, Selangor (a made-up place for this demo). There's parking right in front.",
+    keys: ['where', 'address', 'location', 'find you', 'direction'],
+    answer: "We're in Taman Contoh, Selangor (a made-up place for this demo).",
   },
   {
-    keys: ['service', 'treatment', 'whiten', 'brace', 'filling', 'clean', 'scaling'],
-    answer: 'We offer check-ups, cleaning, fillings, whitening and braces consultations for adults and children.',
-  },
-  {
-    keys: ['pain', 'toothache', 'emergency', 'urgent', 'bleeding'],
-    answer:
-      "Sorry you're in pain. Email us and we'll try to see you the same day. For a medical emergency, go to the nearest hospital.",
+    keys: ['service', 'treat', 'whiten', 'filling', 'clean', 'scaling', 'check', 'child', 'kid'],
+    answer: 'We offer check-ups and cleaning, fillings and whitening, for adults and children.',
   },
   {
     keys: ['hello', 'hi', 'hey', 'salam', 'good morning'],
@@ -42,8 +45,9 @@ const FALLBACK =
 export function reply(question) {
   const q = ` ${question.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()} `;
   if (!q.trim()) return PROMPT;
+  // A keyword must start a word: "time" doesn't match "sometimes", "bleed" matches "bleeding".
   for (const { keys, answer } of SCRIPT) {
-    if (keys.some((k) => (k.length <= 3 ? q.includes(` ${k} `) : q.includes(k)))) return answer;
+    if (keys.some((k) => q.includes(` ${k}`))) return answer;
   }
   return FALLBACK;
 }
