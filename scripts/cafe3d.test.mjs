@@ -53,3 +53,90 @@ test('page carries the demo rules', () => {
   assert.match(html, /a made-up business, not a real one/);
   assert.match(html, /three@0\.184\.0\/build\/three\.module\.min\.js/);
 });
+
+// noise.js — loaded per test so a missing module fails these tests, not the whole file.
+const noise = () => import('../demos/cafe-3d/noise.js');
+
+test('rng is seeded and repeatable', async () => {
+  const { rng } = await noise();
+  const take = (r) => Array.from({ length: 5 }, () => r());
+  const a = take(rng(7));
+  assert.deepEqual(take(rng(7)), a);
+  assert.notDeepEqual(take(rng(8)), a);
+  for (const v of a) assert.ok(v >= 0 && v < 1);
+});
+
+test('value noise stays in [0,1] and tiles on its period', async () => {
+  const { makeNoise, rng } = await noise();
+  const n = makeNoise(1);
+  for (let y = 0; y < 64; y++) {
+    for (let x = 0; x < 64; x++) {
+      const v = n(x * 0.37, y * 0.29, 8);
+      assert.ok(v >= 0 && v <= 1, `n(${x},${y}) = ${v}`);
+    }
+  }
+  const r = rng(3);
+  for (let i = 0; i < 10; i++) {
+    const x = r() * 8;
+    const y = r() * 8;
+    assert.ok(Math.abs(n(0, y, 8) - n(8, y, 8)) < 1e-12);
+    assert.ok(Math.abs(n(x, 0, 8) - n(x, 8, 8)) < 1e-12);
+  }
+});
+
+test('fbm stays in [0,1]', async () => {
+  const { makeNoise, fbm } = await noise();
+  const n = makeNoise(5);
+  for (let i = 0; i < 400; i++) {
+    const v = fbm(n, (i % 20) * 0.41, Math.floor(i / 20) * 0.53, { octaves: 5, period: 4 });
+    assert.ok(v >= 0 && v <= 1, `fbm = ${v}`);
+  }
+});
+
+test('value noise can tile on different x and y periods', async () => {
+  const { makeNoise, fbm } = await noise();
+  const n = makeNoise(2);
+  for (let i = 0; i < 10; i++) {
+    const t = i * 0.731;
+    assert.ok(Math.abs(n(0, t, 6, 3) - n(6, t, 6, 3)) < 1e-12);
+    assert.ok(Math.abs(n(t, 0, 6, 3) - n(t, 3, 6, 3)) < 1e-12);
+    const f = (x, y) => fbm(n, x, y, { octaves: 3, period: 6, periodY: 3 });
+    assert.ok(Math.abs(f(0, t) - f(6, t)) < 1e-12);
+    assert.ok(Math.abs(f(t, 0) - f(t, 3)) < 1e-12);
+  }
+});
+
+test('fbmP (positional, for hot loops) matches fbm', async () => {
+  const { makeNoise, fbm, fbmP } = await noise();
+  const n = makeNoise(9);
+  for (let i = 0; i < 20; i++) {
+    const x = i * 0.37;
+    const y = i * 0.61;
+    assert.equal(fbmP(n, x, y, 4, 3, 5), fbm(n, x, y, { octaves: 4, period: 3, periodY: 5 }));
+    assert.equal(fbmP(n, x, y, 3, 2), fbm(n, x, y, { octaves: 3, period: 2 }));
+  }
+});
+
+test('fields sample a function on a grid and read it back smoothly', async () => {
+  const { makeField, sampleField } = await noise();
+  const fn = (u, v) => Math.sin(u * Math.PI * 2) * 0.5 + v;
+  const f = makeField(16, 8, fn);
+  assert.ok(Math.abs(sampleField(f, 3 / 16, 5 / 8) - fn(3 / 16, 5 / 8)) < 1e-6);
+  // Wraps on both edges, so tiling fields stay seamless.
+  for (const t of [0.1, 0.37, 0.8]) {
+    assert.ok(Math.abs(sampleField(f, 0, t) - sampleField(f, 1, t)) < 1e-6);
+    assert.ok(Math.abs(sampleField(f, t, 0) - sampleField(f, t, 1)) < 1e-6);
+  }
+  // Halfway between grid points it is the average of the two.
+  const mid = sampleField(f, 3.5 / 16, 2 / 8);
+  assert.ok(Math.abs(mid - (fn(3 / 16, 2 / 8) + fn(4 / 16, 2 / 8)) / 2) < 1e-6);
+});
+
+test('a field with wrapY off spans v = 0..1 and clamps instead of wrapping', async () => {
+  const { makeField, sampleField } = await noise();
+  const fn = (u, v) => v * 10 + u;
+  const f = makeField(8, 5, fn, false);
+  assert.ok(Math.abs(sampleField(f, 0.25, 0) - fn(0.25, 0)) < 1e-6);
+  assert.ok(Math.abs(sampleField(f, 0.25, 1) - fn(0.25, 1)) < 1e-6);
+  assert.ok(Math.abs(sampleField(f, 0.25, 0.999) - fn(0.25, 0.999)) < 0.01);
+});

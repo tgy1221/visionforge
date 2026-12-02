@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CAMERA, MOODS, DEFAULT_MOOD } from './data.js';
 import { createTapir } from './tapir.js';
+import { makeCodeTextures } from './textures-code.js';
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
@@ -33,6 +34,8 @@ if (!webglAvailable()) {
   hideLoading();
 } else if (params.get('debug') === 'tapir') {
   tapirStudio();
+} else if (params.get('debug') === 'textures') {
+  textureStudio();
 } else {
   start();
 }
@@ -107,6 +110,62 @@ function tapirStudio() {
   };
   hideLoading();
   renderer.setAnimationLoop(() => frame(Math.min(clock.getDelta(), 0.05)));
+}
+
+// ?debug=textures — every code texture on a lit plane, repeated 2×2 so seams would show (&size=512|1024).
+function textureStudio() {
+  const main = $('#scene');
+  const canvas = $('#view');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#1b1f2e');
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.6;
+  const sun = new THREE.DirectionalLight('#fff1dc', 2.2);
+  sun.position.set(-3, 4, 6);
+  scene.add(sun);
+  const size = +(params.get('size') || 1024);
+  const t0 = performance.now();
+  const tex = makeCodeTextures({ size, anisotropy: renderer.capabilities.getMaxAnisotropy() });
+  const ms = performance.now() - t0;
+  console.log(`makeCodeTextures(${size}) ${ms.toFixed(0)} ms`);
+  const names = Object.keys(tex);
+  const cols = 4;
+  names.forEach((name, i) => {
+    const t = tex[name];
+    const flat = name === 'menuBoard' || name === 'sign';
+    const [mw, mh] = t.metres;
+    const aspect = mw / mh;
+    const repeat = flat ? [1, 1] : name.startsWith('plaster') || name === 'column' ? [2, 1] : [2, 2];
+    for (const m of [t.map, t.roughnessMap]) if (m) m.repeat.set(...repeat);
+    const mat = new THREE.MeshStandardMaterial({ map: t.map, roughnessMap: t.roughnessMap, bumpMap: t.bumpMap, bumpScale: 1.5,
+      metalnessMap: name === 'sign' ? t.roughnessMap : null, metalness: name === 'sign' ? 1 : 0 });
+    const pw = Math.min(1.8, 1.8 * aspect * (repeat[0] / repeat[1]));
+    const ph = pw / (aspect * (repeat[0] / repeat[1]));
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(pw, Math.min(ph, 1.8)), mat);
+    plane.position.set((i % cols) * 2 - 3, 2.9 - Math.floor(i / cols) * 2.05, 0);
+    scene.add(plane);
+  });
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
+  camera.position.set(0, 0.85, 11.5);
+  const resize = () => {
+    const { width, height } = main.getBoundingClientRect();
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  };
+  new ResizeObserver(resize).observe(main);
+  resize();
+  const debug = $('#debug');
+  debug.hidden = false;
+  debug.textContent = `makeCodeTextures(${size}) ${ms.toFixed(0)} ms\n${names.map((n, i) => `${i + 1}. ${n}`).join('  ')}`;
+  window.__textures = tex;
+  hideLoading();
+  tex.ready.then(() => renderer.render(scene, camera));
+  renderer.setAnimationLoop(() => renderer.render(scene, camera));
 }
 
 function start() {
