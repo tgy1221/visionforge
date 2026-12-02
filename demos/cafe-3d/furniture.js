@@ -79,8 +79,8 @@ function catGeometry() {
   const body = new THREE.TorusGeometry(0.1, 0.075, 12, 24, Math.PI * 1.55).rotateX(Math.PI / 2).scale(1, 0.85, 1.1).translate(0, 0.07, 0);
   const head = new THREE.SphereGeometry(0.075, 16, 12).scale(1, 0.85, 1.05).translate(0.08, 0.075, 0.1);
   const ears = [
-    new THREE.ConeGeometry(0.028, 0.05, 6).rotateZ(-0.4).translate(0.12, 0.13, 0.08),
-    new THREE.ConeGeometry(0.028, 0.05, 6).rotateZ(0.3).translate(0.05, 0.135, 0.12),
+    new THREE.ConeGeometry(0.034, 0.065, 6).rotateZ(-0.4).translate(0.125, 0.14, 0.08),
+    new THREE.ConeGeometry(0.034, 0.065, 6).rotateZ(0.3).translate(0.05, 0.145, 0.12),
   ];
   const tail = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.12, 0.05, -0.08), V(-0.05, 0.04, 0.12), V(0.08, 0.03, 0.2), V(0.16, 0.03, 0.12)]), 16, 0.022, 6);
   return merge([body, head, ...ears, tail]);
@@ -226,7 +226,7 @@ export function createFurniture(mats, sockets) {
 
   // Cups on saucers: a row on the counter and one or two on each table (steam rises from those).
   const cupSpots = [];
-  for (let k = 0; k < 3; k++) cupSpots.push({ p: V(c.x + 0.27 + k * 0.17, counterTop, cz1 - 0.12), steam: false });
+  for (let k = 0; k < 3; k++) cupSpots.push({ p: V(c.x + 0.27 + k * 0.17, counterTop, cz1 - 0.12), steam: true });
   tables.forEach((p, i) => {
     cupSpots.push({ p: V(p.x + 0.14, p.y + 0.775, p.z + 0.08), steam: true });
     if (i % 2 === 0) cupSpots.push({ p: V(p.x - 0.16, p.y + 0.775, p.z - 0.06), steam: true });
@@ -304,9 +304,20 @@ export function createFurniture(mats, sockets) {
   }
 
   // The cat (night only), curled on the walkway chair.
+  // Ginger with a white face, chest and paws, curled up with its face toward the street.
   const cat = new THREE.Mesh(catGeometry(), m.cat);
+  const catWhite = new THREE.Mesh(
+    merge([
+      new THREE.SphereGeometry(0.045, 12, 10).scale(1, 0.8, 0.9).translate(0.1, 0.055, 0.14),
+      new THREE.SphereGeometry(0.06, 12, 10).scale(1.2, 0.7, 1).translate(0.03, 0.04, 0.12),
+      new THREE.SphereGeometry(0.025, 8, 6).translate(0.16, 0.02, 0.06),
+      new THREE.SphereGeometry(0.025, 8, 6).translate(0.15, 0.02, 0.12),
+    ]),
+    flat('#f2ece2', 0.9),
+  );
+  cat.add(catWhite);
   cat.position.set(cc.x, cc.y + 0.47, cc.z);
-  cat.rotation.y = 0.8;
+  cat.rotation.y = -0.2;
   cat.scale.setScalar(1.6);
   cat.castShadow = true;
   cat.visible = false;

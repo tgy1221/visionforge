@@ -17,6 +17,7 @@ export function createShop({ mats, quality }) {
   const tapir = createTapir();
   const c = building.sockets.counter;
   tapir.group.position.set(c.x - 0.2, FLOOR, c.z - 0.55);
+  tapir.group.rotation.y = 0.55; // turned toward the corner, so a close look sees his long head side-on
   group.add(tapir.group);
 
   // Interior lights hang in the two lamp shades: the counter lamp stays on at night.
@@ -35,7 +36,7 @@ export function createShop({ mats, quality }) {
   const ds = building.sockets.doorSign;
   const anchors = {
     menu: { look: new THREE.Vector3(mb.x, mb.y, mb.z), position: new THREE.Vector3(mb.x + 2.7, mb.y + 0.35, mb.z + 1.2) },
-    kopi: { look: new THREE.Vector3(c.x - 0.2, FLOOR + 1.2, c.z - 0.4), position: new THREE.Vector3(c.x + 0.7, FLOOR + 1.8, c.z + 2.75) },
+    kopi: { look: new THREE.Vector3(c.x - 0.15, FLOOR + 1.25, c.z - 0.5), position: new THREE.Vector3(c.x - 0.8, FLOOR + 1.85, c.z + 2.8) },
     hours: { look: new THREE.Vector3(ds.x, ds.y, ds.z), position: new THREE.Vector3(ds.x + 1.0, ds.y + 0.5, ds.z + 2.85) },
   };
   const hitTargets = Object.values(furniture.hit);

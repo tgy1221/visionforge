@@ -1075,7 +1075,7 @@ export function makeCodeTextures({ size = 1024, anisotropy = 4 } = {}) {
   const raw = {
     plaster: timed('plaster', () => plaster({ w: S, h: S, seed: 11, base: C.cream, dado: C.pandan, flakes: 0.7, damp: 1, streaks: 0.5 })),
     plasterUpper: timed('plasterUpper', () => plaster({ w: S, h: S, seed: 23, base: C.ochre, streaks: 0.8, cracks: 5, patches: 4 })),
-    column: timed('column', () => plaster({ w: S / 2, h: S, seed: 37, base: C.cream, dado: C.pandan, flakes: 0.5, damp: 0.6, streaks: 0.6 })),
+    column: timed('column', () => plaster({ w: S / 2, h: S, seed: 37, base: C.cream, dado: C.pandan, flakes: 0.25, damp: 0.6, streaks: 0.6 })),
     floor: timed('floor', () => floorTiles({ S, seed: 41 })),
     wood: timed('wood', () => woodPlanks({ S, seed: 53 })),
     marble: timed('marble', () => marble({ S, seed: 67 })),
