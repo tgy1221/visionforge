@@ -214,7 +214,7 @@ function wetRoad(material) {
   return u;
 }
 
-export function createEffects({ quality, shop, mats }) {
+export function createEffects({ quality, shop, mats, onBike = () => {} }) {
   const group = new THREE.Group();
   group.name = 'effects';
 
@@ -332,6 +332,7 @@ export function createEffects({ quality, shop, mats }) {
           bikeT = 0;
           bikeDir = rnd() < 0.5 ? 1 : -1;
           bike.visible = true;
+          onBike();
         } else if (nextBike <= 0) nextBike = 12 + rnd() * 13;
       }
       if (bikeT >= 0) {

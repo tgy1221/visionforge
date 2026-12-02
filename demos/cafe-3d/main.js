@@ -11,6 +11,7 @@ import { createMoodController, savedMood } from './moods.js';
 import { createEffects } from './effects.js';
 import { createCameraRig } from './camera.js';
 import { createFilm } from './film.js';
+import { createSound } from './sound.js';
 import { initUI } from './ui.js';
 import { menuCardHTML, hoursCardHTML } from './cards.js';
 import { viewToPosition } from './tween.js';
@@ -210,7 +211,20 @@ function start() {
   scene.add(shop.group);
   const firstMood = MOODS[params.get('mood')] ? params.get('mood') : savedMood() || DEFAULT_MOOD;
   const moods = createMoodController({ scene, renderer, shop, mats, quality, initial: firstMood });
-  const effects = createEffects({ quality, shop, mats });
+  const sound = createSound();
+  const effects = createEffects({ quality, shop, mats, onBike: () => sound.bike() });
+  moods.subscribe((preset) => sound.setMood(preset));
+  // Every kopi pull pours with sound (from a tap, a button or the film), once per pull.
+  const pullOnce = shop.tapir.pull;
+  let lastPull = null;
+  shop.tapir.pull = () => {
+    const p = pullOnce();
+    if (p !== lastPull) {
+      lastPull = p;
+      sound.pour();
+    }
+    return p;
+  };
   scene.add(effects.group);
   tex.ready.then(() => (renderer.shadowMap.needsUpdate = true));
   const film = createFilm({ rig, moods, shop, CAMERA });
@@ -266,7 +280,7 @@ function start() {
       ui.setMood(id);
       moods.set(id, { instant: reduceMotion });
     },
-    onSound: () => {},
+    onSound: () => sound.toggle().then((on) => ui.setSound(on)),
     onHotspot: hotspot,
     onClose: close,
     onFilm: () => (film.playing ? stopFilm() : startFilm()),
@@ -329,7 +343,7 @@ function start() {
   if (debug) debug.hidden = false;
   let frames = 0;
   let last = performance.now();
-  window.__scene = { scene, camera, renderer, shop, controls, mats, moods, rig, effects, film, hotspot, close };
+  window.__scene = { scene, camera, renderer, shop, controls, mats, moods, rig, effects, film, hotspot, close, sound };
   const clock = new THREE.Clock();
   let t = 0;
   const step = (dt) => {
@@ -359,7 +373,7 @@ function start() {
     frames++;
     if (debug && performance.now() - last > 500) {
       const now = performance.now();
-      debug.textContent = `calls ${renderer.info.render.calls}  tris ${renderer.info.render.triangles}\nframes ${frames}  mood ${moods.current}`;
+      debug.textContent = `calls ${renderer.info.render.calls}  tris ${renderer.info.render.triangles}\nframes ${frames}  mood ${moods.current}\naudio ${sound.contexts} ${sound.state}`;
       last = now;
     }
   });
