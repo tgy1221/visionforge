@@ -1,11 +1,23 @@
 // Kopi Contoh in 3D — entry point: renderer, camera, controls and the frame loop.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CAMERA, MOODS, DEFAULT_MOOD } from './data.js';
+import { createTapir } from './tapir.js';
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
 const DEG = Math.PI / 180;
+
+// Fade the loading cover out; in debug views remove it at once (a hidden pane never runs the fade).
+function hideLoading() {
+  const el = $('#loading');
+  if (params.has('debug')) el.remove();
+  else {
+    el.classList.add('done');
+    setTimeout(() => el.remove(), 1200);
+  }
+}
 
 function webglAvailable() {
   try {
@@ -18,9 +30,83 @@ function webglAvailable() {
 
 if (!webglAvailable()) {
   $('#no-webgl').hidden = false;
-  $('#loading').classList.add('done');
+  hideLoading();
+} else if (params.get('debug') === 'tapir') {
+  tapirStudio();
 } else {
   start();
+}
+
+// ?debug=tapir — Abang Tapi alone on a turntable under studio light (&angle=<deg> to hold a view).
+function tapirStudio() {
+  const main = $('#scene');
+  const canvas = $('#view');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#2b2f45');
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
+  const key = new THREE.DirectionalLight('#ffe2bf', 2.2);
+  key.position.set(2.5, 4, 3);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = key.shadow.camera.bottom = -2;
+  key.shadow.camera.right = key.shadow.camera.top = 2;
+  key.shadow.bias = -0.0004;
+  scene.add(key, new THREE.HemisphereLight('#bcc8ff', '#3a2a20', 0.6));
+  const rim = new THREE.DirectionalLight('#9fb6ff', 1.2);
+  rim.position.set(-3, 2.5, -3);
+  scene.add(rim);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(3, 48), new THREE.MeshStandardMaterial({ color: '#6e5a48', roughness: 0.9 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  const tapir = createTapir();
+  scene.add(tapir.group);
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.8, 0.5), new THREE.MeshStandardMaterial({ color: '#7a5034', roughness: 0.6 }));
+  counter.position.set(0, 0.4, 0.55);
+  counter.castShadow = counter.receiveShadow = true;
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 0.6), new THREE.MeshStandardMaterial({ color: '#efe9df', roughness: 0.3 }));
+  top.position.set(0, 0.825, 0.55);
+  top.receiveShadow = top.castShadow = true;
+  const turn = new THREE.Group();
+  turn.add(tapir.group, counter, top);
+  scene.add(turn);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+  camera.position.set(0, 1.45, 4.4);
+  const controls = new OrbitControls(camera, canvas);
+  controls.target.set(0, 1.05, 0.2);
+  controls.update();
+  const angle = params.get('angle');
+  const resize = () => {
+    const { width, height } = main.getBoundingClientRect();
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  };
+  new ResizeObserver(resize).observe(main);
+  resize();
+  const clock = new THREE.Clock();
+  let t = 0;
+  const frame = (dt) => {
+    t += dt;
+    turn.rotation.y = angle !== null ? +angle * DEG : t * 0.35;
+    tapir.update(dt, t);
+    controls.update();
+    renderer.render(scene, camera);
+  };
+  // Debug hooks: step time by hand when the tab is throttled.
+  window.__tapir = tapir;
+  window.__advance = (seconds) => {
+    for (let i = 0; i < Math.round(seconds * 60); i++) frame(1 / 60);
+  };
+  hideLoading();
+  renderer.setAnimationLoop(() => frame(Math.min(clock.getDelta(), 0.05)));
 }
 
 function start() {
@@ -76,7 +162,7 @@ function start() {
   renderer.setAnimationLoop(() => {
     controls.update();
     renderer.render(scene, camera);
-    if (frames === 0) $('#loading').classList.add('done');
+    if (frames === 0) hideLoading();
     frames++;
     if (debug && performance.now() - last > 500) {
       const now = performance.now();
