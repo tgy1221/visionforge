@@ -20,16 +20,16 @@ export const HOURS = [
 // Metres; +x along the front street, +z toward the street and camera, +y up.
 // Azimuth 0° looks at the shop from the front (+z); positive turns toward the side street (+x).
 export const CAMERA = {
-  fov: 35,
-  target: [0.5, 1.4, -3],
-  home: { azimuthDeg: 25, polarDeg: 72, distance: 15 },
+  fov: 30,
+  target: [-0.6, 3.3, -1.8],
+  home: { azimuthDeg: 28, polarDeg: 71, distance: 31 },
   minAzimuthDeg: -50,
   maxAzimuthDeg: 75,
-  minPolarDeg: 55,
+  minPolarDeg: 52,
   maxPolarDeg: 84,
-  minDistance: 8,
-  maxDistance: 22,
-  intro: { from: { azimuthDeg: 5, polarDeg: 88, distance: 9 }, seconds: 3.5 },
+  minDistance: 11,
+  maxDistance: 34,
+  intro: { from: { azimuthDeg: 6, polarDeg: 86, distance: 14 }, seconds: 3.5 },
 };
 
 export const HOTSPOTS = [

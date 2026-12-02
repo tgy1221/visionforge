@@ -2,9 +2,11 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { CAMERA, MOODS, DEFAULT_MOOD } from './data.js';
+import { CAMERA, MOODS, DEFAULT_MOOD, QUALITY } from './data.js';
 import { createTapir } from './tapir.js';
 import { makeCodeTextures } from './textures-code.js';
+import { createMaterials } from './materials.js';
+import { createBuilding } from './building.js';
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
@@ -171,18 +173,27 @@ function textureStudio() {
 function start() {
   const main = $('#scene');
   const canvas = $('#view');
+  const quality = QUALITY.high; // Task 9 picks the tier per device.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: window.devicePixelRatio < 2, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.maxDpr));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
 
+  const mood = MOODS[DEFAULT_MOOD];
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(MOODS[DEFAULT_MOOD].sky.top);
+  scene.background = new THREE.Color(mood.sky.top);
+  scene.fog = new THREE.Fog(mood.fog.color, mood.fog.near, mood.fog.far);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.25;
 
   const camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, 0.1, 200);
   const target = new THREE.Vector3(...CAMERA.target);
-  const { home } = CAMERA;
-  camera.position.setFromSpherical(new THREE.Spherical(home.distance, home.polarDeg * DEG, home.azimuthDeg * DEG)).add(target);
+  const view = { azimuthDeg: +(params.get('az') ?? CAMERA.home.azimuthDeg), polarDeg: +(params.get('polar') ?? CAMERA.home.polarDeg), distance: +(params.get('dist') ?? CAMERA.home.distance) };
+  camera.position.setFromSpherical(new THREE.Spherical(view.distance, view.polarDeg * DEG, view.azimuthDeg * DEG)).add(target);
 
   const controls = new OrbitControls(camera, canvas);
   controls.target.copy(target);
@@ -197,11 +208,24 @@ function start() {
   controls.maxDistance = CAMERA.maxDistance;
   controls.update();
 
-  // Placeholder until the shop is built.
-  scene.add(new THREE.HemisphereLight('#cfd8ff', '#3a2a20', 2));
-  const box = new THREE.Mesh(new THREE.BoxGeometry(6, 3.6, 8), new THREE.MeshStandardMaterial({ color: '#e9d6a8' }));
-  box.position.set(0, 1.8, -4);
-  scene.add(box);
+  // The shop. Lighting here is provisional until the mood controller (Task 6).
+  const tex = makeCodeTextures({ size: quality.textureSize, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+  const mats = createMaterials(tex);
+  const building = createBuilding(mats);
+  scene.add(building.group);
+  const hemi = new THREE.HemisphereLight(mood.hemi.sky, mood.hemi.ground, mood.hemi.intensity);
+  const sun = new THREE.DirectionalLight(mood.sun.color, mood.sun.intensity);
+  sun.position.set(...mood.sun.position);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
+  Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 });
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.03;
+  const interior = new THREE.PointLight(mood.interior.color, 18 * mood.interior.intensity, 12, 2);
+  interior.position.set(-0.2, 3.1, -3.6);
+  scene.add(hemi, sun, interior);
+  renderer.shadowMap.needsUpdate = true;
+  tex.ready.then(() => (renderer.shadowMap.needsUpdate = true));
 
   const resize = () => {
     const { width, height } = main.getBoundingClientRect();
@@ -217,6 +241,7 @@ function start() {
   if (debug) debug.hidden = false;
   let frames = 0;
   let last = performance.now();
+  window.__scene = { scene, camera, renderer, building, controls, mats };
 
   renderer.setAnimationLoop(() => {
     controls.update();
@@ -225,7 +250,7 @@ function start() {
     frames++;
     if (debug && performance.now() - last > 500) {
       const now = performance.now();
-      debug.textContent = `calls ${renderer.info.render.calls}\nframes ${frames}`;
+      debug.textContent = `calls ${renderer.info.render.calls}  tris ${renderer.info.render.triangles}\nframes ${frames}`;
       last = now;
     }
   });
