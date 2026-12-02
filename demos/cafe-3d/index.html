@@ -66,6 +66,8 @@
     #no-webgl { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: #121831; z-index: 6; }
     #no-webgl[hidden] { display: none; }
     #no-webgl svg { width: min(280px, 70vw); height: auto; }
+    #lost { position: absolute; inset: 0; z-index: 7; border: 0; background: rgba(18, 24, 49, 0.92); color: var(--cream); font: 500 16px/1.4 'DM Sans', system-ui, sans-serif; padding: 24px; }
+    #lost[hidden] { display: none; }
     #debug { position: absolute; top: 56px; left: 8px; font: 11px/1.4 ui-monospace, monospace; background: rgba(0, 0, 0, 0.6); padding: 6px 8px; border-radius: 6px; white-space: pre; z-index: 6; pointer-events: none; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     @media (min-width: 760px) {
@@ -143,6 +145,7 @@
       <p>3D isn't available on this browser.</p>
       <a class="cafe-link" href="../cafe/">Visit the café site</a>
     </div>
+    <button id="lost" type="button" hidden>The 3D view stopped. Tap to reload it.</button>
     <div id="debug" hidden></div>
   </main>
 

@@ -241,3 +241,66 @@ test('aspectScale pulls the camera back on tall screens only', async () => {
   assert.ok(phone > 1.4 && phone <= 1.6, String(phone));
   assert.ok(aspectScale(0.8) < phone && aspectScale(0.8) > 1);
 });
+
+// perf.js
+const perf = () => import('../demos/cafe-3d/perf.js');
+
+test('pickTier picks low, mid or high from the device', async () => {
+  const { pickTier } = await perf();
+  assert.equal(pickTier({ isMobile: true, deviceMemory: 4, cores: 8, maxTextureSize: 8192 }), 'low');
+  assert.equal(pickTier({ isMobile: true, deviceMemory: 8, cores: 4, maxTextureSize: 8192 }), 'low');
+  assert.equal(pickTier({ isMobile: true, deviceMemory: 8, cores: 8, maxTextureSize: 8192 }), 'mid');
+  assert.equal(pickTier({ isMobile: true, deviceMemory: undefined, cores: 8, maxTextureSize: 4096 }), 'mid');
+  assert.equal(pickTier({ isMobile: false, deviceMemory: 8, cores: 10, maxTextureSize: 16384 }), 'high');
+  assert.equal(pickTier({ isMobile: false, deviceMemory: 8, cores: 10, maxTextureSize: 4096 }), 'mid');
+  assert.equal(pickTier({ isMobile: false, cores: 10, maxTextureSize: 16384, override: 'low' }), 'low');
+  assert.equal(pickTier({ isMobile: true, deviceMemory: 2, cores: 4, maxTextureSize: 4096, override: 'high' }), 'high');
+  assert.equal(pickTier({ isMobile: false, cores: 10, maxTextureSize: 16384, override: 'ultra' }), 'high');
+});
+
+const runFrames = (gov, ms, seconds, clockRef) => {
+  const changes = [];
+  for (let i = 0; i < (seconds * 1000) / ms; i++) {
+    clockRef.t += ms;
+    const r = gov.sample(ms / 1000);
+    if (r !== null) changes.push({ at: clockRef.t, dpr: r });
+  }
+  return changes;
+};
+
+test('the governor lowers the pixel ratio on slow frames, step by step, down to its floor', async () => {
+  const { createGovernor } = await perf();
+  const clock = { t: 0 };
+  const gov = createGovernor({ minDpr: 0.75, maxDpr: 2, now: () => clock.t });
+  const changes = runFrames(gov, 50, 30, clock);
+  assert.deepEqual(changes.map((c) => c.dpr), [1.75, 1.5, 1.25, 1, 0.75]);
+  for (let i = 1; i < changes.length; i++) assert.ok(changes[i].at - changes[i - 1].at >= 2000);
+  assert.equal(gov.dpr, 0.75);
+});
+
+test('the governor raises the pixel ratio after 4 s of fast frames, up to its ceiling', async () => {
+  const { createGovernor } = await perf();
+  const clock = { t: 0 };
+  const gov = createGovernor({ minDpr: 0.75, maxDpr: 1.5, start: 0.75, now: () => clock.t });
+  const changes = runFrames(gov, 10, 40, clock);
+  assert.deepEqual(changes.map((c) => c.dpr), [1, 1.25, 1.5]);
+  assert.ok(changes[0].at >= 4000);
+  for (let i = 1; i < changes.length; i++) assert.ok(changes[i].at - changes[i - 1].at >= 2000);
+  assert.equal(gov.dpr, 1.5);
+});
+
+test('the governor holds steady at a middling frame rate', async () => {
+  const { createGovernor } = await perf();
+  const clock = { t: 0 };
+  const gov = createGovernor({ minDpr: 0.75, maxDpr: 2, now: () => clock.t });
+  assert.deepEqual(runFrames(gov, 25, 20, clock), []);
+});
+
+test('own code stays under 150 KB as sent (gzip)', async () => {
+  const { readdirSync } = await import('node:fs');
+  const { gzipSync } = await import('node:zlib');
+  const dir = 'demos/cafe-3d';
+  const files = readdirSync(dir).filter((f) => f.endsWith('.js') || f === 'index.html');
+  const total = files.reduce((sum, f) => sum + gzipSync(readFileSync(`${dir}/${f}`)).length, 0);
+  assert.ok(total < 150 * 1024, `${Math.round(total / 1024)} KB`);
+});

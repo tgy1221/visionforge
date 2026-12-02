@@ -15,6 +15,7 @@ import { createSound } from './sound.js';
 import { initUI } from './ui.js';
 import { menuCardHTML, hoursCardHTML } from './cards.js';
 import { viewToPosition } from './tween.js';
+import { pickTier, createGovernor } from './perf.js';
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
@@ -181,13 +182,19 @@ function textureStudio() {
 function start() {
   const main = $('#scene');
   const canvas = $('#view');
-  const quality = QUALITY.high; // Task 9 picks the tier per device.
   // ?motion=reduce imitates the system setting for testing.
   const reduceMotion = params.get('motion') === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: window.devicePixelRatio < 2, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.maxDpr));
+  // Quality tier per device (?quality=low|mid|high overrides), then a governor that trims the pixel
+  // ratio whenever frames run slow.
+  const isMobile = window.matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  const tier = pickTier({ isMobile, deviceMemory: navigator.deviceMemory, cores: navigator.hardwareConcurrency, maxTextureSize: renderer.capabilities.maxTextureSize, override: params.get('quality') });
+  const quality = QUALITY[tier];
+  const maxDpr = Math.min(window.devicePixelRatio, quality.maxDpr);
+  renderer.setPixelRatio(maxDpr);
+  const governor = createGovernor({ minDpr: Math.min(0.75, maxDpr), maxDpr });
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, 0.1, 260);
@@ -227,6 +234,7 @@ function start() {
   };
   scene.add(effects.group);
   tex.ready.then(() => (renderer.shadowMap.needsUpdate = true));
+  if (tier === 'low') renderer.shadowMap.type = THREE.PCFShadowMap;
   const film = createFilm({ rig, moods, shop, CAMERA });
 
   // Tap spots: the same action from the 3D view and from the Explore buttons.
@@ -366,15 +374,76 @@ function start() {
     renderer.render(scene, camera);
   };
 
-  renderer.setAnimationLoop(() => {
-    step(Math.min(clock.getDelta(), 0.05));
+  let firstFrameMs = 0;
+  let fps = 0;
+  let fpsFrames = 0;
+  const loop = () => {
+    const raw = clock.getDelta();
+    step(Math.min(raw, 0.05));
     renderer.render(scene, camera);
-    if (frames === 0) hideLoading();
-    frames++;
-    if (debug && performance.now() - last > 500) {
-      const now = performance.now();
-      debug.textContent = `calls ${renderer.info.render.calls}  tris ${renderer.info.render.triangles}\nframes ${frames}  mood ${moods.current}\naudio ${sound.contexts} ${sound.state}`;
-      last = now;
+    if (frames === 0) {
+      firstFrameMs = performance.now();
+      hideLoading();
     }
+    frames++;
+    fpsFrames++;
+    // Ignore stalls (a hidden or throttled page) so they don't drag the pixel ratio down.
+    if (frames > 30 && raw < 0.25) {
+      const next = governor.sample(raw);
+      if (next) {
+        renderer.setPixelRatio(next);
+        resize();
+      }
+    }
+    const now = performance.now();
+    if (now - last > 500) {
+      fps = Math.round((fpsFrames * 1000) / (now - last));
+      fpsFrames = 0;
+      last = now;
+      if (debug) {
+        debug.textContent = `${fps} fps  dpr ${renderer.getPixelRatio().toFixed(2)}  tier ${tier}\ncalls ${renderer.info.render.calls}  tris ${renderer.info.render.triangles}\nfirst frame ${(firstFrameMs / 1000).toFixed(2)} s  mood ${moods.current}\naudio ${sound.contexts} ${sound.state}`;
+      }
+    }
+  };
+
+  // Run only while the page is visible and the scene is on screen.
+  let running = false;
+  let lost = false;
+  let onScreen = true;
+  const setRunning = () => {
+    const should = !lost && !document.hidden && onScreen;
+    if (should === running) return;
+    running = should;
+    if (should) clock.getDelta(); // don't count the pause as one long frame
+    renderer.setAnimationLoop(should ? loop : null);
+  };
+  document.addEventListener('visibilitychange', setRunning);
+  new IntersectionObserver(([e]) => {
+    onScreen = e.isIntersecting;
+    setRunning();
+  }).observe(main);
+  setRunning();
+
+  // If the GPU drops the context (memory pressure, the phone backgrounded the tab), say so and let the
+  // visitor reload; if the browser restores it, rebuild what lived on the GPU and carry on.
+  const lostNote = $('#lost');
+  lostNote.addEventListener('click', () => location.reload());
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    lost = true;
+    setRunning();
+    lostNote.hidden = false;
   });
+  canvas.addEventListener('webglcontextrestored', () => {
+    for (const t of Object.values(tex)) {
+      if (t.map) t.map.needsUpdate = true;
+      if (t.roughnessMap) t.roughnessMap.needsUpdate = true;
+    }
+    moods.rebuildEnvironment();
+    renderer.shadowMap.needsUpdate = true;
+    lost = false;
+    lostNote.hidden = true;
+    setRunning();
+  });
+  window.__perf = { get tier() { return tier; }, get fps() { return fps; }, get dpr() { return renderer.getPixelRatio(); }, get firstFrameMs() { return firstFrameMs; }, get running() { return running; } };
 }

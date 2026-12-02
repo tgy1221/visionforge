@@ -67,9 +67,13 @@ export function createMoodController({ scene, renderer, shop, mats, quality, ini
   scene.add(hemi, sun, sun.target, sky);
   scene.fog = new THREE.Fog();
   scene.background = null;
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  pmrem.dispose();
+  const makeEnvironment = () => {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment?.dispose();
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+  };
+  makeEnvironment();
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -143,6 +147,8 @@ export function createMoodController({ scene, renderer, shop, mats, quality, ini
     get shown() {
       return shown;
     },
+    // After a lost WebGL context: the environment lived only on the GPU.
+    rebuildEnvironment: makeEnvironment,
     subscribe(fn) {
       listeners.add(fn);
       fn(MOODS[current], current);
