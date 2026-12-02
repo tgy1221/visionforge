@@ -20,7 +20,7 @@ export const site = {
     ['blog/index.html', 'weekly', '0.9'],
     ['blog/*.html', 'monthly', '0.8'],
   ],
-  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html'],
+  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/cafe-3d/index.html'],
 
   // Honesty labels: text each page must contain.
   labelled: {
@@ -28,6 +28,7 @@ export const site = {
     // Demos are made-up businesses and must say so.
     'demos/cafe/index.html': ['made-up business'],
     'demos/clinic/index.html': ['made-up business'],
+    'demos/cafe-3d/index.html': ['made-up business'],
   },
 
   // Overclaims: phrases a page must not use (case-insensitive) — physics

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Kopi Contoh in 3D (demo) — a made-up café by Vision Forge</title>
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="A 3D kopitiam you can turn, zoom and tap: a demo of an interactive shop interior, built by Vision Forge for a made-up café." />
+  <meta name="theme-color" content="#121831" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --cream: #f6efe4; --bean: #3b2418; --kaya: #d9a441; --pandan: #5f7f4e; --ink: #241710;
+      --glass: rgba(20, 15, 11, 0.62); --line: rgba(246, 239, 228, 0.22); }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: #121831; color: var(--cream);
+      font-family: 'DM Sans', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    a { color: inherit; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--kaya); outline-offset: 2px; }
+    .demo-banner { flex: none; display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; padding: 7px 16px;
+      background: #0b0b0c; color: #f2f0eb; font: 500 12px/1.5 ui-monospace, 'JetBrains Mono', monospace; text-align: center; z-index: 5; }
+    .demo-banner a { color: #ff5b1f; }
+    main { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+    canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+    .hud { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: 12px;
+      padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); pointer-events: none; }
+    .hud > * { pointer-events: auto; }
+    .hud.top { top: 0; justify-content: space-between; flex-wrap: wrap; }
+    .hud.bottom { bottom: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); flex-direction: column; align-items: stretch; }
+    .brand { font-family: Fraunces, serif; font-weight: 700; font-size: 20px; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }
+    .brand span { color: var(--kaya); }
+    .pills { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); }
+    .pill { border: 0; background: transparent; padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+    .pill[aria-pressed="true"] { background: var(--kaya); color: var(--bean); }
+    .round { border: 1px solid var(--line); background: var(--glass); border-radius: 999px; padding: 8px 12px; font-size: 13px; font-weight: 500; }
+    .round[aria-pressed="true"] { background: var(--cream); color: var(--bean); }
+    .moods { order: 3; width: 100%; display: flex; justify-content: center; }
+    nav.explore { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
+    .hint { font-size: 12px; opacity: 0.85; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); transition: opacity 0.6s; }
+    .hint.gone { opacity: 0; }
+    .cafe-link { text-decoration: none; background: var(--cream); color: var(--bean); font-weight: 700; font-size: 13px; padding: 8px 14px; border-radius: 999px; white-space: nowrap; }
+    #card { position: absolute; left: 8px; right: 8px; bottom: 8px; margin: 0 auto; max-width: 420px; max-height: 70%; overflow: auto;
+      background: var(--cream); color: var(--ink); border-radius: 18px; padding: 18px 18px 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      transform: translateY(0); transition: transform 0.35s ease, opacity 0.35s ease; z-index: 4; }
+    #card[hidden] { display: block; transform: translateY(110%); opacity: 0; pointer-events: none; visibility: hidden; }
+    #card h2 { font-family: Fraunces, serif; font-size: 22px; color: var(--bean); }
+    #card .close { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(59, 36, 24, 0.08); color: var(--bean); font-size: 20px; }
+    #card .lines { margin-top: 10px; }
+    #card .line { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px dashed rgba(59, 36, 24, 0.3); font-size: 14px; }
+    #card .line b { display: block; font-weight: 700; }
+    #card .line small { color: #6d5a4e; }
+    #card .line .price { font-weight: 700; white-space: nowrap; }
+    #card .note { margin-top: 10px; font-size: 12px; color: #6d5a4e; }
+    #loading { position: absolute; inset: 0; display: grid; place-items: center; background: #121831; font-family: Fraunces, serif; font-size: 18px;
+      transition: opacity 0.8s; z-index: 3; }
+    #loading.done { opacity: 0; pointer-events: none; }
+    #no-webgl { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: #121831; z-index: 6; }
+    #no-webgl[hidden] { display: none; }
+    #no-webgl svg { width: min(280px, 70vw); height: auto; }
+    #debug { position: absolute; top: 56px; left: 8px; font: 11px/1.4 ui-monospace, monospace; background: rgba(0, 0, 0, 0.6); padding: 6px 8px; border-radius: 6px; white-space: pre; z-index: 6; pointer-events: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    @media (min-width: 760px) {
+      .moods { order: 0; width: auto; }
+      .hud.bottom { flex-direction: row; justify-content: space-between; align-items: flex-end; }
+      .row { margin-top: 0; gap: 14px; }
+      #card { left: auto; right: 16px; bottom: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) { #card, .hint, #loading { transition: none; } }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="demo-banner" role="note">
+    <span>Demo by Vision Forge — a made-up business, not a real one.</span>
+    <a href="../../">Back to Vision Forge →</a>
+  </div>
+
+  <main id="scene">
+    <h1 class="sr-only">Kopi Contoh, a made-up kopitiam in 3D</h1>
+    <canvas id="view" tabindex="0" aria-label="3D view of the Kopi Contoh kopitiam. Drag to turn, pinch or scroll to zoom."></canvas>
+
+    <div class="hud top">
+      <div class="brand">Kopi <span>Contoh</span></div>
+      <button class="round" id="sound" type="button" aria-pressed="false">Sound</button>
+      <div class="moods">
+        <div class="pills" role="group" aria-label="Mood">
+          <button class="pill" type="button" data-mood="dusk" aria-pressed="true">Rainy dusk</button>
+          <button class="pill" type="button" data-mood="morning" aria-pressed="false">Sunny morning</button>
+          <button class="pill" type="button" data-mood="night" aria-pressed="false">Night</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud bottom">
+      <nav class="explore" aria-label="Explore">
+        <button class="round" type="button" data-hotspot="menu">Menu</button>
+        <button class="round" type="button" data-hotspot="kopi">Pull a kopi</button>
+        <button class="round" type="button" data-hotspot="hours">Opening hours</button>
+      </nav>
+      <div class="row">
+        <span class="hint" id="hint">Drag to turn · tap to explore</span>
+        <a class="cafe-link" href="../cafe/">Visit the café site</a>
+      </div>
+    </div>
+
+    <div id="card" role="dialog" aria-modal="false" aria-labelledby="card-title" hidden>
+      <button class="close" type="button" aria-label="Close">×</button>
+      <div id="card-body"></div>
+    </div>
+
+    <div id="loading" aria-hidden="true">Opening the shop…</div>
+
+    <div id="no-webgl" hidden>
+      <svg viewBox="0 0 220 160" aria-hidden="true">
+        <rect width="220" height="160" rx="12" fill="#1c2130"/>
+        <polygon points="20,52 110,22 200,52" fill="#8a3b2a"/>
+        <rect x="28" y="52" width="164" height="44" fill="#e9d6a8"/>
+        <rect x="46" y="60" width="26" height="30" fill="#4f6b4a"/><rect x="97" y="60" width="26" height="30" fill="#4f6b4a"/><rect x="148" y="60" width="26" height="30" fill="#4f6b4a"/>
+        <rect x="28" y="96" width="164" height="48" fill="#efe2c6"/>
+        <rect x="40" y="104" width="140" height="40" fill="#f6c46a"/>
+        <rect x="60" y="120" width="20" height="10" rx="2" fill="#f1ede4"/><rect x="140" y="120" width="20" height="10" rx="2" fill="#f1ede4"/>
+        <ellipse cx="186" cy="104" rx="6" ry="8" fill="#c8402f"/>
+      </svg>
+      <p>3D isn't available on this browser.</p>
+      <a class="cafe-link" href="../cafe/">Visit the café site</a>
+    </div>
+    <div id="debug" hidden></div>
+  </main>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
