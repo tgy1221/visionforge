@@ -166,3 +166,78 @@ test('lerpMood switches booleans and props halfway, and lerps positions', async 
   const mid = lerpMood(MOODS.dusk, MOODS.morning, 0.5).sun.position;
   MOODS.dusk.sun.position.forEach((v, i) => assert.ok(Math.abs(mid[i] - (v + MOODS.morning.sun.position[i]) / 2) < 1e-9));
 });
+
+// tween.js and cards.js
+const tween = () => import('../demos/cafe-3d/tween.js');
+const cards = () => import('../demos/cafe-3d/cards.js');
+
+test('easeInOutCubic runs 0 → 0.5 → 1', async () => {
+  const { easeInOutCubic } = await tween();
+  assert.equal(easeInOutCubic(0), 0);
+  assert.equal(easeInOutCubic(0.5), 0.5);
+  assert.equal(easeInOutCubic(1), 1);
+});
+
+test('clampView keeps azimuth, polar and distance inside the camera limits', async () => {
+  const { clampView } = await tween();
+  assert.deepEqual(clampView({ azimuthDeg: 200, polarDeg: 10, distance: 999 }, CAMERA), {
+    azimuthDeg: CAMERA.maxAzimuthDeg, polarDeg: CAMERA.minPolarDeg, distance: CAMERA.maxDistance });
+  assert.deepEqual(clampView({ azimuthDeg: -200, polarDeg: 120, distance: 0 }, CAMERA), {
+    azimuthDeg: CAMERA.minAzimuthDeg, polarDeg: CAMERA.maxPolarDeg, distance: CAMERA.minDistance });
+  assert.deepEqual(clampView(CAMERA.home, CAMERA), CAMERA.home);
+});
+
+test('viewToPosition turns a view into a point on a sphere around the target', async () => {
+  const { viewToPosition } = await tween();
+  const p = viewToPosition({ azimuthDeg: 0, polarDeg: 90, distance: 10 }, [0, 0, 0]);
+  [0, 0, 10].forEach((v, i) => assert.ok(Math.abs(p[i] - v) < 1e-9));
+  const q = viewToPosition({ azimuthDeg: 90, polarDeg: 0, distance: 2 }, [1, 1, 1]);
+  [1, 3, 1].forEach((v, i) => assert.ok(Math.abs(q[i] - v) < 1e-9));
+});
+
+test('a new tween cancels the running one (the last request wins)', async () => {
+  const { createTweener } = await tween();
+  let clock = 0;
+  const tw = createTweener({ now: () => clock });
+  const seen = [];
+  const first = tw.to({ a: 0 }, { a: 10 }, 1, (v) => seen.push(v.a));
+  clock = 500;
+  tw.update();
+  assert.ok(seen.at(-1) > 0 && seen.at(-1) < 10);
+  const second = tw.to({ a: 5 }, { a: 20 }, 1, (v) => seen.push(v.a));
+  assert.equal(await first, 'cancelled');
+  assert.equal(tw.busy, true);
+  clock = 1600;
+  tw.update();
+  assert.equal(await second, 'done');
+  assert.equal(seen.at(-1), 20);
+  assert.equal(tw.busy, false);
+});
+
+test('menu card lists every item and price', async () => {
+  const { menuCardHTML } = await cards();
+  const html = menuCardHTML(MENU);
+  for (const item of MENU) {
+    assert.ok(html.includes(item.name), item.name);
+    assert.ok(html.includes(item.price), item.price);
+  }
+  assert.match(html, /id="card-title"/);
+});
+
+test('hours card lists the hours and escapes text', async () => {
+  const { hoursCardHTML } = await cards();
+  const html = hoursCardHTML(HOURS);
+  for (const h of HOURS) assert.ok(html.includes(h.time.replace('–', '–')), h.time);
+  const evil = hoursCardHTML([{ days: '<script>x</script>', time: 'a & b' }]);
+  assert.ok(!evil.includes('<script>'));
+  assert.ok(evil.includes('&lt;script&gt;') && evil.includes('a &amp; b'));
+});
+
+test('aspectScale pulls the camera back on tall screens only', async () => {
+  const { aspectScale } = await tween();
+  assert.equal(aspectScale(1.6), 1);
+  assert.equal(aspectScale(1.3), 1);
+  const phone = aspectScale(0.5);
+  assert.ok(phone > 1.4 && phone <= 1.6, String(phone));
+  assert.ok(aspectScale(0.8) < phone && aspectScale(0.8) > 1);
+});

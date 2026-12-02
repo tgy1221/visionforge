@@ -40,6 +40,9 @@
     .round { border: 1px solid var(--line); background: var(--glass); border-radius: 999px; padding: 8px 12px; font-size: 13px; font-weight: 500; }
     .round[aria-pressed="true"] { background: var(--cream); color: var(--bean); }
     .moods { order: 3; width: 100%; display: flex; justify-content: center; }
+    .tools { display: flex; gap: 6px; }
+    body.filming .hud, body.filming #card, body.filming #debug { opacity: 0; pointer-events: none; transition: opacity 0.4s; }
+    body.filming #view { cursor: none; }
     nav.explore { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
     .hint { font-size: 12px; opacity: 0.85; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); transition: opacity 0.6s; }
@@ -94,7 +97,10 @@
 
     <div class="hud top">
       <div class="brand">Kopi <span>Contoh</span></div>
-      <button class="round" id="sound" type="button" aria-pressed="false">Sound</button>
+      <div class="tools">
+        <button class="round" id="sound" type="button" aria-pressed="false">Sound</button>
+        <button class="round" id="film" type="button" aria-pressed="false">Play film</button>
+      </div>
       <div class="moods">
         <div class="pills" role="group" aria-label="Mood">
           <button class="pill" type="button" data-mood="dusk" aria-pressed="true">Rainy dusk</button>

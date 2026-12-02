@@ -140,6 +140,9 @@ export function createMoodController({ scene, renderer, shop, mats, quality, ini
     get current() {
       return current;
     },
+    get shown() {
+      return shown;
+    },
     subscribe(fn) {
       listeners.add(fn);
       fn(MOODS[current], current);

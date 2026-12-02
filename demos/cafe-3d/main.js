@@ -2,12 +2,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { CAMERA, MOODS, DEFAULT_MOOD, QUALITY } from './data.js';
+import { CAMERA, MOODS, DEFAULT_MOOD, QUALITY, MENU, HOURS } from './data.js';
 import { createTapir } from './tapir.js';
 import { makeCodeTextures } from './textures-code.js';
 import { createMaterials } from './materials.js';
 import { createShop } from './shop.js';
 import { createMoodController, savedMood } from './moods.js';
+import { createEffects } from './effects.js';
+import { createCameraRig } from './camera.js';
+import { createFilm } from './film.js';
+import { initUI } from './ui.js';
+import { menuCardHTML, hoursCardHTML } from './cards.js';
+import { viewToPosition } from './tween.js';
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
@@ -175,7 +181,8 @@ function start() {
   const main = $('#scene');
   const canvas = $('#view');
   const quality = QUALITY.high; // Task 9 picks the tier per device.
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // ?motion=reduce imitates the system setting for testing.
+  const reduceMotion = params.get('motion') === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: window.devicePixelRatio < 2, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -183,12 +190,7 @@ function start() {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, 0.1, 260);
-  const target = new THREE.Vector3(...CAMERA.target);
-  const view = { azimuthDeg: +(params.get('az') ?? CAMERA.home.azimuthDeg), polarDeg: +(params.get('polar') ?? CAMERA.home.polarDeg), distance: +(params.get('dist') ?? CAMERA.home.distance) };
-  camera.position.setFromSpherical(new THREE.Spherical(view.distance, view.polarDeg * DEG, view.azimuthDeg * DEG)).add(target);
-
   const controls = new OrbitControls(camera, canvas);
-  controls.target.copy(target);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.enablePan = false;
@@ -198,25 +200,105 @@ function start() {
   controls.maxPolarAngle = CAMERA.maxPolarDeg * DEG;
   controls.minDistance = CAMERA.minDistance;
   controls.maxDistance = CAMERA.maxDistance;
-  controls.update();
+  let simMs = 0; // scene time: tweens follow it, so they pause with the page
+  const rig = createCameraRig({ camera, controls, CAMERA, reducedMotion: reduceMotion, now: () => simMs });
 
-  // The shop, then light and mood.
+  // The shop, then light and mood, then the effects.
   const tex = makeCodeTextures({ size: quality.textureSize, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
   const mats = createMaterials(tex);
   const shop = createShop({ mats, quality });
   scene.add(shop.group);
   const firstMood = MOODS[params.get('mood')] ? params.get('mood') : savedMood() || DEFAULT_MOOD;
   const moods = createMoodController({ scene, renderer, shop, mats, quality, initial: firstMood });
+  const effects = createEffects({ quality, shop, mats });
+  scene.add(effects.group);
   tex.ready.then(() => (renderer.shadowMap.needsUpdate = true));
+  const film = createFilm({ rig, moods, shop, CAMERA });
 
-  // Mood buttons.
-  const pills = [...document.querySelectorAll('[data-mood]')];
-  const showPressed = (id) => pills.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mood === id)));
-  showPressed(moods.current);
-  pills.forEach((b) => b.addEventListener('click', () => {
-    showPressed(b.dataset.mood);
-    moods.set(b.dataset.mood, { instant: reduceMotion });
-  }));
+  // Tap spots: the same action from the 3D view and from the Explore buttons.
+  let request = 0;
+  let firstTap = true;
+  let backTimer = 0;
+  const hotspot = (id, from) => {
+    if (film.playing) return;
+    const my = ++request;
+    backTimer = 0;
+    ui.hideHint();
+    if (firstTap) {
+      firstTap = false;
+      effects.hideRings();
+    }
+    if (ui.openCard) ui.hideCard();
+    rig.focus(shop.anchors[id]).then((r) => {
+      if (r !== 'done' || my !== request) return;
+      if (id === 'menu') ui.showCard('menu', menuCardHTML(MENU), from);
+      else if (id === 'hours') ui.showCard('hours', hoursCardHTML(HOURS), from);
+      else shop.tapir.pull().then(() => {
+        if (my === request && rig.focused === shop.anchors.kopi) backTimer = 1.2; // then fly back
+      });
+    });
+  };
+  const close = () => {
+    if (film.playing) return stopFilm();
+    if (rig.mode !== 'focus') return;
+    ++request;
+    backTimer = 0;
+    ui.hideCard();
+    rig.restore();
+  };
+  const startFilm = () => {
+    if (reduceMotion || film.playing) return;
+    ++request;
+    ui.hideCard();
+    ui.hideHint();
+    ui.setFilm(true);
+    effects.rings.forEach((r) => (r.visible = false));
+    film.play(() => {
+      ui.setFilm(false);
+      if (!firstTap) return;
+      effects.rings.forEach((r) => (r.visible = true));
+    });
+  };
+  const stopFilm = () => film.stop();
+
+  const ui = initUI({
+    onMood: (id) => {
+      ui.setMood(id);
+      moods.set(id, { instant: reduceMotion });
+    },
+    onSound: () => {},
+    onHotspot: hotspot,
+    onClose: close,
+    onFilm: () => (film.playing ? stopFilm() : startFilm()),
+  });
+  ui.setMood(moods.current);
+  if (reduceMotion) $('#film').hidden = true;
+
+  // Taps on the canvas: a press that moves less than 6 px is a tap, anything else is a drag.
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  let down = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    down = { x: e.clientX, y: e.clientY };
+    if (film.playing) stopFilm();
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) {
+      if (down) ui.hideHint();
+      down = null;
+      return;
+    }
+    down = null;
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(shop.hitTargets, false)[0];
+    if (hit) hotspot(hit.object.userData.id, null);
+    else if (rig.mode === 'focus') close();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (film.playing && e.key !== 'Tab') stopFilm();
+  });
 
   const resize = () => {
     const { width, height } = main.getBoundingClientRect();
@@ -224,32 +306,54 @@ function start() {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    rig.setAspect(width / height);
+    effects.setViewport(height * renderer.getPixelRatio(), CAMERA.fov);
   };
   new ResizeObserver(resize).observe(main);
   resize();
+
+  // Where the camera starts: a debug view, the film, the intro, or (reduced motion) straight home.
+  if (params.has('az') || params.has('dist')) {
+    const view = { azimuthDeg: +(params.get('az') ?? CAMERA.home.azimuthDeg), polarDeg: +(params.get('polar') ?? CAMERA.home.polarDeg), distance: +(params.get('dist') ?? CAMERA.home.distance) };
+    camera.position.set(...viewToPosition(view, CAMERA.target));
+    controls.target.set(...CAMERA.target);
+    controls.update();
+  } else if (params.has('film') && !reduceMotion) {
+    rig.goHome();
+    startFilm();
+  } else {
+    rig.playIntro();
+  }
 
   const debug = params.has('debug') ? $('#debug') : null;
   if (debug) debug.hidden = false;
   let frames = 0;
   let last = performance.now();
-  window.__scene = { scene, camera, renderer, shop, controls, mats, moods };
+  window.__scene = { scene, camera, renderer, shop, controls, mats, moods, rig, effects, film, hotspot, close };
   const clock = new THREE.Clock();
   let t = 0;
   const step = (dt) => {
     t += dt;
+    simMs += dt * 1000;
     shop.update(dt, t);
     moods.update(dt);
+    film.update(dt);
+    rig.update(dt);
+    if (backTimer > 0 && (backTimer -= dt) <= 0) close();
+    effects.setMood(moods.shown);
+    effects.update(dt, t, camera);
+    if (!rig.busy) controls.update();
   };
   // Debug: step time by hand when the tab is throttled (hidden pane), then draw one frame.
   window.__advance = (seconds) => {
-    for (let i = 0; i < Math.round(seconds * 60); i++) step(1 / 60);
-    controls.update();
+    for (let i = 0; i < Math.round(seconds * 60); i++) {
+      step(1 / 60);
+    }
     renderer.render(scene, camera);
   };
 
   renderer.setAnimationLoop(() => {
     step(Math.min(clock.getDelta(), 0.05));
-    controls.update();
     renderer.render(scene, camera);
     if (frames === 0) hideLoading();
     frames++;
