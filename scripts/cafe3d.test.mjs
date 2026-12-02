@@ -140,3 +140,29 @@ test('a field with wrapY off spans v = 0..1 and clamps instead of wrapping', asy
   assert.ok(Math.abs(sampleField(f, 0.25, 1) - fn(0.25, 1)) < 1e-6);
   assert.ok(Math.abs(sampleField(f, 0.25, 0.999) - fn(0.25, 0.999)) < 0.01);
 });
+
+// mood-math.js
+const moodMath = () => import('../demos/cafe-3d/mood-math.js');
+
+test('mixHex mixes two colours', async () => {
+  const { mixHex } = await moodMath();
+  assert.equal(mixHex('#000000', '#ffffff', 0.5), '#808080');
+  assert.equal(mixHex('#123456', '#abcdef', 0), '#123456');
+  assert.equal(mixHex('#123456', '#abcdef', 1), '#abcdef');
+});
+
+test('lerpMood is exact at both ends', async () => {
+  const { lerpMood } = await moodMath();
+  assert.deepEqual(lerpMood(MOODS.dusk, MOODS.night, 0), MOODS.dusk);
+  assert.deepEqual(lerpMood(MOODS.dusk, MOODS.night, 1), MOODS.night);
+});
+
+test('lerpMood switches booleans and props halfway, and lerps positions', async () => {
+  const { lerpMood } = await moodMath();
+  assert.equal(lerpMood(MOODS.dusk, MOODS.morning, 0.49).rain, true);
+  assert.equal(lerpMood(MOODS.dusk, MOODS.morning, 0.5).rain, false);
+  assert.deepEqual(lerpMood(MOODS.dusk, MOODS.night, 0.49).props, MOODS.dusk.props);
+  assert.deepEqual(lerpMood(MOODS.dusk, MOODS.night, 0.5).props, MOODS.night.props);
+  const mid = lerpMood(MOODS.dusk, MOODS.morning, 0.5).sun.position;
+  MOODS.dusk.sun.position.forEach((v, i) => assert.ok(Math.abs(mid[i] - (v + MOODS.morning.sun.position[i]) / 2) < 1e-9));
+});

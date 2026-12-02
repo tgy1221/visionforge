@@ -7,6 +7,7 @@ import { createTapir } from './tapir.js';
 import { makeCodeTextures } from './textures-code.js';
 import { createMaterials } from './materials.js';
 import { createShop } from './shop.js';
+import { createMoodController, savedMood } from './moods.js';
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
@@ -174,23 +175,14 @@ function start() {
   const main = $('#scene');
   const canvas = $('#view');
   const quality = QUALITY.high; // Task 9 picks the tier per device.
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: window.devicePixelRatio < 2, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.maxDpr));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.shadowMap.autoUpdate = false;
 
-  const mood = MOODS[DEFAULT_MOOD];
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(mood.sky.top);
-  scene.fog = new THREE.Fog(mood.fog.color, mood.fog.near, mood.fog.far);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.25;
-
-  const camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, 0.1, 200);
+  const camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, 0.1, 260);
   const target = new THREE.Vector3(...CAMERA.target);
   const view = { azimuthDeg: +(params.get('az') ?? CAMERA.home.azimuthDeg), polarDeg: +(params.get('polar') ?? CAMERA.home.polarDeg), distance: +(params.get('dist') ?? CAMERA.home.distance) };
   camera.position.setFromSpherical(new THREE.Spherical(view.distance, view.polarDeg * DEG, view.azimuthDeg * DEG)).add(target);
@@ -208,23 +200,23 @@ function start() {
   controls.maxDistance = CAMERA.maxDistance;
   controls.update();
 
-  // The shop. Lighting here is provisional until the mood controller (Task 6).
+  // The shop, then light and mood.
   const tex = makeCodeTextures({ size: quality.textureSize, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
   const mats = createMaterials(tex);
   const shop = createShop({ mats, quality });
   scene.add(shop.group);
-  const hemi = new THREE.HemisphereLight(mood.hemi.sky, mood.hemi.ground, mood.hemi.intensity);
-  const sun = new THREE.DirectionalLight(mood.sun.color, mood.sun.intensity);
-  sun.position.set(...mood.sun.position);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
-  Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 });
-  sun.shadow.bias = -0.0005;
-  sun.shadow.normalBias = 0.03;
-  scene.add(hemi, sun);
-  if (params.get('night') !== null) shop.setProps({ chairsUp: true, cat: true });
-  renderer.shadowMap.needsUpdate = true;
+  const firstMood = MOODS[params.get('mood')] ? params.get('mood') : savedMood() || DEFAULT_MOOD;
+  const moods = createMoodController({ scene, renderer, shop, mats, quality, initial: firstMood });
   tex.ready.then(() => (renderer.shadowMap.needsUpdate = true));
+
+  // Mood buttons.
+  const pills = [...document.querySelectorAll('[data-mood]')];
+  const showPressed = (id) => pills.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mood === id)));
+  showPressed(moods.current);
+  pills.forEach((b) => b.addEventListener('click', () => {
+    showPressed(b.dataset.mood);
+    moods.set(b.dataset.mood, { instant: reduceMotion });
+  }));
 
   const resize = () => {
     const { width, height } = main.getBoundingClientRect();
@@ -240,27 +232,30 @@ function start() {
   if (debug) debug.hidden = false;
   let frames = 0;
   let last = performance.now();
-  window.__scene = { scene, camera, renderer, shop, controls, mats };
+  window.__scene = { scene, camera, renderer, shop, controls, mats, moods };
   const clock = new THREE.Clock();
   let t = 0;
+  const step = (dt) => {
+    t += dt;
+    shop.update(dt, t);
+    moods.update(dt);
+  };
   // Debug: step time by hand when the tab is throttled (hidden pane), then draw one frame.
   window.__advance = (seconds) => {
-    for (let i = 0; i < Math.round(seconds * 60); i++) shop.update(1 / 60, (t += 1 / 60));
+    for (let i = 0; i < Math.round(seconds * 60); i++) step(1 / 60);
     controls.update();
     renderer.render(scene, camera);
   };
 
   renderer.setAnimationLoop(() => {
-    const dt = Math.min(clock.getDelta(), 0.05);
-    t += dt;
-    shop.update(dt, t);
+    step(Math.min(clock.getDelta(), 0.05));
     controls.update();
     renderer.render(scene, camera);
     if (frames === 0) hideLoading();
     frames++;
     if (debug && performance.now() - last > 500) {
       const now = performance.now();
-      debug.textContent = `calls ${renderer.info.render.calls}  tris ${renderer.info.render.triangles}\nframes ${frames}`;
+      debug.textContent = `calls ${renderer.info.render.calls}  tris ${renderer.info.render.triangles}\nframes ${frames}  mood ${moods.current}`;
       last = now;
     }
   });
