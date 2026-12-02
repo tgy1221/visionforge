@@ -104,7 +104,7 @@ export function createFurniture(mats, sockets) {
     toast: flat('#c98b45', 0.85),
     jar: new THREE.MeshStandardMaterial({ color: '#cfe3d6', roughness: 0.1, transparent: true, opacity: 0.55 }),
     tin: new THREE.MeshStandardMaterial({ color: '#b8402e', metalness: 0.6, roughness: 0.4 }),
-    cat: flat('#d48a45', 0.9),
+    cat: flat('#e3a061', 0.85),
   };
   for (const [k, mat] of Object.entries(m)) mat.name = k;
 
@@ -276,7 +276,7 @@ export function createFurniture(mats, sockets) {
   ]), m.iron, { shadow: false });
 
   // Hanging lamps: one over the counter, one over the tables.
-  const lampAt = [V(c.x - 0.3, TOP - 0.95, c.z + 0.05), V(0.3, TOP - 0.95, -3.4)];
+  const lampAt = [V(c.x + 0.45, TOP - 0.95, c.z + 0.1), V(0.3, TOP - 0.95, -3.4)];
   const shade = new THREE.ConeGeometry(0.24, 0.2, 24, 1, true).translate(0, -0.1, 0);
   const lampParts = [];
   const bulbs = [];
@@ -307,6 +307,7 @@ export function createFurniture(mats, sockets) {
   const cat = new THREE.Mesh(catGeometry(), m.cat);
   cat.position.set(cc.x, cc.y + 0.47, cc.z);
   cat.rotation.y = 0.8;
+  cat.scale.setScalar(1.35);
   cat.castShadow = true;
   cat.visible = false;
   group.add(cat);

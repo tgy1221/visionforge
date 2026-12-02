@@ -35,6 +35,7 @@ export function createMaterials(tex) {
     doorPaint: new THREE.MeshStandardMaterial({ color: '#4d8486', bumpMap: tex.wood.bumpMap, bumpScale: 3, roughnessMap: tex.wood.roughnessMap, roughness: 1.4 }),
     ceilingWood: std(tex.wood, { color: '#d9c2a5' }),
     plinth: std(tex.wood, { color: '#5a4034', roughness: 0.8 }),
+    tabletop: std(tex.wood, { color: '#6a5244', roughness: 0.75, bumpScale: 1 }),
     // Plain materials.
     concrete: flat('#8e887e', 0.9),
     soffit: flat('#d6c8ac', 0.92),

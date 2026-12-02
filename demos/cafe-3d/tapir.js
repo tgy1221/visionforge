@@ -3,11 +3,11 @@
 // His hands rest on two steel mugs on the counter (top at about y = 0.97, just in front of him).
 import * as THREE from 'three';
 
-const BLACK = '#26262c';
+const BLACK = '#0d0d10';
 const WHITE = '#ece7dd';
 const APRON = '#2d5a3d';
 const STEEL = '#c9ccd1';
-const KOPI = '#5a2f17';
+const KOPI = '#7b4322';
 
 const smooth = (e0, e1, x) => {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
@@ -86,9 +86,9 @@ export function createTapir() {
   const group = new THREE.Group();
   group.name = 'abang-tapi';
 
-  const black = new THREE.MeshPhysicalMaterial({ color: BLACK, roughness: 0.62, sheen: 0.6, sheenRoughness: 0.5, sheenColor: '#6b6f80' });
+  const black = new THREE.MeshPhysicalMaterial({ color: BLACK, roughness: 0.85, envMapIntensity: 0.4, sheen: 0.08, sheenRoughness: 0.7, sheenColor: '#2c3040' });
   const white = new THREE.MeshPhysicalMaterial({ color: WHITE, roughness: 0.75, sheen: 0.4, sheenRoughness: 0.6, sheenColor: '#ffffff' });
-  const furBody = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.68, sheen: 0.6, sheenRoughness: 0.5, sheenColor: '#8a8e9c' });
+  const furBody = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.85, envMapIntensity: 0.4, sheen: 0.08, sheenRoughness: 0.7, sheenColor: '#353a4a' });
   const apron = new THREE.MeshStandardMaterial({ map: apronTexture(), roughness: 0.92, side: THREE.DoubleSide });
   const apronPlain = new THREE.MeshStandardMaterial({ color: APRON, roughness: 0.92 });
   const steel = new THREE.MeshStandardMaterial({ color: STEEL, metalness: 1, roughness: 0.28 });
@@ -139,8 +139,8 @@ export function createTapir() {
   }
 
   // Half-apron: a skirt panel round the front, a waistband and a bow at the back.
-  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.37, 0.46, 40, 1, true, -1.45, 2.9), apron);
-  skirt.scale.z = 0.9;
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.37, 0.5, 40, 1, true, -1.05, 2.1), apron);
+  skirt.scale.z = 0.78;
   skirt.position.y = 0.71;
   skirt.castShadow = true;
   const band = shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.336, 0.018, 8, 48), apronPlain));
@@ -171,14 +171,14 @@ export function createTapir() {
   muzzle.position.set(0, -0.05, 0.17);
   head.add(muzzle);
   const snoutCurve = new THREE.QuadraticBezierCurve3(
-    new THREE.Vector3(0, -0.03, 0.24), new THREE.Vector3(0, -0.02, 0.44), new THREE.Vector3(0, -0.17, 0.5));
+    new THREE.Vector3(0, -0.03, 0.24), new THREE.Vector3(0, -0.02, 0.39), new THREE.Vector3(0, -0.12, 0.42));
   const SEG = 20, RAD = 16;
   const snoutGeo = new THREE.TubeGeometry(snoutCurve, SEG, 1, RAD, false);
   const sp = snoutGeo.attributes.position;
   const c = new THREE.Vector3(), q = new THREE.Vector3();
   for (let i = 0; i <= SEG; i++) {
     snoutCurve.getPointAt(i / SEG, c);
-    const r = THREE.MathUtils.lerp(0.078, 0.047, i / SEG);
+    const r = THREE.MathUtils.lerp(0.078, 0.052, i / SEG);
     for (let j = 0; j <= RAD; j++) {
       const k = i * (RAD + 1) + j;
       q.fromBufferAttribute(sp, k).sub(c).multiplyScalar(r).add(c);
@@ -189,11 +189,11 @@ export function createTapir() {
   head.add(shadowed(new THREE.Mesh(snoutGeo, black)));
   const tip = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.05, 20, 14), nose));
   tip.scale.set(1, 1, 0.8);
-  tip.position.set(0, -0.172, 0.5);
+  tip.position.set(0, -0.122, 0.42);
   head.add(tip);
   for (const s of [-1, 1]) {
     const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.01, 8, 6), eyeMat);
-    nostril.position.set(s * 0.018, -0.205, 0.505);
+    nostril.position.set(s * 0.018, -0.152, 0.432);
     head.add(nostril);
   }
   // Smile under the snout.
@@ -222,13 +222,13 @@ export function createTapir() {
   const ears = [];
   for (const s of [-1, 1]) {
     const ear = new THREE.Group();
-    ear.position.set(s * 0.15, 0.17, -0.04);
+    ear.position.set(s * 0.14, 0.16, -0.09);
     ear.rotation.z = -s * 0.35;
-    const inner = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.07, 18, 12), black));
-    inner.scale.set(1, 1.1, 0.35);
+    const inner = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.058, 18, 12), black));
+    inner.scale.set(0.85, 1.2, 0.35);
     inner.position.y = 0.05;
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.012, 6, 24), white);
-    rim.scale.set(1, 1.1, 1);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.0065, 6, 24), white);
+    rim.scale.set(0.85, 1.2, 1);
     rim.position.set(0, 0.05, 0.012);
     ear.add(inner, rim);
     head.add(ear);
@@ -266,7 +266,9 @@ export function createTapir() {
 
   // Poses: arm angles [x, z] per side (left = side −1, right = side +1).
   const REST = { l: [-0.82, 0.12], r: [-0.82, -0.12] };
-  const POUR = { l: [-0.95, -0.38], r: [-2.45, 0.85] };
+  // Pouring: the right hand lifts its mug high, the left brings the other across under it, so the
+  // stream falls beside his snout rather than across his face.
+  const POUR = { l: [-1.2, 0.95], r: [-2.85, -0.12] };
   const setArms = (a, b, k) => {
     arms[0].pivot.rotation.set(THREE.MathUtils.lerp(a.l[0], b.l[0], k), 0, THREE.MathUtils.lerp(a.l[1], b.l[1], k));
     arms[1].pivot.rotation.set(THREE.MathUtils.lerp(a.r[0], b.r[0], k), 0, THREE.MathUtils.lerp(a.r[1], b.r[1], k));
@@ -303,7 +305,7 @@ export function createTapir() {
     const to = v2.copy(mugs[0].position).add(new THREE.Vector3(0, 0.11, 0));
     const mid = new THREE.Vector3(THREE.MathUtils.lerp(from.x, to.x, 0.5), THREE.MathUtils.lerp(from.y, to.y, 0.22), THREE.MathUtils.lerp(from.z, to.z, 0.5) + 0.2);
     const curve = new THREE.QuadraticBezierCurve3(from.clone(), mid, to.clone());
-    streamGeo = new THREE.TubeGeometry(curve, 28, 0.011, 6, false);
+    streamGeo = new THREE.TubeGeometry(curve, 28, 0.014, 8, false);
     const total = streamGeo.index ? streamGeo.index.count : streamGeo.attributes.position.count;
     streamGeo.setDrawRange(0, Math.floor(total * amount));
     stream.geometry = streamGeo;

@@ -2,14 +2,13 @@
 // environment for reflections, a gradient sky, fog, the shop's lamps, and the props that change with
 // the mood. Moods crossfade over 1.2 s; the last one asked for always wins.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MOODS } from './data.js';
 import { lerpMood } from './mood-math.js';
 
 const FADE = 1.2;
 const STORE = 'kopi-contoh-3d-mood';
 // Full-strength values the presets scale (lights in candela-ish units, glows as emissive intensity).
-const BASE = { interior: 9, fill: 7, lantern: 5, lanternGlow: 1.8, streetLamp: 45, lampGlow: 2.4, bulb: 3 };
+const BASE = { interior: 10, fill: 7, spill: 7, lantern: 5, lanternGlow: 1.8, streetLamp: 45, lampGlow: 2.4, bulb: 3 };
 
 export function savedMood() {
   try {
@@ -67,13 +66,27 @@ export function createMoodController({ scene, renderer, shop, mats, quality, ini
   scene.add(hemi, sun, sun.target, sky);
   scene.fog = new THREE.Fog();
   scene.background = null;
-  const makeEnvironment = () => {
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment?.dispose();
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmrem.dispose();
+  // Reflections come from this mood's own sky (puddles mirror a purple dusk, a blue morning), with a
+  // warm glow low on one side for the lit shop. Rebuilt when a mood settles.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  const envSky = makeSky();
+  const envGlow = new THREE.Mesh(new THREE.PlaneGeometry(40, 10), new THREE.MeshBasicMaterial({ color: '#ffb46a' }));
+  envGlow.position.set(0, 4, -60);
+  envScene.add(envSky, envGlow);
+  let envFor = null;
+  const makeEnvironment = (p = envFor) => {
+    if (!p) return;
+    envFor = p;
+    const u = envSky.material.uniforms;
+    u.top.value.set(p.sky.top);
+    u.horizon.value.set(p.sky.horizon);
+    u.ground.value.set(p.fog.color);
+    envGlow.material.color.set(p.interior.color).multiplyScalar(0.25 * p.interior.intensity * (1 - Math.min(1, p.sun.intensity / 3)));
+    const old = scene.environment;
+    scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+    old?.dispose();
   };
-  makeEnvironment();
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -97,9 +110,11 @@ export function createMoodController({ scene, renderer, shop, mats, quality, ini
     hemi.color.set(p.hemi.sky);
     hemi.groundColor.set(p.hemi.ground);
     hemi.intensity = p.hemi.intensity;
-    scene.environmentIntensity = 0.04 + p.hemi.intensity * 0.28;
+    scene.environmentIntensity = 0.35 + p.hemi.intensity * 0.4;
     L.interior.color.set(p.interior.color);
     L.interior.intensity = BASE.interior * p.interior.intensity;
+    L.spill.color.set(p.interior.color);
+    L.spill.intensity = BASE.spill * p.interior.intensity * (0.35 + 0.65 * p.interior.fill);
     L.interiorFill.color.set(p.interior.color);
     L.interiorFill.intensity = BASE.fill * p.interior.intensity * p.interior.fill;
     bulbs.emissiveIntensity = BASE.bulb * Math.max(p.interior.intensity, 0.15);
@@ -131,11 +146,13 @@ export function createMoodController({ scene, renderer, shop, mats, quality, ini
 
   const finish = () => {
     shadowPending = true;
+    makeEnvironment(MOODS[current]);
     listeners.forEach((fn) => fn(MOODS[current], current));
   };
 
   apply(shown);
   setProps(shown);
+  makeEnvironment(shown);
 
   return {
     sun,

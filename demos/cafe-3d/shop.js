@@ -25,7 +25,10 @@ export function createShop({ mats, quality }) {
   interior.position.copy(counterLamp).add(new THREE.Vector3(0, -0.12, 0));
   const interiorFill = new THREE.PointLight('#ffb867', 10, 9, 2);
   interiorFill.position.copy(tableLamp).add(new THREE.Vector3(0, -0.12, 0));
-  group.add(interior, interiorFill);
+  // Warm spill from the open front onto the five-foot way, the columns and the wet kerb.
+  const spill = new THREE.PointLight('#ffb867', 7, 8, 2);
+  spill.position.set(0.3, 2.7, 0.6);
+  group.add(interior, interiorFill, spill);
 
   // Where the camera goes for each tap spot, about 3 m away, and what it looks at.
   const mb = building.sockets.menuBoard;
@@ -40,7 +43,7 @@ export function createShop({ mats, quality }) {
   return {
     group,
     quality,
-    lights: { ...building.lights, interior, interiorFill },
+    lights: { ...building.lights, interior, interiorFill, spill },
     anchors,
     hitTargets,
     tapir,

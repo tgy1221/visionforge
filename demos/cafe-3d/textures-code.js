@@ -140,7 +140,7 @@ function plaster(o) {
   const dadoTop = dado ? 0.74 : 9;
   // Per column: where the rising-damp tide line sits (v from the top).
   const tide = new Float32Array(lw);
-  for (let x = 0; x < lw; x++) tide[x] = 0.63 + 0.16 * (fbmP(n2, ((x + 0.5) / lw) * px0 * 3, 0.5, 5, px0 * 3) - 0.5);
+  for (let x = 0; x < lw; x++) tide[x] = 0.63 + 0.12 * (fbmP(n2, ((x + 0.5) / lw) * px0 * 2, 0.5, 3, px0 * 2) - 0.5);
   const mF = makeField(32 * px0, 128, (u, v) => fbmP(n, u * px0, v * 4, 4, px0, 0), false);
   const sF = streaks ? makeField(96 * px0, 16, (u, v) => fbmP(n3, u * px0 * 6, v * 0.8, 3, px0 * 6, 0), false) : null;
   const surf = new Uint8ClampedArray(lw * lh * 4);
@@ -171,9 +171,9 @@ function plaster(o) {
       const below = smooth(t - 0.005, t + 0.09, v) * damp * (0.75 + 0.5 * m);
       col = lerp3(col, [col[0] * 0.8, col[1] * 0.74, col[2] * 0.62], below);
       const line = Math.exp(-(((v - t) / 0.004) ** 2)) * damp;
-      col = lerp3(col, [col[0] * 0.7, col[1] * 0.64, col[2] * 0.55], line * 0.5);
+      col = lerp3(col, [col[0] * 0.8, col[1] * 0.75, col[2] * 0.66], line * 0.18);
       const salt = Math.exp(-(((v - t + 0.008) / 0.005) ** 2)) * damp;
-      col = lerp3(col, [236, 230, 214], salt * 0.22);
+      col = lerp3(col, [236, 230, 214], salt * 0.12);
       rough -= below * 0.1;
     }
     // Thin dark line along the top of the dado.

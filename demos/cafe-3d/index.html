@@ -30,9 +30,18 @@
     .hud { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: 12px;
       padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); pointer-events: none; }
     .hud > * { pointer-events: auto; }
+    .hud { z-index: 2; }
+    /* A miniature's lens: a soft vignette, and blur bands top and bottom (a cheap tilt-shift). */
+    .lens { position: absolute; inset: 0; pointer-events: none; z-index: 1;
+      background: radial-gradient(ellipse 75% 70% at 50% 55%, transparent 55%, rgba(6, 5, 12, 0.42) 100%); }
+    .lens::before, .lens::after { content: ''; position: absolute; left: 0; right: 0; height: 24%;
+      -webkit-backdrop-filter: blur(2.5px); backdrop-filter: blur(2.5px); }
+    .lens::before { top: 0; -webkit-mask-image: linear-gradient(to bottom, #000, transparent); mask-image: linear-gradient(to bottom, #000, transparent); }
+    .lens::after { bottom: 0; -webkit-mask-image: linear-gradient(to top, #000, transparent); mask-image: linear-gradient(to top, #000, transparent); }
+    body.tier-low .lens::before, body.tier-low .lens::after { display: none; }
     .hud.top { top: 0; justify-content: space-between; flex-wrap: wrap; }
     .hud.bottom { bottom: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); flex-direction: column; align-items: stretch; }
-    .brand { font-family: Fraunces, serif; font-weight: 700; font-size: 20px; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }
+    .brand { font-family: Fraunces, serif; font-weight: 700; font-size: 20px; padding: 5px 14px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); }
     .brand span { color: var(--kaya); }
     .pills { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); }
     .pill { border: 0; background: transparent; padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 500; white-space: nowrap; }
@@ -96,6 +105,7 @@
   <main id="scene">
     <h1 class="sr-only">Kopi Contoh, a made-up kopitiam in 3D</h1>
     <canvas id="view" tabindex="0" aria-label="3D view of the Kopi Contoh kopitiam. Drag to turn, pinch or scroll to zoom."></canvas>
+    <div class="lens" aria-hidden="true"></div>
 
     <div class="hud top">
       <div class="brand">Kopi <span>Contoh</span></div>

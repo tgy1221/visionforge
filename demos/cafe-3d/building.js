@@ -98,6 +98,8 @@ export function createBuilding(mats) {
   // ---------- diorama base, ground, drains, street ----------
   kit.add('plinth', box(EDGE.x0, EDGE.x1, DEPTH - 0.75, DEPTH - 0.03, EDGE.z0, EDGE.z1), { span: [1.5, 1.5] });
   kit.add('brass', box(EDGE.x0 - 0.02, EDGE.x1 + 0.02, DEPTH - 0.06, DEPTH, EDGE.z0 - 0.02, EDGE.z1 + 0.02));
+  // The table the model stands on; it fades into the fog far off.
+  kit.add('tabletop', new THREE.PlaneGeometry(180, 180).rotateX(-Math.PI / 2).translate(0, DEPTH - 0.75, 0), { span: [2.4, 2.4] });
   // Pavement slab: five-foot way, side pavement and back lane, under both units.
   kit.add('walkway', box(EDGE.x0, DRAIN.side[0], DEPTH, FLOOR, EDGE.z0, DRAIN.front[0]), { span: [2, 2] });
   // Roads.
@@ -244,12 +246,40 @@ export function createBuilding(mats) {
   };
   kit.add('roof', [slope(1), slope(-1)], { span: [2, 1.5] });
   kit.add('roof', new THREE.CylinderGeometry(0.13, 0.13, roofX1 - roofX0, 10).rotateZ(Math.PI / 2).translate((roofX0 + roofX1) / 2, RIDGE + 0.1, RIDGE_Z), { span: [2, 1.5] });
+  // Round tile ends along both eaves give the roof its scalloped edge.
+  const ends = [];
+  const dEnd = run - 0.1;
+  const yEnd = RIDGE - dEnd * Math.tan(PITCH) + 0.12 / Math.cos(PITCH);
+  for (let x = roofX0 + 0.11; x < roofX1 - 0.05; x += 0.22) {
+    for (const side of [1, -1]) {
+      const g = new THREE.CylinderGeometry(0.072, 0.08, 0.26, 8, 1);
+      g.rotateX(side * (Math.PI / 2 + PITCH));
+      g.translate(x, yEnd, RIDGE_Z + side * dEnd);
+      ends.push(g);
+    }
+  }
+  kit.add('roof', ends, { span: [2, 1.5] });
   // Fascia boards along the eaves.
   const eaveY = RIDGE - run * Math.tan(PITCH);
   kit.add('doorPaint', [
     box(roofX0, roofX1, eaveY - 0.12, eaveY + 0.06, FRONT + 0.48, FRONT + 0.52),
     box(roofX0, roofX1, eaveY - 0.12, eaveY + 0.06, BACK - 0.52, BACK - 0.48),
   ], { span: [1.5, 1.5] });
+
+  // A gutter along the front eave, and downpipes down the outer columns.
+  const gutterZ = FRONT + 0.58;
+  const pipes = [new THREE.CylinderGeometry(0.065, 0.065, roofX1 - roofX0, 10).rotateZ(Math.PI / 2).translate((roofX0 + roofX1) / 2, eaveY - 0.08, gutterZ)];
+  for (const px of [3.07, nx0 - 0.07]) {
+    pipes.push(new THREE.CylinderGeometry(0.045, 0.045, eaveY - 0.45 - FLOOR, 8).translate(px, (eaveY - 0.45 + FLOOR) / 2, FRONT - 0.18));
+    const a = new THREE.Vector3(px, eaveY - 0.1, gutterZ);
+    const b = new THREE.Vector3(px, eaveY - 0.5, FRONT - 0.18);
+    const d = new THREE.Vector3().subVectors(b, a);
+    const bend = new THREE.CylinderGeometry(0.045, 0.045, d.length(), 8);
+    bend.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
+    bend.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+    pipes.push(bend);
+  }
+  kit.add('metal', pipes);
 
   // ---------- shop sign over the five-foot way ----------
   const sign = new THREE.PlaneGeometry(2.4, 0.6).translate(0, TOP + 0.36, FRONT + 0.075);
@@ -283,7 +313,7 @@ export function createBuilding(mats) {
   ]);
   kit.add('lampGlow', box(pole.x - 0.21, pole.x + 0.21, headY - 0.05, headY - 0.02, pole.z + 1.55, pole.z + 2.1), { span: [1, 1] });
 
-  kit.build(group, { noShadow: ['water', 'paintYellow', 'paintWhite', 'lampGlow', 'soffit', 'brass', 'plinth'] });
+  kit.build(group, { noShadow: ['water', 'paintYellow', 'paintWhite', 'lampGlow', 'soffit', 'brass', 'plinth', 'tabletop'] });
 
   const lantern = new THREE.PointLight('#ff6a3a', 3, 7, 2);
   lantern.position.copy(lanternPos);

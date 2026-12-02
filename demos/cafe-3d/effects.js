@@ -189,7 +189,7 @@ function wetRoad(material) {
         `#include <roughnessmap_fragment>
         gPud = texture2D(roughnessMap, vRoughnessMapUv).b * uWet;
         roughnessFactor = mix(roughnessFactor, 0.035, gPud);
-        diffuseColor.rgb *= 1.0 - 0.4 * gPud;`,
+        diffuseColor.rgb *= 1.0 - 0.18 * gPud;`,
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -247,7 +247,7 @@ export function createEffects({ quality, shop, mats, onBike = () => {} }) {
   const L = shop.lights;
   addReflection({ x: L.streetLamp.position.x, y: 0.012, z: L.streetLamp.position.z, color: '#ffb35c', width: 1.3, length: 6.5, light: L.streetLamp });
   addReflection({ x: L.lantern.position.x, y: FLOOR + 0.012, z: L.lantern.position.z + 0.2, color: '#ff5a2a', width: 0.6, length: 2.2, light: L.lantern });
-  const shopGlow = addReflection({ x: -0.2, y: 0.014, z: 3.0, color: '#ffb46a', width: 4.2, length: 5, light: L.interior });
+  const shopGlow = addReflection({ x: -0.2, y: 0.014, z: 2.9, color: '#ffb46a', width: 4.6, length: 6.5, light: L.interior });
 
   // A motorbike passing along the front road at dusk and night: headlight, beam, light and reflection.
   const bike = new THREE.Group();
@@ -264,9 +264,7 @@ export function createEffects({ quality, shop, mats, onBike = () => {} }) {
     new THREE.ConeGeometry(0.9, 4.5, 20, 1, true).rotateZ(Math.PI / 2).translate(3.0, 0.55, 0),
     new THREE.MeshBasicMaterial({ color: '#fff1cc', transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
   );
-  const bikeLight = new THREE.PointLight('#fff0cc', 0, 9, 2);
-  bikeLight.position.set(1.6, 0.8, 0);
-  bike.add(head, beam, bikeLight);
+  bike.add(head, beam);
   bike.visible = false;
   group.add(bike);
   const bikeGlow = addReflection({ x: 0, y: 0.013, z: 4.6, color: '#fff0cc', width: 1.0, length: 4, light: null });
@@ -286,6 +284,40 @@ export function createEffects({ quality, shop, mats, onBike = () => {} }) {
     return s;
   });
   let ringsOn = true;
+
+  const halos = [];
+  const addHalo = (pos, color, size, strength, k) => {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    s.position.copy(pos);
+    s.scale.setScalar(size);
+    s.renderOrder = 3;
+    group.add(s);
+    halos.push({ sprite: s, strength, k });
+  };
+  addHalo(L.streetLamp.position.clone().add(new THREE.Vector3(0, 0.2, 0)), '#ffcf8a', 2.2, 0.9, (m) => m.streetLamp);
+  addHalo(L.lantern.position, '#ff6a3a', 1.1, 0.8, (m) => m.lantern * (1 - Math.min(1, m.sun.intensity / 3)));
+  for (const p of shop.furniture.lamps.positions) addHalo(p.clone().add(new THREE.Vector3(0, -0.05, 0)), '#ffd49a', 0.7, 0.55, (m) => m.interior.intensity * (1 - Math.min(1, m.sun.intensity / 3)));
+  // Light through the slats of one closed shutter upstairs (someone is home).
+  const slats = document.createElement('canvas');
+  slats.width = 64;
+  slats.height = 128;
+  const sg = slats.getContext('2d');
+  for (let y = 0; y < 128; y += 8) {
+    const grad = sg.createLinearGradient(0, y, 0, y + 8);
+    grad.addColorStop(0, 'rgba(255,200,130,0)');
+    grad.addColorStop(0.7, 'rgba(255,200,130,0.9)');
+    grad.addColorStop(1, 'rgba(255,200,130,0)');
+    sg.fillStyle = grad;
+    sg.fillRect(6, y, 52, 8);
+  }
+  const slatTex = new THREE.CanvasTexture(slats);
+  slatTex.colorSpace = THREE.SRGBColorSpace;
+  const windowGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.0, 1.9),
+    new THREE.MeshBasicMaterial({ map: slatTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, fog: false }),
+  );
+  windowGlow.position.set(-1.9, 5.45, 1.695);
+  group.add(windowGlow);
 
   let rainK = 0;
   let mood = null;
@@ -341,13 +373,11 @@ export function createEffects({ quality, shop, mats, onBike = () => {} }) {
         bike.position.set(x, 0, bikeDir > 0 ? 4.4 : 7.6);
         bike.rotation.y = bikeDir > 0 ? 0 : Math.PI;
         const fade = Math.min(1, bikeT * 6, (1 - bikeT) * 6);
-        bikeLight.intensity = 14 * fade;
         bikeGlow.at.set(x + bikeDir * 1.6, 0.013, bike.position.z);
         bikeGlow.strength = fade;
         if (bikeT >= 1) {
           bikeT = -1;
           bike.visible = false;
-          bikeLight.intensity = 0;
           bikeGlow.strength = 0;
           nextBike = 12 + rnd() * 13;
         }
@@ -357,7 +387,7 @@ export function createEffects({ quality, shop, mats, onBike = () => {} }) {
       camera.getWorldPosition(cam);
       for (const r of reflections) {
         const k = r.light ? Math.min(1.5, r.light.intensity / (r === shopGlow ? 13 : r.light === L.lantern ? 6 : 45)) : r.strength;
-        r.mesh.material.opacity = mood.wetness * k * (r === shopGlow ? 0.35 : 0.8);
+        r.mesh.material.opacity = mood.wetness * k * (r === shopGlow ? 0.6 : 1);
         r.mesh.visible = r.mesh.material.opacity > 0.01;
         if (!r.mesh.visible) continue;
         dir.set(cam.x - r.at.x, 0, cam.z - r.at.z).normalize();
@@ -366,8 +396,17 @@ export function createEffects({ quality, shop, mats, onBike = () => {} }) {
         r.mesh.scale.set(r.width, 1, r.length);
       }
 
+      // Soft halos round the lamps (a cheap stand-in for bloom) and the lit window upstairs.
+      for (const h of halos) {
+        const k = h.k(mood);
+        h.sprite.material.opacity = Math.min(1, k) * h.strength;
+        h.sprite.visible = k > 0.02;
+      }
+      windowGlow.material.opacity = Math.max(0, Math.min(1, 1.25 - mood.hemi.intensity / 0.45));
+      windowGlow.visible = windowGlow.material.opacity > 0.01;
+
       if (ringsOn) {
-        const s = 0.055 + Math.sin(t * 2.4) * 0.008;
+        const s = 0.03 + Math.sin(t * 2.4) * 0.005;
         rings.forEach((r, i) => {
           r.scale.setScalar(s + i * 0.0);
           r.material.opacity = 0.65 + Math.sin(t * 2.4 + i) * 0.25;

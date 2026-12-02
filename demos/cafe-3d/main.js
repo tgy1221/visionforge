@@ -206,6 +206,7 @@ function start() {
   const isMobile = window.matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
   const tier = pickTier({ isMobile, deviceMemory: navigator.deviceMemory, cores: navigator.hardwareConcurrency, maxTextureSize: renderer.capabilities.maxTextureSize, override: params.get('quality') });
   const quality = QUALITY[tier];
+  document.body.classList.add(`tier-${tier}`);
   const maxDpr = Math.min(window.devicePixelRatio, quality.maxDpr);
   renderer.setPixelRatio(maxDpr);
   const governor = createGovernor({ minDpr: Math.min(0.75, maxDpr), maxDpr });
