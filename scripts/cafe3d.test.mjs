@@ -304,3 +304,25 @@ test('own code stays under 150 KB as sent (gzip)', async () => {
   const total = files.reduce((sum, f) => sum + gzipSync(readFileSync(`${dir}/${f}`)).length, 0);
   assert.ok(total < 150 * 1024, `${Math.round(total / 1024)} KB`);
 });
+
+// Photo textures (CC0): every listed file exists, each under 150 KB, totals within budget.
+test('photo textures are listed, CC0, and within the size budget', async () => {
+  const { PHOTO_TEXTURES } = await import('../demos/cafe-3d/data.js');
+  const { statSync } = await import('node:fs');
+  assert.ok(PHOTO_TEXTURES.length >= 4);
+  const totals = { high: 0, low: 0 };
+  for (const e of PHOTO_TEXTURES) {
+    assert.equal(e.licence, 'CC0', e.id);
+    assert.match(e.source, /^https:\/\//, e.id);
+    for (const map of e.maps) {
+      for (const tier of ['high', 'low']) {
+        const file = `demos/cafe-3d/textures/${e.id}-${map}-${e.sizes[tier]}.webp`;
+        const size = statSync(file).size;
+        assert.ok(size < 150 * 1024, `${file} is ${size} bytes`);
+        totals[tier] += size;
+      }
+    }
+  }
+  assert.ok(totals.high <= 2.6 * 1024 * 1024, `high ${totals.high}`);
+  assert.ok(totals.low <= 1.1 * 1024 * 1024, `low ${totals.low}`);
+});

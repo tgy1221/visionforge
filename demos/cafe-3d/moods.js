@@ -75,7 +75,7 @@ export function createMoodController({ scene, renderer, shop, mats, quality, ini
   };
   makeEnvironment();
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
 
   const L = shop.lights;

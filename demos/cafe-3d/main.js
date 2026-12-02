@@ -16,6 +16,7 @@ import { initUI } from './ui.js';
 import { menuCardHTML, hoursCardHTML } from './cards.js';
 import { viewToPosition } from './tween.js';
 import { pickTier, createGovernor } from './perf.js';
+import { loadPhotoTextures } from './textures-photo.js';
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
@@ -29,6 +30,19 @@ function hideLoading() {
     el.classList.add('done');
     setTimeout(() => el.remove(), 1200);
   }
+}
+
+// Seconds since the last call (three.js retired its Clock in favour of Timer; this is all we need).
+function makeClock() {
+  let last = performance.now();
+  return {
+    getDelta() {
+      const now = performance.now();
+      const d = (now - last) / 1000;
+      last = now;
+      return d;
+    },
+  };
 }
 
 function webglAvailable() {
@@ -58,7 +72,7 @@ function tapirStudio() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#2b2f45');
@@ -105,7 +119,7 @@ function tapirStudio() {
   };
   new ResizeObserver(resize).observe(main);
   resize();
-  const clock = new THREE.Clock();
+  const clock = makeClock();
   let t = 0;
   const frame = (dt) => {
     t += dt;
@@ -234,7 +248,7 @@ function start() {
   };
   scene.add(effects.group);
   tex.ready.then(() => (renderer.shadowMap.needsUpdate = true));
-  if (tier === 'low') renderer.shadowMap.type = THREE.PCFShadowMap;
+  if (tier === 'low') renderer.shadowMap.type = THREE.BasicShadowMap; // cheapest shadows on slow phones
   const film = createFilm({ rig, moods, shop, CAMERA });
 
   // Tap spots: the same action from the 3D view and from the Explore buttons.
@@ -352,7 +366,7 @@ function start() {
   let frames = 0;
   let last = performance.now();
   window.__scene = { scene, camera, renderer, shop, controls, mats, moods, rig, effects, film, hotspot, close, sound };
-  const clock = new THREE.Clock();
+  const clock = makeClock();
   let t = 0;
   const step = (dt) => {
     t += dt;
@@ -384,6 +398,8 @@ function start() {
     if (frames === 0) {
       firstFrameMs = performance.now();
       hideLoading();
+      // Photo textures come after the first frame, so they never hold it up (?photos=0 keeps code only).
+      if (params.get('photos') !== '0') setTimeout(() => loadPhotoTextures({ quality, scene, tex, renderer }), 0);
     }
     frames++;
     fpsFrames++;

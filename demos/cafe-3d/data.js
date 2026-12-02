@@ -92,5 +92,15 @@ export const QUALITY = {
   high: { maxDpr: 2, rainDrops: 2500, shadowMapSize: 2048, photo: 'high', textureSize: 1024 },
 };
 
-// CC0 photo textures layered over the code-drawn ones (filled in once Yuan approves the files).
-export const PHOTO_TEXTURES = [];
+// CC0 photo textures from Poly Haven, layered over the code-drawn ones after the first frame
+// (Yuan approved the download 2026-12-02). Files: textures/<id>-<map>-<size>.webp. `code` is the code
+// texture each replaces or adds relief to; `metres` is the photo's real-world size.
+const SIZES = { high: 1024, low: 512 };
+export const PHOTO_TEXTURES = [
+  { id: 'wood', code: 'wood', maps: ['color', 'normal'], normalStrength: 0.8, metres: [1.5, 1.5], sizes: SIZES, source: 'https://polyhaven.com/a/wood_table_001', licence: 'CC0' },
+  // Normal map only: the code still draws the painted dado, damp and flaking paint.
+  { id: 'plaster', code: 'plaster', maps: ['normal'], normalOn: ['plaster', 'plasterUpper', 'column', 'neighbourUpper'], normalStrength: 0.6, metres: [1, 1], sizes: SIZES, source: 'https://polyhaven.com/a/white_plaster_02', licence: 'CC0' },
+  { id: 'roof', code: 'roof', maps: ['color', 'normal'], normalStrength: 1, metres: [2.5, 2.5], sizes: SIZES, source: 'https://polyhaven.com/a/clay_roof_tiles_02', licence: 'CC0' },
+  // The code surface map stays: it carries the puddle mask for the wet road.
+  { id: 'asphalt', code: 'asphalt', maps: ['color', 'normal'], normalStrength: 0.7, metres: [2.1, 2.1], sizes: SIZES, source: 'https://polyhaven.com/a/clean_asphalt', licence: 'CC0' },
+];
