@@ -1,7 +1,7 @@
 // Kopi Contoh in 3D — the corner shophouse, its closed neighbour, the five-foot way, the drain and the
 // street, all on a wooden diorama base. Static parts are merged into one mesh per material.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { box, Kit } from './geom.js';
 
 // Levels and lines (metres). See the plan's scene conventions.
 export const FLOOR = 0.2; // walkway and café floor, above the street
@@ -15,77 +15,6 @@ const RIDGE = EAVE + (FRONT - RIDGE_Z) * Math.tan(PITCH);
 const EDGE = { x0: -9.9, x1: 9.9, z0: -9.5, z1: 9.7 }; // diorama base
 const DRAIN = { front: [1.8, 2.35], side: [4.6, 5.15] };
 const DEPTH = -0.36; // drain floor and ground slab bottom
-
-function box(x0, x1, y0, y1, z0, z1) {
-  const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
-  g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-  return g;
-}
-
-// Box-projected UVs in metres: floors use (x, −z), walls facing ±x use (∓z, y), walls facing ±z use (±x, y).
-// `origin` shifts the mapping, e.g. so a wall texture's bottom edge sits on the floor line.
-function projectUV(geo, span, origin = [0, 0, 0]) {
-  const p = geo.attributes.position;
-  const n = geo.attributes.normal;
-  const uv = new Float32Array(p.count * 2);
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i) - origin[0];
-    const y = p.getY(i) - origin[1];
-    const z = p.getZ(i) - origin[2];
-    const nx = n.getX(i);
-    const ny = n.getY(i);
-    const nz = n.getZ(i);
-    const ax = Math.abs(nx);
-    const ay = Math.abs(ny);
-    const az = Math.abs(nz);
-    let u;
-    let v;
-    if (ay >= ax && ay >= az) {
-      u = x;
-      v = -z;
-    } else if (ax >= az) {
-      u = nx > 0 ? -z : z;
-      v = y;
-    } else {
-      u = nz > 0 ? x : -x;
-      v = y;
-    }
-    uv[i * 2] = u / span[0];
-    uv[i * 2 + 1] = v / span[1];
-  }
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  return geo;
-}
-
-// Collects geometry per material, then merges each material's pieces into a single mesh.
-class Kit {
-  constructor(mats) {
-    this.mats = mats;
-    this.parts = new Map();
-  }
-  add(mat, geos, uv) {
-    for (const g0 of [].concat(geos)) {
-      let g = g0.index ? g0.toNonIndexed() : g0;
-      if (uv) projectUV(g, uv.span, uv.origin);
-      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
-      g.clearGroups();
-      if (!this.parts.has(mat)) this.parts.set(mat, []);
-      this.parts.get(mat).push(g);
-    }
-  }
-  build(group, { noShadow = [] } = {}) {
-    for (const [name, list] of this.parts) {
-      const mesh = new THREE.Mesh(mergeGeometries(list), this.mats[name]);
-      mesh.name = name;
-      mesh.castShadow = !noShadow.includes(name);
-      mesh.receiveShadow = true;
-      mesh.matrixAutoUpdate = false;
-      mesh.updateMatrix();
-      group.add(mesh);
-      list.forEach((g) => g.dispose());
-    }
-  }
-}
 
 // A wall with a row of window openings: it runs along `axis` ('x' = faces ±z, 'z' = faces ±x) between
 // `from` and `to`, is `t0..t1` thick on the other axis, and spans y0..y1.
@@ -362,18 +291,20 @@ export function createBuilding(mats) {
   streetLamp.position.set(pole.x, headY - 0.3, pole.z + 1.8);
   group.add(lantern, streetLamp);
 
+  // The drinks counter sits at the front, facing the street (the upper floor hides the back of the
+  // shop from the dollhouse view), with the menu board on the party wall just behind it.
   const sockets = {
-    counter: new THREE.Vector3(-1.1, FLOOR, -6.1),
-    menuBoard: new THREE.Vector3(-2.99, FLOOR + 1.95, -3.6),
+    counter: new THREE.Vector3(-1.3, FLOOR, -0.75),
+    menuBoard: new THREE.Vector3(-2.99, FLOOR + 1.95, -2.9),
     doorSign: new THREE.Vector3(2.81, FLOOR + 1.45, 0.01),
     tables: [
-      new THREE.Vector3(-1.7, FLOOR, -1.7),
-      new THREE.Vector3(0.95, FLOOR, -2.0),
-      new THREE.Vector3(-0.5, FLOOR, -4.0),
-      new THREE.Vector3(1.85, FLOOR, -4.6),
-      new THREE.Vector3(0.6, FLOOR, 0.95),
+      new THREE.Vector3(1.3, FLOOR, -1.9),
+      new THREE.Vector3(-1.4, FLOOR, -3.7),
+      new THREE.Vector3(1.0, FLOOR, -4.2),
+      new THREE.Vector3(-0.5, FLOOR, -6.1),
+      new THREE.Vector3(0.9, FLOOR, 0.95),
     ],
-    walkwayChair: new THREE.Vector3(1.6, FLOOR, 1.0),
+    walkwayChair: new THREE.Vector3(2.05, FLOOR, 0.75),
   };
   return { group, lights: { lantern, streetLamp }, sockets };
 }

@@ -1007,6 +1007,43 @@ function shopSign({ S, seed }) {
   return { map, surf: s, write: () => draw(true) };
 }
 
+// ---------- "Buka / Open" sign that hangs on the front pier ----------
+
+function doorSign({ S, seed }) {
+  const w = Math.round(S * 0.375);
+  const h = Math.round(S * 0.25);
+  const map = canvas(w, h);
+  const g = map.getContext('2d');
+  const n = makeNoise(seed);
+  const board = paint(w / 4, h / 4, (u, v, px) => {
+    const t = fbmP(n, u * 2, v * 10, 3, 2, 10);
+    px[0] = 34 + t * 14;
+    px[1] = 62 + t * 16;
+    px[2] = 47 + t * 12;
+  });
+  drawTiled(g, board, w, h);
+  const blank = g.getImageData(0, 0, w, h);
+  const draw = (text) => {
+    g.putImageData(blank, 0, 0);
+    g.strokeStyle = '#efe6d2';
+    g.lineWidth = h * 0.03;
+    g.strokeRect(h * 0.07, h * 0.07, w - h * 0.14, h - h * 0.14);
+    if (!text) return;
+    g.fillStyle = '#efe6d2';
+    g.textAlign = 'center';
+    g.font = `700 ${Math.round(h * 0.36)}px Fraunces, Georgia, serif`;
+    g.fillText('Buka', w / 2, h * 0.52);
+    g.fillStyle = C.kaya;
+    g.font = `700 ${Math.round(h * 0.13)}px "DM Sans", system-ui, sans-serif`;
+    g.letterSpacing = `${Math.round(h * 0.03)}px`;
+    g.fillText('OPEN', w / 2, h * 0.78);
+    g.letterSpacing = '0px';
+  };
+  draw(false);
+  addGrain(g, w, h, seed, 0.12);
+  return { map, surf: null, write: () => draw(true) };
+}
+
 // ---------- the set ----------
 
 const METRES = {
@@ -1022,6 +1059,7 @@ const METRES = {
   shutter: [1.1, 2.2],
   menuBoard: [0.75, 1],
   sign: [4, 1],
+  doorSign: [0.36, 0.24],
 };
 
 export function makeCodeTextures({ size = 1024, anisotropy = 4 } = {}) {
@@ -1046,6 +1084,7 @@ export function makeCodeTextures({ size = 1024, anisotropy = 4 } = {}) {
     shutter: timed('shutter', () => shutters({ S, seed: 101 })),
     menuBoard: timed('menuBoard', () => chalkBoard({ S, seed: 113 })),
     sign: timed('sign', () => shopSign({ S, seed: 127 })),
+    doorSign: timed('doorSign', () => doorSign({ S, seed: 131 })),
   };
   const out = {};
   const writers = [];

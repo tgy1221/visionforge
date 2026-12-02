@@ -6,7 +6,7 @@ import { CAMERA, MOODS, DEFAULT_MOOD, QUALITY } from './data.js';
 import { createTapir } from './tapir.js';
 import { makeCodeTextures } from './textures-code.js';
 import { createMaterials } from './materials.js';
-import { createBuilding } from './building.js';
+import { createShop } from './shop.js';
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
@@ -211,8 +211,8 @@ function start() {
   // The shop. Lighting here is provisional until the mood controller (Task 6).
   const tex = makeCodeTextures({ size: quality.textureSize, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
   const mats = createMaterials(tex);
-  const building = createBuilding(mats);
-  scene.add(building.group);
+  const shop = createShop({ mats, quality });
+  scene.add(shop.group);
   const hemi = new THREE.HemisphereLight(mood.hemi.sky, mood.hemi.ground, mood.hemi.intensity);
   const sun = new THREE.DirectionalLight(mood.sun.color, mood.sun.intensity);
   sun.position.set(...mood.sun.position);
@@ -221,9 +221,8 @@ function start() {
   Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 });
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.03;
-  const interior = new THREE.PointLight(mood.interior.color, 18 * mood.interior.intensity, 12, 2);
-  interior.position.set(-0.2, 3.1, -3.6);
-  scene.add(hemi, sun, interior);
+  scene.add(hemi, sun);
+  if (params.get('night') !== null) shop.setProps({ chairsUp: true, cat: true });
   renderer.shadowMap.needsUpdate = true;
   tex.ready.then(() => (renderer.shadowMap.needsUpdate = true));
 
@@ -241,9 +240,20 @@ function start() {
   if (debug) debug.hidden = false;
   let frames = 0;
   let last = performance.now();
-  window.__scene = { scene, camera, renderer, building, controls, mats };
+  window.__scene = { scene, camera, renderer, shop, controls, mats };
+  const clock = new THREE.Clock();
+  let t = 0;
+  // Debug: step time by hand when the tab is throttled (hidden pane), then draw one frame.
+  window.__advance = (seconds) => {
+    for (let i = 0; i < Math.round(seconds * 60); i++) shop.update(1 / 60, (t += 1 / 60));
+    controls.update();
+    renderer.render(scene, camera);
+  };
 
   renderer.setAnimationLoop(() => {
+    const dt = Math.min(clock.getDelta(), 0.05);
+    t += dt;
+    shop.update(dt, t);
     controls.update();
     renderer.render(scene, camera);
     if (frames === 0) hideLoading();

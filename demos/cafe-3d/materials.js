@@ -28,6 +28,7 @@ export function createMaterials(tex) {
     walkway: std(tex.walkway, { bumpScale: 1 }),
     shutter: std(tex.shutter, { bumpScale: 4 }),
     menuBoard: new THREE.MeshStandardMaterial({ map: tex.menuBoard.map, roughness: 0.92 }),
+    doorSign: new THREE.MeshStandardMaterial({ map: tex.doorSign.map, roughness: 0.7 }),
     sign: std(tex.sign, { metalnessMap: tex.sign.roughnessMap, metalness: 1, bumpScale: 3 }),
     // Tinted versions of the same textures.
     neighbourUpper: std(tex.plasterUpper, { color: '#a6c4d8' }),
