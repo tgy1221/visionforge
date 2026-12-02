@@ -1,6 +1,6 @@
 # Kopi Contoh in 3D: a shop interior to play with — design
 
-Date: 2026-12-01 · Status: draft for approval · New demo
+Date: 2026-12-01 · Status: approved (updated 2026-12-02) · New demo
 
 ## Intent
 
@@ -21,6 +21,10 @@ work against the point of the demo.
 - **More texture:** surfaces should look textured and worn, not flat.
 - **"Both"** for textures: textures drawn by code *and* photo textures (see Approaches).
 - He approved the scene description below ("looks right").
+- **Abang Tapi stays in the scene** (2026-12-02, after judging the trial screenshots).
+- **Creative media too** (2026-12-02): real-time 3D is also a creative-media line, not only shop interiors.
+  The same scene can be a brand's interactive post or campaign page, and it can be filmed into short clips
+  for social media. This demo shows that with a film mode (see "What the visitor does").
 - Standing rules: demos are made-up "Contoh" businesses with a "made-up business" banner and `noindex`;
   contact goes to `hello@example.com`; no phone numbers; nothing goes live without Yuan's "go live".
 
@@ -69,6 +73,11 @@ table.
   visitor turns it on and is made by code (no audio files).
 - **The same things without the 3D:** a row of plain buttons (Menu · Pull a kopi · Opening hours) does
   what the tap spots do, so keyboards and screen readers can use the page.
+- **Film** (*my call*, from the creative-media line): a "Play film" button hides the controls and runs a
+  scripted camera pass of about 25 s through the three moods, with Abang Tapi pulling a kopi on the way.
+  Any touch, Esc or the button stops it and gives the controls back. `?film` starts it on load, so a clip
+  can be screen-recorded (a phone held upright records a vertical clip for Reels or TikTok). With reduced
+  motion turned on, the button is hidden.
 - **Links:** "Visit the café site" (the café demo) and "Back to Vision Forge".
 
 Phone layout: the scene fills the screen under the banner, the mood switch sits at the top, and a hint
