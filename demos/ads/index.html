@@ -143,7 +143,7 @@
       model-viewer { height: 440px; }
     }
   </style>
-  <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js"></script>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js" crossorigin="anonymous" integrity="sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p"></script>
 </head>
 <body>
   <div class="demo-banner" role="note">
@@ -192,15 +192,15 @@
           <div class="story-body">
             <p class="story-no">Storyline 1 <span class="picked">Picked</span></p>
             <h3>The Long Pour</h3>
-            <p>A stressed office worker rushes in, phone buzzing. Abang Tapi pulls the kopi in one long, impossible arc; the whole shop pauses to watch. She sips, her shoulders drop, and the phone goes face down.</p>
+            <p>A stressed office worker hurries in, phone buzzing. Abang Tapi pulls the kopi in one long arc into a glass. She sips, her shoulders drop, and the phone goes face down.</p>
           </div>
         </article>
         <article class="story" data-story="2">
-          <img src="media/story-2.webp" width="720" height="1290" loading="lazy" alt="Key frame: Abang Tapi wheels hot kopi to people sheltering from monsoon rain under the five-foot way" />
+          <img src="media/story-2.webp" width="720" height="1290" loading="lazy" alt="Key frame: Abang Tapi carries a tray of hot kopi to people sheltering from monsoon rain under the five-foot way" />
           <div class="story-body">
             <p class="story-no">Storyline 2</p>
             <h3>Rain Check</h3>
-            <p>A monsoon downpour; people shelter under the five-foot way. Abang Tapi wheels out hot kopi, and strangers end up sharing one table.</p>
+            <p>A monsoon downpour; people shelter under the five-foot way. Abang Tapi carries out hot kopi, and strangers end up sharing one table.</p>
           </div>
         </article>
         <article class="story" data-story="3">
@@ -216,11 +216,11 @@
 
     <section id="episode" class="band">
       <div class="wrap">
-        <p class="kicker">The picked storyline · about 20 s · vertical</p>
+        <p class="kicker">The picked storyline · about 25 s · vertical</p>
         <h2>Episode 1: The Long Pour</h2>
         <div class="player-grid">
           <div class="player">
-            <video id="ep1-player" controls playsinline preload="none" poster="media/ep1.webp" src="media/ep1-en.mp4">
+            <video id="ep1-player" controls playsinline preload="none" poster="media/ep1.webp" src="media/ep1-en.mp4" aria-label="Episode 1: The Long Pour">
               <track kind="captions" src="media/ep1-en.vtt" srclang="en" label="English" default />
             </video>
           </div>
@@ -259,7 +259,7 @@
         </div>
         <div class="openings">
           <figure class="opening" data-opening="a">
-            <video muted loop playsinline preload="none" poster="media/ep1.webp" src="media/open-a.mp4"></video>
+            <video muted loop playsinline preload="none" poster="media/ep1.webp" src="media/open-a.mp4" aria-label="Opening A: slow-motion kopi pour"></video>
             <figcaption>
               <b class="opening-name">Opening A</b>
               <span>A slow-motion close-up of the kopi arc.</span>
@@ -267,18 +267,18 @@
             </figcaption>
           </figure>
           <figure class="opening" data-opening="b">
-            <video muted loop playsinline preload="none" poster="media/ep1.webp" src="media/open-b.mp4"></video>
+            <video muted loop playsinline preload="none" poster="media/ep1.webp" src="media/open-b.mp4" aria-label="Opening B: buzzing phone"></video>
             <figcaption>
               <b class="opening-name">Opening B</b>
-              <span>A buzzing phone and a tired sigh.</span>
+              <span>The office worker and her buzzing phone.</span>
               <button type="button" class="loop-btn" aria-label="Play Opening B">Play</button>
             </figcaption>
           </figure>
           <figure class="opening" data-opening="c">
-            <video muted loop playsinline preload="none" poster="media/ep1.webp" src="media/open-c.mp4"></video>
+            <video muted loop playsinline preload="none" poster="media/ep1.webp" src="media/open-c.mp4" aria-label="Opening C: Abang Tapi close-up"></video>
             <figcaption>
               <b class="opening-name">Opening C</b>
-              <span>Abang Tapi looks at the camera, one eyebrow up.</span>
+              <span>A close-up of Abang Tapi with a mug in each hand.</span>
               <button type="button" class="loop-btn" aria-label="Play Opening C">Play</button>
             </figcaption>
           </figure>
@@ -287,16 +287,16 @@
     </section>
 
     <section id="festive" class="wrap festive">
-      <p class="kicker">Festive · 15 s</p>
+      <p class="kicker">Festive · 8 s</p>
       <h2>Chinese New Year</h2>
       <div class="player-grid">
         <div class="player">
-          <video controls playsinline preload="none" poster="media/cny.webp" src="media/cny.mp4">
+          <video controls playsinline preload="none" poster="media/cny.webp" src="media/cny.mp4" aria-label="Chinese New Year episode">
             <track kind="captions" src="media/cny.vtt" srclang="zh" label="中文 + English" default />
           </video>
         </div>
         <div class="side">
-          <p class="lede">Abang Tapi, in a red apron, hangs a lantern, then pours kopi for a family reunion table — grandma is served first.</p>
+          <p class="lede">Abang Tapi, in a red apron, pours kopi from a pot at a family reunion table — grandma is served first, and the family laughs.</p>
           <p class="vo-line">Voice-over in 中文: <span lang="zh">“新年快乐，团圆有你。”</span><br />Captions: “Happy new year — together again.”</p>
         </div>
       </div>
@@ -308,20 +308,20 @@
         <h2>Choose the ending</h2>
         <div class="player-grid">
           <div class="player">
-            <video id="ending-player" controls playsinline preload="none" poster="media/end.webp" src="media/end-setup.mp4">
+            <video id="ending-player" controls playsinline preload="none" poster="media/end.webp" src="media/end-setup.mp4" aria-label="Choose the ending">
               <track kind="captions" src="media/end-setup.vtt" srclang="en" label="English" default />
             </video>
           </div>
           <div class="side">
-            <p>A customer can't decide. Abang Tapi holds up one mug of kopi and one of teh, eyebrows up.</p>
+            <p>A customer in a blue polo can't decide. Abang Tapi holds up a mug in each hand.</p>
             <p class="ask" id="ask">Which one?</p>
             <div class="choices" role="group" aria-labelledby="ask">
               <button type="button" class="choice kopi" data-ending="kopi" aria-pressed="false">Kopi</button>
               <button type="button" class="choice teh" data-ending="teh" aria-pressed="false">Teh</button>
             </div>
             <div aria-live="polite">
-              <p class="outcome" data-outcome="kopi" hidden>Kopi: a dark, glossy kopi pour, and she nods.</p>
-              <p class="outcome" data-outcome="teh" hidden>Teh: an even longer teh tarik pour, and the whole shop claps.</p>
+              <p class="outcome" data-outcome="kopi" hidden>Kopi: a dark kopi pour into the glass, and he smiles.</p>
+              <p class="outcome" data-outcome="teh" hidden>Teh: an extra-long teh tarik pull, and his jaw drops.</p>
             </div>
             <p class="note">Watch the setup, then pick. Each button plays its own ending.</p>
           </div>

@@ -215,7 +215,8 @@
     .bar-menu-btn,
     .menu { display: none; }
   }
-  /* Least important in-page links leave the bar below 1280px (they stay in the menu and on the page). */
+  /* Least important in-page links leave the bar below 1280px. Below 1024px they are in the menu; at
+     1024–1279px the menu is hidden too, so they are reached by scrolling the page. */
   @media (min-width: 1280px) {
     .bar-links .bar-xl { display: inline; }
   }

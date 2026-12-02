@@ -125,8 +125,25 @@ test('every <video> passes the video rules', () => {
   assert.deepEqual(videoProblems(page), []);
 });
 
+test('every <video> has a short aria-label', () => {
+  assert.deepEqual(
+    root.querySelectorAll('video').map((v) => [v.getAttribute('src'), v.getAttribute('aria-label')]),
+    [
+      ['media/ep1-en.mp4', 'Episode 1: The Long Pour'],
+      ['media/open-a.mp4', 'Opening A: slow-motion kopi pour'],
+      ['media/open-b.mp4', 'Opening B: buzzing phone'],
+      ['media/open-c.mp4', 'Opening C: Abang Tapi close-up'],
+      ['media/cny.mp4', 'Chinese New Year episode'],
+      ['media/end-setup.mp4', 'Choose the ending'],
+    ],
+  );
+});
+
 test('3D cup: model-viewer from the pinned script, with AR and camera controls', () => {
-  assert.ok(root.querySelector(`script[type="module"][src="${MODEL_VIEWER}"]`), 'model-viewer script missing or not pinned');
+  const script = root.querySelector(`script[type="module"][src="${MODEL_VIEWER}"]`);
+  assert.ok(script, 'model-viewer script missing or not pinned');
+  assert.equal(script.getAttribute('crossorigin'), 'anonymous');
+  assert.match(script.getAttribute('integrity') ?? '', /^sha384-[A-Za-z0-9+/]{64}$/);
   const mv = root.querySelector('model-viewer');
   assert.equal(mv.getAttribute('src'), 'media/cup.glb');
   assert.ok(mv.hasAttribute('ar'));
@@ -218,6 +235,16 @@ test('setClip: the mall cut is muted with no track; phone gets its own captions;
   assert.equal(v.muted, false);
   assert.ok(!v.hasAttribute('muted'));
   assert.deepEqual(v.calls, ['pause', 'load']);
+});
+
+test('setClip: an accessible name, when given, replaces the old one; otherwise it is kept', async () => {
+  const { setClip } = await import('../../demos/ads/demo.js');
+  const v = fakeEl('video');
+  v.setAttribute('aria-label', 'Choose the ending');
+  setClip(v, ending('kopi'));
+  assert.equal(v.getAttribute('aria-label'), 'Choose the ending');
+  setClip(v, ending('teh'), { name: 'Ending: Teh' });
+  assert.equal(v.getAttribute('aria-label'), 'Ending: Teh');
 });
 
 test('press: aria-pressed is true on the chosen button only', async () => {

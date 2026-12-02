@@ -11,10 +11,12 @@ const CAPTIONS = {
 
 /**
  * Point a <video> at another clip and leave it paused. A clip with a captions track plays
- * with sound; a clip without one (the mall cut, captions burned in) is muted.
+ * with sound; a clip without one (the mall cut, captions burned in) is muted. `name`, when
+ * given, becomes the player's aria-label; otherwise the current label is kept.
  */
-export function setClip(video, { video: src, track }, { srclang = 'en', label = 'English' } = {}) {
+export function setClip(video, { video: src, track }, { srclang = 'en', label = 'English', name } = {}) {
   video.pause();
+  if (name) video.setAttribute('aria-label', name);
   for (const old of video.querySelectorAll('track')) old.remove();
   const silent = !track;
   video.muted = silent;
@@ -50,10 +52,11 @@ if (typeof document !== 'undefined') {
   const choose = (name, value) => {
     if (pick[name] === value) return;
     pick[name] = value;
-    setClip(player, episode(pick.lang, pick.screen), CAPTIONS[pick.lang]);
+    const shown = `${labelOf(langs, 'lang', pick.lang)} · ${labelOf(screens, 'screen', pick.screen)}`;
+    setClip(player, episode(pick.lang, pick.screen), { ...CAPTIONS[pick.lang], name: `Episode 1: The Long Pour, ${shown}` });
     press(langs, 'lang', pick.lang);
     press(screens, 'screen', pick.screen);
-    now.textContent = `Showing: ${labelOf(langs, 'lang', pick.lang)} · ${labelOf(screens, 'screen', pick.screen)}`;
+    now.textContent = `Showing: ${shown}`;
   };
   for (const b of langs) b.addEventListener('click', () => choose('lang', b.dataset.lang));
   for (const b of screens) b.addEventListener('click', () => choose('screen', b.dataset.screen));
@@ -114,7 +117,7 @@ if (typeof document !== 'undefined') {
   for (const b of endButtons) {
     b.addEventListener('click', () => {
       const choice = b.dataset.ending;
-      setClip(endPlayer, ending(choice));
+      setClip(endPlayer, ending(choice), { name: `Ending: ${b.textContent.trim()}` });
       press(endButtons, 'ending', choice);
       for (const o of outcomes) o.hidden = o.dataset.outcome !== choice;
       endPlayer.play().catch(() => {});
