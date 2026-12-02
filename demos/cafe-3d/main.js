@@ -266,6 +266,7 @@ function start() {
       effects.hideRings();
     }
     if (ui.openCard) ui.hideCard();
+    document.body.classList.add('focused'); // no tilt-shift blur on close-ups
     rig.focus(shop.anchors[id]).then((r) => {
       if (r !== 'done' || my !== request) return;
       if (id === 'menu') ui.showCard('menu', menuCardHTML(MENU), from);
@@ -281,6 +282,7 @@ function start() {
     ++request;
     backTimer = 0;
     ui.hideCard();
+    document.body.classList.remove('focused');
     rig.restore();
   };
   const startFilm = () => {

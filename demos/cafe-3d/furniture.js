@@ -307,7 +307,7 @@ export function createFurniture(mats, sockets) {
   const cat = new THREE.Mesh(catGeometry(), m.cat);
   cat.position.set(cc.x, cc.y + 0.47, cc.z);
   cat.rotation.y = 0.8;
-  cat.scale.setScalar(1.35);
+  cat.scale.setScalar(1.6);
   cat.castShadow = true;
   cat.visible = false;
   group.add(cat);
@@ -321,6 +321,7 @@ export function createFurniture(mats, sockets) {
   };
   hit.menu.position.set(mb.x + 0.6, mb.y, mb.z);
   hit.kopi.position.set(c.x, FLOOR + 1.2, c.z - 0.2);
+  hit.kopi.userData.ringAt = new THREE.Vector3(c.x + 0.45, FLOOR + 0.95, c.z + 0.2);
   hit.hours.position.set(ds.x - 0.15, ds.y, ds.z + 0.2);
   for (const [id, h] of Object.entries(hit)) {
     h.userData.id = id;

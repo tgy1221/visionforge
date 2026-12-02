@@ -62,8 +62,11 @@ export function createMoodController({ scene, renderer, shop, mats, quality, ini
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;
   sun.target.position.copy(centre);
+  // A soft cool fill from the back right, so the side away from the sun keeps its shape.
+  const fill = new THREE.DirectionalLight('#9fb4e6', 0);
+  fill.position.set(14, 9, -10);
   const sky = makeSky();
-  scene.add(hemi, sun, sun.target, sky);
+  scene.add(hemi, sun, sun.target, fill, sky);
   scene.fog = new THREE.Fog();
   scene.background = null;
   // Reflections come from this mood's own sky (puddles mirror a purple dusk, a blue morning), with a
@@ -110,6 +113,8 @@ export function createMoodController({ scene, renderer, shop, mats, quality, ini
     hemi.color.set(p.hemi.sky);
     hemi.groundColor.set(p.hemi.ground);
     hemi.intensity = p.hemi.intensity;
+    fill.color.set(p.hemi.sky);
+    fill.intensity = 0.15 + p.hemi.intensity * 0.45;
     scene.environmentIntensity = 0.35 + p.hemi.intensity * 0.4;
     L.interior.color.set(p.interior.color);
     L.interior.intensity = BASE.interior * p.interior.intensity;
@@ -126,7 +131,8 @@ export function createMoodController({ scene, renderer, shop, mats, quality, ini
     // Wet surfaces get smoother; the puddle shader (effects) does the rest.
     mats.asphalt.roughness = 1 - 0.62 * p.wetness;
     mats.walkway.roughness = 1 - 0.35 * p.wetness;
-    mats.roof.roughness = 1 - 0.45 * p.wetness;
+    mats.roof.roughness = 1 - 0.62 * p.wetness;
+    mats.roof.envMapIntensity = 1 + 0.8 * p.wetness;
     mats.concrete.roughness = 0.9 - 0.4 * p.wetness;
   };
 

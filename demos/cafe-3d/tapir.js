@@ -97,6 +97,18 @@ export function createTapir() {
   const shine = new THREE.MeshBasicMaterial({ color: '#ffffff' });
   const kopi = new THREE.MeshStandardMaterial({ color: KOPI, roughness: 0.18, transparent: true, opacity: 0.92 });
 
+  // A faint cool rim on the black fur, so his outline reads against a dark wall.
+  for (const m of [black, furBody]) {
+    m.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        totalEmissiveRadiance += vec3(0.22, 0.28, 0.4) * pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0) * 0.4;`,
+      );
+    };
+    m.customProgramCacheKey = () => 'tapir-rim';
+  }
+
   const shadowed = (m) => {
     m.castShadow = true;
     m.receiveShadow = true;
@@ -111,7 +123,7 @@ export function createTapir() {
   const pos = bodyGeo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i) * sy + cy;
-    const w = smooth(0.82, 0.845, y) * (1 - smooth(1.13, 1.155, y));
+    const w = smooth(0.95, 0.975, y) * (1 - smooth(1.15, 1.175, y)); // a band, black above and below
     tmp.copy(cb).lerp(cw, w);
     colors.push(tmp.r, tmp.g, tmp.b);
   }
@@ -143,7 +155,8 @@ export function createTapir() {
   skirt.scale.z = 0.78;
   skirt.position.y = 0.71;
   skirt.castShadow = true;
-  const band = shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.336, 0.018, 8, 48), apronPlain));
+  // Waistband round the front only (it ties at the sides).
+  const band = shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.336, 0.018, 8, 48, Math.PI), apronPlain));
   band.rotation.x = Math.PI / 2;
   band.scale.y = 0.88;
   band.position.y = 0.94;
@@ -155,23 +168,25 @@ export function createTapir() {
     loop.scale.set(1, 0.7, 1);
     bow.add(loop);
   }
-  bow.position.set(0, 0.94, -0.3);
+  bow.position.set(0.33, 0.93, 0);
+  bow.rotation.y = Math.PI / 2;
   torso.add(skirt, band, bow);
 
   // Head.
   const head = new THREE.Group();
-  head.position.set(0, 1.5, 0.03);
+  head.position.set(0, 1.5, 0.06);
+  head.rotation.x = 0.08;
   torso.add(head);
   const skull = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.22, 36, 28), black));
-  skull.scale.set(0.92, 0.9, 1.12);
+  skull.scale.set(0.86, 0.82, 1.34); // long and low, not a ball
   head.add(skull);
   // A long muzzle that runs into the tapir's soft, drooping snout.
   const muzzle = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.13, 28, 20), black));
   muzzle.scale.set(0.88, 0.82, 1.45);
-  muzzle.position.set(0, -0.05, 0.17);
+  muzzle.position.set(0, -0.06, 0.2);
   head.add(muzzle);
   const snoutCurve = new THREE.QuadraticBezierCurve3(
-    new THREE.Vector3(0, -0.03, 0.24), new THREE.Vector3(0, -0.02, 0.39), new THREE.Vector3(0, -0.12, 0.42));
+    new THREE.Vector3(0, -0.04, 0.29), new THREE.Vector3(0, -0.03, 0.42), new THREE.Vector3(0, -0.13, 0.46));
   const SEG = 20, RAD = 16;
   const snoutGeo = new THREE.TubeGeometry(snoutCurve, SEG, 1, RAD, false);
   const sp = snoutGeo.attributes.position;
@@ -189,24 +204,24 @@ export function createTapir() {
   head.add(shadowed(new THREE.Mesh(snoutGeo, black)));
   const tip = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.05, 20, 14), nose));
   tip.scale.set(1, 1, 0.8);
-  tip.position.set(0, -0.122, 0.42);
+  tip.position.set(0, -0.132, 0.46);
   head.add(tip);
   for (const s of [-1, 1]) {
     const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.01, 8, 6), eyeMat);
-    nostril.position.set(s * 0.018, -0.152, 0.432);
+    nostril.position.set(s * 0.018, -0.162, 0.472);
     head.add(nostril);
   }
   // Smile under the snout.
   const smile = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.007, 6, 20, Math.PI * 0.6), nose);
   smile.rotation.set(0.5, 0, Math.PI + Math.PI * 0.2);
-  smile.position.set(0, -0.14, 0.27);
+  smile.position.set(0, -0.15, 0.3);
   head.add(smile);
 
   // Eyes with highlights (blink = squash).
   const eyes = [];
   for (const s of [-1, 1]) {
     const eye = new THREE.Group();
-    eye.position.set(s * 0.118, 0.06, 0.15);
+    eye.position.set(s * 0.112, 0.05, 0.17);
     eye.rotation.y = s * 0.55;
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.042, 20, 16), eyeMat);
     ball.scale.set(1, 1.15, 0.55);
@@ -222,8 +237,8 @@ export function createTapir() {
   const ears = [];
   for (const s of [-1, 1]) {
     const ear = new THREE.Group();
-    ear.position.set(s * 0.14, 0.16, -0.09);
-    ear.rotation.z = -s * 0.35;
+    ear.position.set(s * 0.14, 0.1, -0.16); // set back on the sides of the head
+    ear.rotation.set(-0.25, 0, -s * 0.6);
     const inner = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.058, 18, 12), black));
     inner.scale.set(0.85, 1.2, 0.35);
     inner.position.y = 0.05;
@@ -268,7 +283,7 @@ export function createTapir() {
   const REST = { l: [-0.82, 0.12], r: [-0.82, -0.12] };
   // Pouring: the right hand lifts its mug high, the left brings the other across under it, so the
   // stream falls beside his snout rather than across his face.
-  const POUR = { l: [-1.2, 0.95], r: [-2.85, -0.12] };
+  const POUR = { l: [-1.2, 0.95], r: [-2.55, -0.2] };
   const setArms = (a, b, k) => {
     arms[0].pivot.rotation.set(THREE.MathUtils.lerp(a.l[0], b.l[0], k), 0, THREE.MathUtils.lerp(a.l[1], b.l[1], k));
     arms[1].pivot.rotation.set(THREE.MathUtils.lerp(a.r[0], b.r[0], k), 0, THREE.MathUtils.lerp(a.r[1], b.r[1], k));
@@ -349,7 +364,7 @@ export function createTapir() {
     if (twitchT >= 0) {
       twitchT += dt;
       const s = ears[twitchEar].position.x > 0 ? 1 : -1;
-      ears[twitchEar].rotation.z = -s * 0.35 - s * Math.sin(Math.min(1, twitchT / 0.3) * Math.PI) * 0.35;
+      ears[twitchEar].rotation.z = -s * 0.6 - s * Math.sin(Math.min(1, twitchT / 0.3) * Math.PI) * 0.3;
       if (twitchT > 0.3) {
         twitchT = -1;
         twitchIn = 4 + Math.random() * 6;

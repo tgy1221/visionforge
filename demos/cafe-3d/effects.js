@@ -32,6 +32,32 @@ function glowTexture(stretch = 1) {
   return t;
 }
 
+// A long, broken streak of light, as a lamp smears on wet tarmac.
+function streakTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 256;
+  const g = c.getContext('2d');
+  const img = g.createImageData(64, 256);
+  for (let y = 0; y < 256; y++) {
+    const v = y / 255;
+    const along = Math.pow(Math.sin(Math.PI * Math.min(1, v * 1.15)), 0.7) * (1 - v * 0.55);
+    const wobble = Math.sin(y * 0.21) * 2 + Math.sin(y * 0.057) * 3;
+    const broken = 0.55 + 0.45 * Math.abs(Math.sin(y * 0.13 + Math.sin(y * 0.031) * 2));
+    for (let x = 0; x < 64; x++) {
+      const d = (x - 32 - wobble) / 9;
+      const a = Math.exp(-d * d) * along * broken;
+      const i = (y * 64 + x) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+      img.data[i + 3] = Math.min(255, a * 255);
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 function ringTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -162,7 +188,9 @@ function makeParticles({ bases, perBase, kind }) {
       uniform float uOpacity;
       varying float vA;
       void main() {
-        float d = length(gl_PointCoord - 0.5);
+        vec2 p = gl_PointCoord - 0.5;
+        p.x += sin(p.y * 9.0 + vA * 6.0) * 0.08;
+        float d = length(p * vec2(${steam ? '2.4' : '1.0'}, 1.0));
         float a = smoothstep(0.5, 0.0, d) * vA * uOpacity;
         gl_FragColor = vec4(uColor, a);
         #include <colorspace_fragment>
@@ -232,11 +260,12 @@ export function createEffects({ quality, shop, mats, onBike = () => {} }) {
 
   // Wet reflections: soft streaks on the ground under each light, stretched toward the viewer.
   const glow = glowTexture(1);
+  const streak = streakTexture();
   const reflections = [];
   const addReflection = ({ x, y, z, color, width, length, light }) => {
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ map: glow, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }),
+      new THREE.MeshBasicMaterial({ map: streak, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }),
     );
     m.renderOrder = 2;
     group.add(m);
@@ -245,9 +274,10 @@ export function createEffects({ quality, shop, mats, onBike = () => {} }) {
     return r;
   };
   const L = shop.lights;
-  addReflection({ x: L.streetLamp.position.x, y: 0.012, z: L.streetLamp.position.z, color: '#ffb35c', width: 1.3, length: 6.5, light: L.streetLamp });
-  addReflection({ x: L.lantern.position.x, y: FLOOR + 0.012, z: L.lantern.position.z + 0.2, color: '#ff5a2a', width: 0.6, length: 2.2, light: L.lantern });
-  const shopGlow = addReflection({ x: -0.2, y: 0.014, z: 2.9, color: '#ffb46a', width: 4.6, length: 6.5, light: L.interior });
+  addReflection({ x: L.streetLamp.position.x, y: 0.012, z: L.streetLamp.position.z, color: '#ffb35c', width: 0.9, length: 9, light: L.streetLamp });
+  addReflection({ x: L.lantern.position.x, y: FLOOR + 0.012, z: L.lantern.position.z + 0.2, color: '#ff5a2a', width: 0.45, length: 3.2, light: L.lantern });
+  const shopGlow = addReflection({ x: -1.1, y: 0.014, z: 2.7, color: '#ffb46a', width: 1.6, length: 7, light: L.interior });
+  const shopGlow2 = addReflection({ x: 1.3, y: 0.014, z: 2.7, color: '#ffb46a', width: 1.3, length: 6, light: L.interior });
 
   // A motorbike passing along the front road at dusk and night: headlight, beam, light and reflection.
   const bike = new THREE.Group();
@@ -277,7 +307,7 @@ export function createEffects({ quality, shop, mats, onBike = () => {} }) {
   const ringTex = ringTexture();
   const rings = shop.hitTargets.map((h) => {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false }));
-    s.position.copy(h.position);
+    s.position.copy(h.userData.ringAt || h.position);
     s.renderOrder = 10;
     s.userData.id = h.userData.id;
     group.add(s);
@@ -386,12 +416,12 @@ export function createEffects({ quality, shop, mats, onBike = () => {} }) {
       // Reflections lie along the line from the light to the camera.
       camera.getWorldPosition(cam);
       for (const r of reflections) {
-        const k = r.light ? Math.min(1.5, r.light.intensity / (r === shopGlow ? 13 : r.light === L.lantern ? 6 : 45)) : r.strength;
-        r.mesh.material.opacity = mood.wetness * k * (r === shopGlow ? 0.6 : 1);
+        const k = r.light ? Math.min(1.5, r.light.intensity / (r.light === L.interior ? 13 : r.light === L.lantern ? 6 : 45)) : r.strength;
+        r.mesh.material.opacity = mood.wetness * k * (r === shopGlow || r === shopGlow2 ? 0.8 : 1.1);
         r.mesh.visible = r.mesh.material.opacity > 0.01;
         if (!r.mesh.visible) continue;
         dir.set(cam.x - r.at.x, 0, cam.z - r.at.z).normalize();
-        r.mesh.position.copy(r.at).addScaledVector(dir, r.length * 0.42);
+        r.mesh.position.copy(r.at).addScaledVector(dir, r.length * 0.45);
         r.mesh.rotation.y = Math.atan2(dir.x, dir.z);
         r.mesh.scale.set(r.width, 1, r.length);
       }

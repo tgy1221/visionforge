@@ -153,11 +153,12 @@ function plaster(o) {
     let height = 0.6 + (m - 0.5) * 0.12;
     let rough = 0.88;
     // Painted dado band near the floor.
+    let k = 0.9 + (m - 0.5) * 0.35;
     if (v > dadoTop) {
       c = dado;
       rough = 0.55;
+      k = 0.92 + (m - 0.5) * 0.12; // enamel paint: even, not blotchy
     }
-    let k = 0.9 + (m - 0.5) * 0.35;
     // Water streaks running down from the top.
     if (streaks) {
       const s = sampleField(sF, u, v);

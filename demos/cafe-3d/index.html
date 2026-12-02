@@ -38,7 +38,8 @@
       -webkit-backdrop-filter: blur(2.5px); backdrop-filter: blur(2.5px); }
     .lens::before { top: 0; -webkit-mask-image: linear-gradient(to bottom, #000, transparent); mask-image: linear-gradient(to bottom, #000, transparent); }
     .lens::after { bottom: 0; -webkit-mask-image: linear-gradient(to top, #000, transparent); mask-image: linear-gradient(to top, #000, transparent); }
-    body.tier-low .lens::before, body.tier-low .lens::after { display: none; }
+    body.tier-low .lens::before, body.tier-low .lens::after, body.focused .lens::before, body.focused .lens::after { display: none; }
+    body[data-mood="morning"] .lens { background: radial-gradient(ellipse 80% 75% at 50% 55%, transparent 60%, rgba(40, 30, 20, 0.22) 100%); }
     .hud.top { top: 0; justify-content: space-between; flex-wrap: wrap; }
     .hud.bottom { bottom: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); flex-direction: column; align-items: stretch; }
     .brand { font-family: Fraunces, serif; font-weight: 700; font-size: 20px; padding: 5px 14px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); }

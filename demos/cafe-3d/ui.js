@@ -28,6 +28,7 @@ export function initUI({ onMood, onSound, onHotspot, onClose, onFilm }) {
 
   return {
     setMood(id) {
+      document.body.dataset.mood = id;
       pills.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mood === id)));
     },
     setSound(on) {

@@ -334,7 +334,7 @@ export function createBuilding(mats) {
       new THREE.Vector3(-0.5, FLOOR, -6.1),
       new THREE.Vector3(0.9, FLOOR, 0.95),
     ],
-    walkwayChair: new THREE.Vector3(2.05, FLOOR, 0.75),
+    walkwayChair: new THREE.Vector3(-0.35, FLOOR, 1.15), // in the shop's light, by the counter
   };
   return { group, lights: { lantern, streetLamp }, sockets };
 }
