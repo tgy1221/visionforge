@@ -243,13 +243,14 @@ function pandanChiffon() {
   wedge.position.set(0, 0.004, -(R + r) / 2 + 0.004); // the slice's middle over the plate's centre
   g.add(wedge);
 
-  // A cake fork beside it.
+  // A cake fork lying in front of the slice, wholly on the flat middle of the plate (inside r 0.079, where the
+  // rim starts to rise), so no part of it cuts into the rim.
   const fork = new THREE.Group();
   fork.add(mesh(new THREE.BoxGeometry(0.075, 0.0018, 0.0065), m.steel, (x) => x.position.set(0.035, 0, 0)));
   for (let i = 0; i < 3; i++) fork.add(mesh(new THREE.BoxGeometry(0.026, 0.0016, 0.0014), m.steel, (x) => x.position.set(-0.012, 0, (i - 1) * 0.003)));
   fork.add(mesh(new THREE.BoxGeometry(0.006, 0.0018, 0.009), m.steel, (x) => x.position.set(0.001, 0, 0)));
-  fork.position.set(0.02, 0.0055, 0.06);
-  fork.rotation.y = -0.25;
+  fork.position.set(-0.024, 0.0055, 0.052); // the fork runs x -0.025 … 0.0725, so this centres it
+  fork.rotation.y = 0.08;
   g.add(fork);
   return { group: g };
 }
