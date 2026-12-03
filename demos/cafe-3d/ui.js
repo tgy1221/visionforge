@@ -32,8 +32,13 @@ export function initUI({ onMood, onSound, onHotspot, onClose, onFilm }) {
       pills.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mood === id)));
     },
     setSound(on) {
-      sound.setAttribute('aria-pressed', String(on));
-      sound.textContent = on ? 'Sound on' : 'Sound';
+      sound.setAttribute('aria-pressed', String(on)); // the pressed look and state say on/off; the label stays
+    },
+    // A polite note for screen readers when something happens without a card (the kopi pull).
+    announce(text) {
+      const s = $('#status');
+      s.textContent = '';
+      setTimeout(() => (s.textContent = text), 50);
     },
     setFilm(on) {
       document.body.classList.toggle('filming', on);

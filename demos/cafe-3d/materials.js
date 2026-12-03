@@ -1,5 +1,5 @@
 // Kopi Contoh in 3D — one registry of materials, shared by the building and the furniture.
-// Photo textures (Task 10) swap maps on these same materials, so nothing else needs to know.
+// Photo textures swap maps on these same materials, so nothing else needs to know.
 import * as THREE from 'three';
 
 export function createMaterials(tex) {

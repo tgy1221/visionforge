@@ -1,7 +1,6 @@
 // Kopi Contoh in 3D — entry point: renderer, camera, controls and the frame loop.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CAMERA, MOODS, DEFAULT_MOOD, QUALITY, MENU, HOURS } from './data.js';
 import { createTapir } from './tapir.js';
 import { makeCodeTextures } from './textures-code.js';
@@ -15,7 +14,8 @@ import { createSound } from './sound.js';
 import { initUI } from './ui.js';
 import { menuCardHTML, hoursCardHTML } from './cards.js';
 import { viewToPosition } from './tween.js';
-import { pickTier, createGovernor } from './perf.js';
+import { pickTier, createGovernor, wantsAntialias } from './perf.js';
+import { createTapGesture } from './gesture.js';
 import { loadPhotoTextures } from './textures-photo.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -45,28 +45,46 @@ function makeClock() {
   };
 }
 
-function webglAvailable() {
+// Probe WebGL2 once, read what the tier choice needs, then let the probe context go.
+function probeWebGL() {
   try {
     const c = document.createElement('canvas');
-    return !!(window.WebGL2RenderingContext && c.getContext('webgl2'));
+    const gl = window.WebGL2RenderingContext && c.getContext('webgl2');
+    if (!gl) return null;
+    const info = { maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE) };
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return info;
   } catch {
-    return false;
+    return null;
   }
 }
 
-if (!webglAvailable()) {
+// Shown when 3D can't run here: the still illustration and the café link.
+function showFallback() {
   $('#no-webgl').hidden = false;
-  hideLoading();
-} else if (params.get('debug') === 'tapir') {
-  tapirStudio();
-} else if (params.get('debug') === 'textures') {
-  textureStudio();
-} else {
-  start();
+  $('#loading')?.remove();
 }
 
+const gpu = probeWebGL();
+if (!gpu) showFallback();
+else {
+  try {
+    if (params.get('debug') === 'tapir') await tapirStudio();
+    else if (params.get('debug') === 'textures') await textureStudio();
+    else {
+      start(gpu);
+      $('#no-webgl').hidden = true; // in case a slow network tripped the page's watchdog first
+    }
+  } catch (err) {
+    console.error(err);
+    showFallback();
+  }
+}
+window.__cafeStarted = true; // the page's watchdog stands down
+
 // ?debug=tapir — Abang Tapi alone on a turntable under studio light (&angle=<deg> to hold a view).
-function tapirStudio() {
+async function tapirStudio() {
+  const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
   const main = $('#scene');
   const canvas = $('#view');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -138,7 +156,8 @@ function tapirStudio() {
 }
 
 // ?debug=textures — every code texture on a lit plane, repeated 2×2 so seams would show (&size=512|1024).
-function textureStudio() {
+async function textureStudio() {
+  const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
   const main = $('#scene');
   const canvas = $('#view');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -193,21 +212,21 @@ function textureStudio() {
   renderer.setAnimationLoop(() => renderer.render(scene, camera));
 }
 
-function start() {
+function start(gpu) {
   const main = $('#scene');
   const canvas = $('#view');
   // ?motion=reduce imitates the system setting for testing.
   const reduceMotion = params.get('motion') === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: window.devicePixelRatio < 2, powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  // Quality tier per device (?quality=low|mid|high overrides), then a governor that trims the pixel
-  // ratio whenever frames run slow.
+  // Quality tier per device (?quality=low|mid|high overrides), chosen before the renderer so antialiasing
+  // can follow the pixel ratio actually rendered; then a governor trims that ratio when frames run slow.
   const isMobile = window.matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-  const tier = pickTier({ isMobile, deviceMemory: navigator.deviceMemory, cores: navigator.hardwareConcurrency, maxTextureSize: renderer.capabilities.maxTextureSize, override: params.get('quality') });
+  const tier = pickTier({ isMobile, deviceMemory: navigator.deviceMemory, cores: navigator.hardwareConcurrency, maxTextureSize: gpu.maxTextureSize, override: params.get('quality') });
   const quality = QUALITY[tier];
   document.body.classList.add(`tier-${tier}`);
   const maxDpr = Math.min(window.devicePixelRatio, quality.maxDpr);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: wantsAntialias(window.devicePixelRatio, quality.maxDpr), powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setPixelRatio(maxDpr);
   const governor = createGovernor({ minDpr: Math.min(0.75, maxDpr), maxDpr });
 
@@ -249,7 +268,15 @@ function start() {
   };
   scene.add(effects.group);
   tex.ready.then(() => (renderer.shadowMap.needsUpdate = true));
-  if (tier === 'low') renderer.shadowMap.type = THREE.BasicShadowMap; // cheapest shadows on slow phones
+  if (tier === 'low') {
+    // Slow phones: cheapest shadows, and only the lights that carry the scene.
+    renderer.shadowMap.type = THREE.BasicShadowMap;
+    shop.lights.spill.visible = false;
+    shop.lights.interiorFill.visible = false;
+    moods.fill.visible = false;
+  }
+  // The lens vignette follows the mood the scene settles on (also during the film).
+  moods.subscribe((p, id) => (document.body.dataset.mood = id));
   const film = createFilm({ rig, moods, shop, CAMERA });
 
   // Tap spots: the same action from the 3D view and from the Explore buttons.
@@ -271,9 +298,12 @@ function start() {
       if (r !== 'done' || my !== request) return;
       if (id === 'menu') ui.showCard('menu', menuCardHTML(MENU), from);
       else if (id === 'hours') ui.showCard('hours', hoursCardHTML(HOURS), from);
-      else shop.tapir.pull().then(() => {
-        if (my === request && rig.focused === shop.anchors.kopi) backTimer = 1.2; // then fly back
-      });
+      else {
+        ui.announce('Abang Tapi is pulling a kopi.');
+        shop.tapir.pull().then(() => {
+          if (my === request && rig.focused === shop.anchors.kopi) backTimer = 1.2; // then fly back
+        });
+      }
     });
   };
   const close = () => {
@@ -288,6 +318,8 @@ function start() {
   const startFilm = () => {
     if (reduceMotion || film.playing) return;
     ++request;
+    backTimer = 0;
+    document.body.classList.remove('focused');
     ui.hideCard();
     ui.hideHint();
     ui.setFilm(true);
@@ -313,21 +345,20 @@ function start() {
   ui.setMood(moods.current);
   if (reduceMotion) $('#film').hidden = true;
 
-  // Taps on the canvas: a press that moves less than 6 px is a tap, anything else is a drag.
+  // Taps on the canvas: one finger, pressed and lifted within 6 px. Drags and pinches are not taps.
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  let down = null;
+  const taps = createTapGesture();
   canvas.addEventListener('pointerdown', (e) => {
-    down = { x: e.clientX, y: e.clientY };
+    taps.down(e.pointerId, e.clientX, e.clientY);
     if (film.playing) stopFilm();
   });
+  canvas.addEventListener('pointercancel', (e) => taps.cancel(e.pointerId));
   canvas.addEventListener('pointerup', (e) => {
-    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) {
-      if (down) ui.hideHint();
-      down = null;
+    if (!taps.up(e.pointerId, e.clientX, e.clientY)) {
+      ui.hideHint();
       return;
     }
-    down = null;
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
@@ -346,7 +377,7 @@ function start() {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     rig.setAspect(width / height);
-    effects.setViewport(height * renderer.getPixelRatio(), CAMERA.fov);
+    effects.setViewport(height * renderer.getPixelRatio(), CAMERA.fov, width / height);
   };
   new ResizeObserver(resize).observe(main);
   resize();
@@ -368,11 +399,13 @@ function start() {
   if (debug) debug.hidden = false;
   let frames = 0;
   let last = performance.now();
-  window.__scene = { scene, camera, renderer, shop, controls, mats, moods, rig, effects, film, hotspot, close, sound };
   const clock = makeClock();
   let t = 0;
+  let tFx = 0; // effect time: rain and steam run slower under reduced motion
+  const fxRate = reduceMotion ? 0.4 : 1;
   const step = (dt) => {
     t += dt;
+    tFx += dt * fxRate;
     simMs += dt * 1000;
     shop.update(dt, t);
     moods.update(dt);
@@ -380,16 +413,17 @@ function start() {
     rig.update(dt);
     if (backTimer > 0 && (backTimer -= dt) <= 0) close();
     effects.setMood(moods.shown);
-    effects.update(dt, t, camera);
+    effects.update(dt * fxRate, tFx, camera);
     if (!rig.busy) controls.update();
   };
-  // Debug: step time by hand when the tab is throttled (hidden pane), then draw one frame.
-  window.__advance = (seconds) => {
-    for (let i = 0; i < Math.round(seconds * 60); i++) {
-      step(1 / 60);
-    }
-    renderer.render(scene, camera);
-  };
+  // ?debug only: hooks for checking the scene by hand (and stepping time when the tab is throttled).
+  if (debug) {
+    window.__scene = { scene, camera, renderer, shop, controls, mats, moods, rig, effects, film, hotspot, close, sound };
+    window.__advance = (seconds) => {
+      for (let i = 0; i < Math.round(seconds * 60); i++) step(1 / 60);
+      renderer.render(scene, camera);
+    };
+  }
 
   let firstFrameMs = 0;
   let fps = 0;
@@ -464,5 +498,5 @@ function start() {
     lostNote.hidden = true;
     setRunning();
   });
-  window.__perf = { get tier() { return tier; }, get fps() { return fps; }, get dpr() { return renderer.getPixelRatio(); }, get firstFrameMs() { return firstFrameMs; }, get running() { return running; } };
+  if (debug) window.__perf = { get tier() { return tier; }, get fps() { return fps; }, get dpr() { return renderer.getPixelRatio(); }, get firstFrameMs() { return firstFrameMs; }, get running() { return running; } };
 }

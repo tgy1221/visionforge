@@ -88,12 +88,12 @@ export const MOODS = {
 // Picked per device in perf.js; ?quality=low|mid|high overrides.
 export const QUALITY = {
   low: { maxDpr: 1, rainDrops: 500, shadowMapSize: 512, photo: 'low', textureSize: 512 },
-  mid: { maxDpr: 1.5, rainDrops: 1200, shadowMapSize: 1024, photo: 'low', textureSize: 1024 },
+  mid: { maxDpr: 1.5, rainDrops: 1200, shadowMapSize: 1024, photo: 'low', textureSize: 512 },
   high: { maxDpr: 2, rainDrops: 2500, shadowMapSize: 2048, photo: 'high', textureSize: 1024 },
 };
 
-// CC0 photo textures from Poly Haven, layered over the code-drawn ones after the first frame
-// (Yuan approved the download 2026-12-02). Files: textures/<id>-<map>-<size>.webp. `code` is the code
+// CC0 photo textures from Poly Haven, layered over the code-drawn ones after the first frame.
+// Files: textures/<id>-<map>-<size>.webp. `code` is the code
 // texture each replaces or adds relief to; `metres` is the photo's real-world size.
 const SIZES = { high: 1024, low: 512 };
 export const PHOTO_TEXTURES = [

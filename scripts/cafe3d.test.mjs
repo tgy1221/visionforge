@@ -326,3 +326,52 @@ test('photo textures are listed, CC0, and within the size budget', async () => {
   assert.ok(totals.high <= 2.6 * 1024 * 1024, `high ${totals.high}`);
   assert.ok(totals.low <= 1.1 * 1024 * 1024, `low ${totals.low}`);
 });
+
+test('antialias follows the pixel ratio actually rendered, not the screen', async () => {
+  const { wantsAntialias } = await perf();
+  assert.equal(wantsAntialias(3, 1.5), true); // phone: renders at 1.5 → needs MSAA
+  assert.equal(wantsAntialias(2.75, 1), true);
+  assert.equal(wantsAntialias(2, 2), false); // laptop retina at 2 → enough pixels already
+  assert.equal(wantsAntialias(1, 2), true);
+});
+
+// gesture.js: a tap is one pointer, pressed and lifted within 6 px, with no second finger involved.
+const gesture = () => import('../demos/cafe-3d/gesture.js');
+
+test('a short single-pointer press is a tap; a drag is not', async () => {
+  const { createTapGesture } = await gesture();
+  const g = createTapGesture();
+  g.down(1, 100, 100);
+  assert.equal(g.up(1, 103, 104), true);
+  g.down(2, 100, 100);
+  assert.equal(g.up(2, 120, 100), false);
+});
+
+test('a pinch is never a tap, even for the finger that stayed still', async () => {
+  const { createTapGesture } = await gesture();
+  const g = createTapGesture();
+  g.down(1, 100, 100);
+  g.down(2, 200, 200);
+  assert.equal(g.up(2, 260, 260), false);
+  assert.equal(g.up(1, 100, 100), false);
+  // The next single tap works again.
+  g.down(3, 50, 50);
+  assert.equal(g.up(3, 50, 50), true);
+});
+
+test('a cancelled pointer is not a tap', async () => {
+  const { createTapGesture } = await gesture();
+  const g = createTapGesture();
+  g.down(1, 10, 10);
+  g.cancel(1);
+  assert.equal(g.up(1, 10, 10), false);
+});
+
+test('the page falls back to the still picture if 3D cannot start, and pins three.js by hash', () => {
+  const html = readFileSync('demos/cafe-3d/index.html', 'utf8');
+  assert.match(html, /HTMLScriptElement\.supports\('importmap'\)/);
+  assert.match(html, /__cafeStarted/);
+  assert.match(html, /"integrity": \{[\s\S]*three\.module\.min\.js": "sha384-/);
+  assert.match(html, /three\.core\.min\.js": "sha384-/);
+  assert.doesNotMatch(html, /<canvas[^>]*tabindex/);
+});

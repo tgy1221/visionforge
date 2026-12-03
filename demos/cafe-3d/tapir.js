@@ -391,10 +391,9 @@ export function createTapir() {
       if (p >= PULL_SECONDS) {
         head.rotation.x = 0;
         buildStream(0);
-        setArms(REST, REST, 0);
-        placeMugs(0);
         const done = pulling;
         pulling = null;
+        settlePose();
         done.resolve();
       }
       return;
@@ -424,15 +423,17 @@ export function createTapir() {
     return promise;
   }
 
-  function setPose(p) {
-    pose = p === 'wipe' ? 'wipe' : 'idle';
-    cloth.visible = pose === 'wipe' && !pulling;
+  // Arms, mugs and cloth for the current pose (wipe: the cloth is in hand, the mugs moved clear).
+  function settlePose() {
+    cloth.visible = pose === 'wipe';
     setArms(REST, REST, 0);
     placeMugs(0);
-    if (pose === 'wipe') {
-      // Mugs stay put on the counter; move them clear of the wiping hand.
-      mugs[1].position.x -= 0.1;
-    }
+    if (pose === 'wipe') mugs[1].position.x -= 0.1;
+  }
+
+  function setPose(p) {
+    pose = p === 'wipe' ? 'wipe' : 'idle';
+    if (!pulling) settlePose(); // mid-pull, the pull settles into the new pose when it ends
   }
 
   placeMugs(0);

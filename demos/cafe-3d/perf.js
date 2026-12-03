@@ -63,3 +63,8 @@ export function createGovernor({ minDpr = 0.75, maxDpr = 2, start = maxDpr, now 
     },
   };
 }
+
+// MSAA is worth it whenever the canvas actually renders below 2× (phones capped at 1–1.5 by their tier).
+export function wantsAntialias(devicePixelRatio, maxDpr) {
+  return Math.min(devicePixelRatio, maxDpr) < 2;
+}

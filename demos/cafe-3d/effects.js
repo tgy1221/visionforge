@@ -351,6 +351,7 @@ export function createEffects({ quality, shop, mats, onBike = () => {} }) {
 
   let rainK = 0;
   let mood = null;
+  let ringScale = 1;
   const cam = new THREE.Vector3();
   const dir = new THREE.Vector3();
 
@@ -361,7 +362,8 @@ export function createEffects({ quality, shop, mats, onBike = () => {} }) {
       ringsOn = false;
       rings.forEach((r) => (r.visible = false));
     },
-    setViewport(heightPx, fovDeg) {
+    setViewport(heightPx, fovDeg, aspect = 1.5) {
+      ringScale = Math.min(1, Math.max(0.55, aspect / 1.3)); // rings are sized by screen height; keep them small on tall phones
       const s = heightPx / (2 * Math.tan((fovDeg * Math.PI) / 360));
       steam.material.uniforms.uScale.value = s;
       dust.material.uniforms.uScale.value = s;
@@ -436,7 +438,7 @@ export function createEffects({ quality, shop, mats, onBike = () => {} }) {
       windowGlow.visible = windowGlow.material.opacity > 0.01;
 
       if (ringsOn) {
-        const s = 0.03 + Math.sin(t * 2.4) * 0.005;
+        const s = (0.03 + Math.sin(t * 2.4) * 0.005) * ringScale;
         rings.forEach((r, i) => {
           r.scale.setScalar(s + i * 0.0);
           r.material.opacity = 0.65 + Math.sin(t * 2.4 + i) * 0.25;

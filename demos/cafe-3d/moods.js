@@ -78,6 +78,7 @@ export function createMoodController({ scene, renderer, shop, mats, quality, ini
   envGlow.position.set(0, 4, -60);
   envScene.add(envSky, envGlow);
   let envFor = null;
+  let envTarget = null;
   const makeEnvironment = (p = envFor) => {
     if (!p) return;
     envFor = p;
@@ -86,9 +87,11 @@ export function createMoodController({ scene, renderer, shop, mats, quality, ini
     u.horizon.value.set(p.sky.horizon);
     u.ground.value.set(p.fog.color);
     envGlow.material.color.set(p.interior.color).multiplyScalar(0.25 * p.interior.intensity * (1 - Math.min(1, p.sun.intensity / 3)));
-    const old = scene.environment;
-    scene.environment = pmrem.fromScene(envScene, 0.04).texture;
-    old?.dispose();
+    // Keep the render target: disposing only its texture frees nothing on the GPU.
+    const next = pmrem.fromScene(envScene, 0.04);
+    scene.environment = next.texture;
+    envTarget?.dispose();
+    envTarget = next;
   };
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -163,6 +166,7 @@ export function createMoodController({ scene, renderer, shop, mats, quality, ini
   return {
     sun,
     hemi,
+    fill,
     sky,
     get current() {
       return current;

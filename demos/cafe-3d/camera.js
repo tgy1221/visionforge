@@ -21,6 +21,13 @@ export function createCameraRig({ camera, controls, CAMERA, reducedMotion, now }
     camera.lookAt(look);
   };
   const placeView = (view) => place(V().fromArray(viewToPosition(view, CAMERA.target)), target0);
+  const flushInertia = () => {
+    if (mode !== 'orbit') return;
+    const d = controls.enableDamping;
+    controls.enableDamping = false;
+    controls.update(); // applies what's left of a fling now, so it can't land after a return
+    controls.enableDamping = d;
+  };
   const handOver = () => {
     // Give the camera back to OrbitControls without a jump from leftover damping.
     controls.enabled = true;
@@ -99,6 +106,7 @@ export function createCameraRig({ camera, controls, CAMERA, reducedMotion, now }
     focus(anchor) {
       const my = ++token;
       if (mode === 'intro') tw.cancel();
+      flushInertia();
       if (!saved) saved = { pos: camera.position.clone(), look: controls.target.clone() };
       const fromPos = camera.position.clone();
       const fromLook = controls.target.clone();
@@ -134,6 +142,7 @@ export function createCameraRig({ camera, controls, CAMERA, reducedMotion, now }
       tw.cancel();
       token++;
       if (on) {
+        flushInertia();
         mode = 'film';
         controls.enabled = false;
         saved = null;

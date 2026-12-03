@@ -38,7 +38,7 @@
       -webkit-backdrop-filter: blur(2.5px); backdrop-filter: blur(2.5px); }
     .lens::before { top: 0; -webkit-mask-image: linear-gradient(to bottom, #000, transparent); mask-image: linear-gradient(to bottom, #000, transparent); }
     .lens::after { bottom: 0; -webkit-mask-image: linear-gradient(to top, #000, transparent); mask-image: linear-gradient(to top, #000, transparent); }
-    body.tier-low .lens::before, body.tier-low .lens::after, body.focused .lens::before, body.focused .lens::after { display: none; }
+    body:not(.tier-high) .lens::before, body:not(.tier-high) .lens::after, body.focused .lens::before, body.focused .lens::after { display: none; }
     body[data-mood="morning"] .lens { background: radial-gradient(ellipse 80% 75% at 50% 55%, transparent 60%, rgba(40, 30, 20, 0.22) 100%); }
     .hud.top { top: 0; justify-content: space-between; flex-wrap: wrap; }
     .hud.bottom { bottom: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); flex-direction: column; align-items: stretch; }
@@ -93,9 +93,27 @@
       "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js",
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/"
+      },
+      "integrity": {
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js": "sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js": "sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/controls/OrbitControls.js": "sha384-4rziNxOBZKQ69i+w+f89KJ55TCYquwchVbByQwmaOeIOXdOU2PLDn3kOfXHwIJC9",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/utils/BufferGeometryUtils.js": "sha384-7hDmXj1Pzh+247/oGQWqojXH2XGbc0fOGrcNmbi5ly2QK0IC1ouPa/niSKBka6nl",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/environments/RoomEnvironment.js": "sha384-/H49oz0ZtMgJNgMZ+OhhuMuKBOsaiC3kY0/PZSvgJJXAOJJwmSBJjzlV5lJul3MB"
       }
     }
   </script>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js" crossorigin="anonymous" integrity="sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js" crossorigin="anonymous" integrity="sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6" />
+  <link rel="modulepreload" href="main.js" />
+  <link rel="modulepreload" href="shop.js" />
+  <link rel="modulepreload" href="building.js" />
+  <link rel="modulepreload" href="geom.js" />
+  <link rel="modulepreload" href="furniture.js" />
+  <link rel="modulepreload" href="tapir.js" />
+  <link rel="modulepreload" href="textures-code.js" />
+  <link rel="modulepreload" href="moods.js" />
+  <link rel="modulepreload" href="effects.js" />
 </head>
 <body>
   <div class="demo-banner" role="note">
@@ -105,7 +123,7 @@
 
   <main id="scene">
     <h1 class="sr-only">Kopi Contoh, a made-up kopitiam in 3D</h1>
-    <canvas id="view" tabindex="0" aria-label="3D view of the Kopi Contoh kopitiam. Drag to turn, pinch or scroll to zoom."></canvas>
+    <canvas id="view" role="img" aria-label="3D view of the Kopi Contoh kopitiam. Drag to turn, pinch or scroll to zoom. The buttons below do everything the 3D view does."></canvas>
     <div class="lens" aria-hidden="true"></div>
 
     <div class="hud top">
@@ -157,9 +175,26 @@
       <a class="cafe-link" href="../cafe/">Visit the café site</a>
     </div>
     <button id="lost" type="button" hidden>The 3D view stopped. Tap to reload it.</button>
+    <p id="status" class="sr-only" aria-live="polite"></p>
     <div id="debug" hidden></div>
   </main>
 
+  <script>
+    // If 3D can't start here (no import maps, the CDN blocked or offline, an error), show the still
+    // picture and the café link instead of an endless "Opening the shop…".
+    (function () {
+      function fallback() {
+        var n = document.getElementById('no-webgl');
+        var l = document.getElementById('loading');
+        if (n) n.hidden = false;
+        if (l) l.remove();
+      }
+      if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) return fallback();
+      setTimeout(function () {
+        if (!window.__cafeStarted) fallback();
+      }, 15000);
+    })();
+  </script>
   <script type="module" src="main.js"></script>
 </body>
 </html>
