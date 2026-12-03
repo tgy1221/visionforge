@@ -104,7 +104,8 @@ for (const [f, { root, ids, base }] of pages) {
       if (!r) continue;
       if (r.bad) { err(f, r.bad); continue; }
       if (!fileSet.has(r.path)) { err(f, `broken ${attr}="${ref}" (no ${r.path} in build)`); continue; }
-      if (r.hash && pages.has(r.path) && !pages.get(r.path).ids.has(r.hash)) err(f, `broken anchor ${attr}="${ref}"`);
+      // "#/cart"-style hashes are screens of a one-page demo (the shop), not element ids.
+      if (r.hash && !r.hash.startsWith('/') && pages.has(r.path) && !pages.get(r.path).ids.has(r.hash)) err(f, `broken anchor ${attr}="${ref}"`);
     }
   }
   if (root.querySelector('link[href$="tailwind.css"]') && root.querySelector('head > :last-child')?.getAttribute('href')?.endsWith('tailwind.css') !== true) {
