@@ -204,7 +204,7 @@ function halfBoiledEggs() {
   const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < 70; i++) {
     const a = r() * Math.PI * 2;
-    const d = Math.sqrt(r()) * 0.032;
+    const d = Math.sqrt(r()) * 0.025; // kept off the edge of the white, where it reads as a dotted ring
     pts.push(Math.cos(a) * d, 0.0148 - (d / 0.04) ** 2 * 0.004, Math.sin(a) * d);
   }
   const pepper = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
