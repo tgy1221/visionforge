@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Rainy night (demo) — a 3D street scene for a made-up café by Vision Forge</title>
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="A rainy night outside a made-up kopitiam, made of 3D Gaussian splats placed by code: neon, a warm shop front and a wet street that reflects it. Drag to look around." />
+  <meta name="theme-color" content="#07080d" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <style>
+    :root { --ink: #e8e6e1; --muted: #9aa0ad; --neon: #ff4f9a; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: #07080d; color: var(--ink);
+      font: 13px/1.45 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-tap-highlight-color: transparent; }
+    a { color: inherit; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+    .demo-banner { flex: none; display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; padding: 7px 16px;
+      background: #0b0b0c; color: #f2f0eb; font: 500 12px/1.5 ui-monospace, 'JetBrains Mono', monospace; text-align: center; }
+    .demo-banner a { color: #ff5b1f; }
+    main { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+    canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+    .hud { position: absolute; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px 16px;
+      padding: 14px max(16px, env(safe-area-inset-right)) 14px max(16px, env(safe-area-inset-left)); pointer-events: none; z-index: 2; }
+    .hud a { pointer-events: auto; }
+    #top { top: 0; align-items: flex-start; }
+    #bottom { bottom: 0; padding-bottom: max(14px, env(safe-area-inset-bottom)); flex-wrap: wrap; }
+    h1 { font-size: 15px; font-weight: 700; letter-spacing: 0.01em; }
+    h1 span { font-weight: 400; color: var(--muted); }
+    #hint { color: var(--muted); transition: opacity 0.6s; }
+    #hint.done { opacity: 0; }
+    .links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+    .links a { text-underline-offset: 3px; }
+    #credit { color: var(--muted); font-size: 11px; max-width: 34em; }
+    #loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); z-index: 3; pointer-events: none; }
+    #fallback { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px;
+      text-align: center; background: #07080d; z-index: 4; }
+    #fallback[hidden], #lost[hidden] { display: none; }
+    #fallback svg { width: min(320px, 80vw); height: auto; }
+    #lost { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 16px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(7, 8, 13, 0.85); z-index: 5; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    @media (max-width: 560px) { #bottom { flex-direction: column; align-items: flex-start; } }
+    @media (max-height: 480px) { #credit { display: none; } }
+    @media (prefers-reduced-motion: reduce) { #hint { transition: none; } }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/",
+        "@sparkjsdev/spark": "https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.js"
+      },
+      "integrity": {
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js": "sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js": "sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/controls/OrbitControls.js": "sha384-4rziNxOBZKQ69i+w+f89KJ55TCYquwchVbByQwmaOeIOXdOU2PLDn3kOfXHwIJC9",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/postprocessing/Pass.js": "sha384-927X5fcqlqKPsXZV1w3tv5BZx797OXX3D/TDJk0FHwJd12z58B5aqS77g5LZoprI",
+        "https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.js": "sha384-Uk4ysKwSNlZFj2l8p4DQ4YeJFPjoQK3mTPSlCMKXSl6Yo8c0XegS/NZiNNskEepS"
+      }
+    }
+  </script>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js" crossorigin="anonymous" integrity="sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js" crossorigin="anonymous" integrity="sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.js" crossorigin="anonymous" integrity="sha384-Uk4ysKwSNlZFj2l8p4DQ4YeJFPjoQK3mTPSlCMKXSl6Yo8c0XegS/NZiNNskEepS" />
+  <link rel="modulepreload" href="main.js" />
+  <link rel="modulepreload" href="scene.js" />
+  <link rel="modulepreload" href="../cafe-3d/perf.js" />
+</head>
+<body>
+  <div class="demo-banner" role="note">
+    <span>Demo by Vision Forge — a made-up business, not a real one.</span>
+    <a href="../../">Back to Vision Forge →</a>
+  </div>
+
+  <main id="stage" aria-describedby="how">
+    <canvas id="view" role="img" aria-label="3D view at night: rain falls outside a small shophouse café with a warm, open shop front, a pink neon sign reading Kopi Contoh and a blue neon sign on a column, all reflected in the wet street. Drag to look around, pinch or scroll to zoom."></canvas>
+
+    <div class="hud" id="top">
+      <h1>Rainy night <span>· Kopi Contoh</span></h1>
+      <span id="hint">Drag to look around</span>
+    </div>
+
+    <div class="hud" id="bottom">
+      <p id="credit">Every point of light here is a 3D Gaussian splat placed by code: no camera, no photos. Drawn with Spark, an open-source splat renderer.</p>
+      <nav class="links" aria-label="More demos">
+        <a href="../teh-tarik/">Play the teh tarik game</a>
+        <a href="../cafe-3d/">Walk into the 3D café</a>
+      </nav>
+    </div>
+
+    <p id="how" class="sr-only">A slow, rainy night scene with no sound. Drag to turn the view, pinch or scroll to move closer. Nothing else to do: it is a mood piece.</p>
+    <div id="loading" aria-hidden="true">Turning on the neon…</div>
+
+    <div id="fallback" hidden>
+      <svg viewBox="0 0 220 160" aria-hidden="true">
+        <rect width="220" height="160" rx="12" fill="#07080d"/>
+        <rect x="40" y="18" width="140" height="94" fill="#2a3138"/>
+        <rect x="58" y="30" width="34" height="20" fill="#2b1d14"/><rect x="128" y="30" width="34" height="20" fill="#f0a050"/>
+        <rect x="40" y="58" width="140" height="6" fill="#16382c"/>
+        <rect x="78" y="68" width="64" height="44" fill="#f2a45a"/>
+        <rect x="70" y="56" width="80" height="8" rx="2" fill="#ff4f9a"/>
+        <rect x="170" y="70" width="6" height="16" rx="2" fill="#3fe6ff"/>
+        <rect x="0" y="112" width="220" height="48" fill="#0d1016"/>
+        <rect x="70" y="122" width="80" height="4" rx="2" fill="#ff4f9a" opacity="0.45"/>
+        <rect x="80" y="132" width="60" height="10" rx="3" fill="#f2a45a" opacity="0.25"/>
+      </svg>
+      <p>3D isn't available on this browser.</p>
+      <a href="../teh-tarik/">Play the teh tarik game instead</a>
+    </div>
+    <button id="lost" type="button" hidden>The 3D view stopped. Tap to reload it.</button>
+  </main>
+  <noscript><p style="padding: 24px; text-align: center">This scene needs JavaScript.</p></noscript>
+
+  <script>
+    // If 3D can't start here (no import maps, the CDN blocked or offline), show the still picture instead of
+    // an endless "Turning on the neon…".
+    (function () {
+      function fallback() {
+        var n = document.getElementById('fallback');
+        var l = document.getElementById('loading');
+        if (n) n.hidden = false;
+        if (l) l.remove();
+      }
+      if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) return fallback();
+      setTimeout(function () {
+        if (!window.__rainStarted) fallback();
+      }, 15000);
+    })();
+  </script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
