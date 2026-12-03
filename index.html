@@ -140,7 +140,8 @@
           "priceCurrency": "MYR",
           "priceSpecification": {
             "@type": "UnitPriceSpecification",
-            "price": 3000,
+            "minPrice": 3000,
+            "maxPrice": 5000,
             "priceCurrency": "MYR",
             "unitText": "per unit"
           }
@@ -284,7 +285,7 @@
         <canvas data-scene="home" class="absolute inset-x-0 bottom-0 top-16 h-[calc(100%-4rem)] w-full" aria-hidden="true"></canvas>
         <div class="wrap relative z-10 flex h-full flex-col justify-end pb-10 md:pb-14">
           <p class="mono-label secondary" data-reveal>Vision Forge — computer vision &amp; AI engineering</p>
-          <h1 class="headline mt-4 max-w-[17ch] text-[clamp(2rem,5.2vw,4.5rem)]" data-reveal data-delay="1">
+          <h1 class="headline mt-4 max-w-[17ch] text-[clamp(2rem,5.2vw,4.5rem)] max-[374px]:text-[8vw]" data-reveal data-delay="1">
             Computer vision and AI engineering,
             <span class="text-ember">built by researchers.</span>
           </h1>
@@ -321,19 +322,19 @@
         <div class="wrap">
           <div class="hairline-grid grid-cols-2 border-y-0 lg:grid-cols-4" data-reveal>
             <div class="px-5 py-7 lg:px-6">
-              <p class="headline text-[1.6rem] sm:text-3xl lg:whitespace-nowrap lg:text-[1.75rem] xl:text-4xl">+15%</p>
+              <p class="headline text-[length:min(1.6rem,calc((100vw_-_121px)/14.2))] sm:text-3xl lg:whitespace-nowrap lg:text-[1.75rem] xl:text-4xl">+15%</p>
               <p class="mono-label secondary mt-3">AOI accuracy gain<br/>on production line</p>
             </div>
             <div class="px-5 py-7 lg:px-6">
-              <p class="headline text-[1.6rem] sm:text-3xl lg:whitespace-nowrap lg:text-[1.75rem] xl:text-4xl">Robotics</p>
+              <p class="headline text-[length:min(1.6rem,calc((100vw_-_121px)/14.2))] sm:text-3xl lg:whitespace-nowrap lg:text-[1.75rem] xl:text-4xl">Robotics</p>
               <p class="mono-label secondary mt-3">pixels → physics → action<br/>CMU AirLab research</p>
             </div>
             <div class="px-5 py-7 lg:px-6">
-              <p class="headline text-[1.6rem] sm:text-3xl lg:whitespace-nowrap lg:text-[1.75rem] xl:text-4xl">4D</p>
+              <p class="headline text-[length:min(1.6rem,calc((100vw_-_121px)/14.2))] sm:text-3xl lg:whitespace-nowrap lg:text-[1.75rem] xl:text-4xl">4D</p>
               <p class="mono-label secondary mt-3">scene reconstruction<br/>research lineage</p>
             </div>
             <div class="px-5 py-7 lg:px-6">
-              <p class="headline text-[1.6rem] sm:text-3xl lg:whitespace-nowrap lg:text-[1.75rem] xl:text-4xl">&lt; 14d</p>
+              <p class="headline text-[length:min(1.6rem,calc((100vw_-_121px)/14.2))] sm:text-3xl lg:whitespace-nowrap lg:text-[1.75rem] xl:text-4xl">&lt; 14d</p>
               <p class="mono-label secondary mt-3">typical SME build<br/>delivery time</p>
             </div>
           </div>
@@ -724,7 +725,7 @@
             </ul>
           </article>
           <article class="brackets-hover flex flex-col p-6 md:p-8">
-            <p class="headline text-2xl">From RM 3k / unit</p>
+            <p class="headline text-2xl">RM 3k–5k / unit</p>
             <h4 class="mt-6 text-lg font-semibold">3D Property Capture</h4>
             <p class="secondary mt-2 text-sm leading-relaxed">Gaussian Splatting walkthroughs of show units, apartments, hotels, and resorts. Visually superior to Matterport at a fraction of the cost.</p>
             <dl class="readout mt-5 border-y border-ink/20 py-3"><div><dt>Ideal for</dt><dd>Developers, hospitality</dd></div><div><dt>Timeline</dt><dd>3–5 days / unit</dd></div></dl>

@@ -1,6 +1,6 @@
 # AI video ads page and demo — design
 
-Date: 2026-12-01 · Status: draft for approval · New service line
+Date: 2026-12-01 · Status: approved 2026-12-01, live 2026-12-03 · New service line
 
 ## Intent
 
@@ -94,11 +94,13 @@ components, `site.js`, bar, footer), plain friendly copy, no scene canvas.
 
 1. **Hero (ink):** kicker "AI video ads · Malaysia"; a headline along the lines of "Ads without a film
    crew."; one line: no actors, no location, no photographer, many versions. Primary **Email us about an
-   ad →**, secondary **Watch the demo**. Readout: `From RM 1,500`, `3 languages`, `You own the character`.
+   ad →**, secondary **Watch the demo**. Readout: `Fixed prices RM 1,500–8,000`, `Up to 3 languages`,
+   `You own the character`.
 2. **What's different (paper):** short points, led by the ones a clip-maker can't match: your own
    character, which stays the same in every ad; many versions from one production (openings, languages,
    screens); your real product in every shot (built from your photos or CAD, logo added for real, never drawn
-   by the AI); Bahasa Melayu, 中文 and English; the ad leads to your page and chatbot. Then: no crew,
+   by the AI); Bahasa Melayu, 中文 and English; each ad points viewers to your page — or your chatbot, if you
+   have one. Then: no crew,
    storylines to choose from, 3D and interactive, a cinematic look.
 3. **Demo (ink):** a poster image and a short silent loop of the episode (loop plays only under
    `prefers-reduced-motion: no-preference`, otherwise the poster), tagged `Demo · made-up business ·
@@ -138,10 +140,10 @@ Sections:
 1. **Meet the character:** the character sheet (front, side, back, three expressions), its name, its
    personality in three lines, and "Kopi Contoh owns this character".
 2. **Three storylines:** three one-paragraph pitches, each with one key frame. The one picked is marked.
-3. **Episode 1** (the picked storyline): 15–25 s, vertical, with sound. A version switch for opening
+3. **Episode 1** (the picked storyline): about 23 s, vertical, with sound. A version switch for opening
    (three different first 2–3 seconds), language (Bahasa Melayu / 中文 / English) and screen (phone with
    sound / mall screen, silent, large captions).
-4. **Festive:** a 15 s Chinese New Year episode with the same character.
+4. **Festive:** an 8 s Chinese New Year episode with the same character.
 5. **Choose the ending:** a short setup clip, then two buttons; each plays its own ending.
 6. **3D:** the Kopi Contoh cup as a 3D model the visitor can spin, with "View in your room" on phones that
    support AR.
@@ -168,8 +170,9 @@ built by a script from a simple shape and a label image; no AI tool needed.
   pitch, three of the packages with their real prices (Single ad, Brand character, Monthly series) and
   **See the demo and all prices →** to `ai-ads.html`. No "from" price, to keep the home page's promise.
 - **Bar:** an "AI ads" link on every page (home, physical AI, small business, blog, the new page with
-  `aria-current`). The home bar has only 8 px to spare at 1024 px today, so something must move into the
-  menu below 1280 px (my pick: Process and FAQ) so the bar never overflows.
+  `aria-current`). The home bar had only 8 px to spare at 1024 px, so Process and FAQ leave the bar below
+  1280 px and it never overflows: below 1024 px they are in the menu as before; at 1024–1279 px the menu is
+  hidden too, so they are reached by scrolling the page.
 - **Small-business page:** one line in the demos section: "Need an ad too? See AI video ads →".
 
 ## Checks to add
@@ -195,7 +198,8 @@ built by a script from a simple shape and a label image; no AI tool needed.
 4. Language versions by swapping voice-over and captions, not by remaking video.
 5. Mall cut is portrait and silent with large captions.
 6. Files in the repo within the media budget, instead of a video host.
-7. Process and FAQ move into the menu below 1280 px to make room for "AI ads".
+7. Process and FAQ leave the home bar below 1280 px to make room for "AI ads" (in the menu below 1024 px,
+   reached by scrolling at 1024–1279 px).
 8. What each package includes (openings, languages, screen cuts) as in the table; the demo shows all three
    switches.
 9. No bundle price yet; one "pair it with a website package" line.
