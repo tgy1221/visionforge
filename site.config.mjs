@@ -21,7 +21,7 @@ export const site = {
     ['blog/index.html', 'weekly', '0.9'],
     ['blog/*.html', 'monthly', '0.8'],
   ],
-  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/ads/index.html', 'demos/cafe-3d/index.html'],
+  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/ads/index.html', 'demos/shop/index.html', 'demos/cafe-3d/index.html'],
 
   // Honesty labels: text each page must contain.
   labelled: {
@@ -32,6 +32,8 @@ export const site = {
     'demos/cafe/index.html': ['made-up business'],
     'demos/clinic/index.html': ['made-up business'],
     'demos/ads/index.html': ['made-up business', 'AI-generated'],
+    // The shop demo takes no money and its photos are AI-made.
+    'demos/shop/index.html': ['made-up business', 'no real payment', 'AI-generated'],
     'demos/cafe-3d/index.html': ['made-up business'],
   },
 
