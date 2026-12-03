@@ -58,6 +58,34 @@
     }
     @media (max-width: 520px) { nav.links { display: none; } }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    /* Menu in 3D: one viewer beside the list. The list stays the plain-text version of the menu. */
+    .menu3d { display: grid; gap: 8px 48px; margin-top: 24px; }
+    .menu3d .menu { margin-top: 0; }
+    .stage { position: sticky; top: var(--stick, 64px); z-index: 2; margin: 0; padding-bottom: 6px; background: var(--cream); }
+    .viewer { position: relative; aspect-ratio: 3 / 2; border-radius: 24px; overflow: hidden;
+      background: radial-gradient(110% 85% at 50% 22%, #fffaf2 0%, #f1e5d3 62%, #e4d1b6 100%); box-shadow: inset 0 0 0 1px rgba(59, 36, 24, 0.08); }
+    .viewer canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab;
+      opacity: 0; transition: opacity 0.5s ease; }
+    .viewer canvas.ready { opacity: 1; }
+    .viewer canvas:active { cursor: grabbing; }
+    .viewer-note { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); padding: 0 20px; text-align: center;
+      font-size: 14px; color: #6d5a4e; }
+    .stage figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; min-height: 2.4em;
+      padding: 8px 4px 0; font-size: 14px; color: #6d5a4e; }
+    .viewer-name { font-family: Fraunces, serif; font-weight: 700; font-size: 17px; color: var(--bean); }
+    .stage.off .viewer-hint { visibility: hidden; }
+    .menu3d.live .item { cursor: pointer; }
+    .item .pick { all: unset; cursor: pointer; }
+    .item .pick:focus-visible { outline: 2px solid var(--pandan); outline-offset: 3px; border-radius: 4px; }
+    .item.selected { background: rgba(217, 164, 65, 0.18); box-shadow: -10px 0 0 rgba(217, 164, 65, 0.18), 10px 0 0 rgba(217, 164, 65, 0.18); }
+    .step-in { margin-top: 20px; }
+    .step-in a { font-weight: 700; color: var(--pandan); }
+    @media (min-width: 760px) {
+      .menu3d { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+      .menu3d .menu { grid-template-columns: 1fr; }
+      .viewer { aspect-ratio: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) { .viewer canvas { transition: none; } }
   </style>
 </head>
 <body>
@@ -91,14 +119,44 @@
 
       <section id="menu">
         <h2>Menu highlights</h2>
-        <div class="menu">
-          <div class="item"><div><b>Kopi O</b><small>Dark roast, local beans</small></div><span class="price">RM 3.50</span></div>
-          <div class="item"><div><b>Kaya butter toast</b><small>House kaya, charcoal-toasted</small></div><span class="price">RM 6.00</span></div>
-          <div class="item"><div><b>Flat white</b><small>Single origin, oat milk available</small></div><span class="price">RM 11.00</span></div>
-          <div class="item"><div><b>Half-boiled eggs</b><small>Two eggs, soy and white pepper</small></div><span class="price">RM 4.50</span></div>
-          <div class="item"><div><b>Pandan chiffon</b><small>Baked every morning</small></div><span class="price">RM 7.50</span></div>
-          <div class="item"><div><b>Iced teh tarik</b><small>Pulled to order</small></div><span class="price">RM 5.00</span></div>
+        <div class="menu3d">
+          <figure class="stage">
+            <div class="viewer" id="menu-viewer">
+              <p class="viewer-note" id="menu-viewer-note">Pick a dish to see it in 3D.</p>
+            </div>
+            <figcaption>
+              <span class="viewer-name" id="menu-viewer-name" aria-live="polite"></span>
+              <span class="viewer-hint">Drag sideways to turn</span>
+            </figcaption>
+          </figure>
+          <div class="side">
+            <div class="menu">
+              <div class="item"><div><b>Kopi O</b><small>Dark roast, local beans</small></div><span class="price">RM 3.50</span></div>
+              <div class="item"><div><b>Kaya butter toast</b><small>House kaya, charcoal-toasted</small></div><span class="price">RM 6.00</span></div>
+              <div class="item"><div><b>Flat white</b><small>Single origin, oat milk available</small></div><span class="price">RM 11.00</span></div>
+              <div class="item"><div><b>Half-boiled eggs</b><small>Two eggs, soy and white pepper</small></div><span class="price">RM 4.50</span></div>
+              <div class="item"><div><b>Pandan chiffon</b><small>Baked every morning</small></div><span class="price">RM 7.50</span></div>
+              <div class="item"><div><b>Iced teh tarik</b><small>Pulled to order</small></div><span class="price">RM 5.00</span></div>
+            </div>
+            <p class="step-in"><a href="../cafe-3d/">Step inside the café in 3D →</a></p>
+          </div>
         </div>
+        <noscript><style>.menu3d .stage { display: none; }</style></noscript>
+        <!-- The 3D menu: three.js loads only when this section comes near the screen (menu3d/entry.js). -->
+        <script type="importmap">
+          {
+            "imports": {
+              "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js",
+              "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/"
+            },
+            "integrity": {
+              "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js": "sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc",
+              "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js": "sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6",
+              "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/environments/RoomEnvironment.js": "sha384-/H49oz0ZtMgJNgMZ+OhhuMuKBOsaiC3kY0/PZSvgJJXAOJJwmSBJjzlV5lJul3MB"
+            }
+          }
+        </script>
+        <script type="module" src="menu3d/entry.js"></script>
       </section>
     </main>
   </div>
