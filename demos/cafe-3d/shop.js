@@ -36,7 +36,8 @@ export function createShop({ mats, quality }) {
   const ds = building.sockets.doorSign;
   const anchors = {
     menu: { look: new THREE.Vector3(mb.x, mb.y, mb.z), position: new THREE.Vector3(mb.x + 2.7, mb.y + 0.35, mb.z + 1.2) },
-    kopi: { look: new THREE.Vector3(c.x - 0.15, FLOOR + 1.25, c.z - 0.5), position: new THREE.Vector3(c.x - 0.8, FLOOR + 1.85, c.z + 2.8) },
+    // The kopi pull has no card, so the camera centres on the pour itself (in front of his white band).
+    kopi: { look: new THREE.Vector3(c.x - 0.25, FLOOR + 1.3, c.z - 0.3), position: new THREE.Vector3(c.x - 0.7, FLOOR + 1.75, c.z + 2.2), card: false },
     hours: { look: new THREE.Vector3(ds.x, ds.y, ds.z), position: new THREE.Vector3(ds.x + 1.0, ds.y + 0.5, ds.z + 2.85) },
   };
   const hitTargets = Object.values(furniture.hit);

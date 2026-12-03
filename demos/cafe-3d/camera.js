@@ -112,8 +112,8 @@ export function createCameraRig({ camera, controls, CAMERA, reducedMotion, now }
       const fromLook = controls.target.clone();
       // On tall screens stand further back, so the subject still fits across.
       const toPos = anchor.look.clone().add(V().subVectors(anchor.position, anchor.look).multiplyScalar(scale));
-      // ...and aim a little low, so the subject sits above the card that slides up from the bottom.
-      const toLook = anchor.look.clone().add(V().set(0, -0.8 * (scale - 1), 0));
+      // ...and, where a card slides up from the bottom, aim a little low so the subject sits above it.
+      const toLook = anchor.look.clone().add(V().set(0, anchor.card === false ? 0 : -0.8 * (scale - 1), 0));
       const via = viaFor({ position: toPos });
       mode = 'focus';
       controls.enabled = false;

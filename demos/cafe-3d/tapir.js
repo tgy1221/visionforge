@@ -7,7 +7,8 @@ const BLACK = '#0d0d10';
 const WHITE = '#ece7dd';
 const APRON = '#2d5a3d';
 const STEEL = '#c9ccd1';
-const KOPI = '#7b4322';
+const KOPI = '#a8693a'; // milky kopi: reads against both his black fur and the white band
+const FROTH = '#d8b088';
 
 const smooth = (e0, e1, x) => {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
@@ -266,9 +267,17 @@ export function createTapir() {
     arms.push({ pivot, hand, side: s });
   }
 
-  // Two steel mugs and a wiping cloth.
+  // Two steel mugs and a wiping cloth. The high mug pours; froth rises in the low one as it fills.
   const mugs = [mug(steel), mug(steel)];
   mugs.forEach((m) => group.add(m));
+  const [high, low] = mugs;
+  const froth = new THREE.Mesh(new THREE.CircleGeometry(0.05, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: FROTH, roughness: 0.9 }));
+  froth.visible = false;
+  low.add(froth);
+  const setFill = (k) => {
+    froth.visible = k > 0.02;
+    froth.position.y = 0.015 + 0.09 * k;
+  };
   const cloth = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.12), new THREE.MeshStandardMaterial({ color: '#efe6d2', roughness: 1 })));
   cloth.visible = false;
   group.add(cloth);
@@ -281,9 +290,10 @@ export function createTapir() {
 
   // Poses: arm angles [x, z] per side (left = side −1, right = side +1).
   const REST = { l: [-0.82, 0.12], r: [-0.82, -0.12] };
-  // Pouring: the right hand lifts its mug high, the left brings the other across under it, so the
-  // stream falls beside his snout rather than across his face.
-  const POUR = { l: [-1.2, 0.95], r: [-2.55, -0.2] };
+  // Pouring: the left hand lifts its mug high, the right brings the other across under it. The pull
+  // happens on the side the kopi camera looks from, so the stream falls in front of his white band
+  // instead of behind his snout.
+  const POUR = { l: [-2.8, -0.35], r: [-1.05, -0.9] };
   const setArms = (a, b, k) => {
     arms[0].pivot.rotation.set(THREE.MathUtils.lerp(a.l[0], b.l[0], k), 0, THREE.MathUtils.lerp(a.l[1], b.l[1], k));
     arms[1].pivot.rotation.set(THREE.MathUtils.lerp(a.r[0], b.r[0], k), 0, THREE.MathUtils.lerp(a.r[1], b.r[1], k));
@@ -296,7 +306,7 @@ export function createTapir() {
     arm.hand.getWorldPosition(out);
     return group.worldToLocal(out);
   };
-  // Mugs sit under the hands; while pouring, the top mug tips toward the lower one.
+  // Mugs sit under the hands; while pouring, the top mug turns its lip inward and tips toward the lower one.
   const placeMugs = (tilt) => {
     group.updateWorldMatrix(true, true);
     for (let i = 0; i < 2; i++) {
@@ -304,7 +314,10 @@ export function createTapir() {
       mugs[i].position.set(v.x, v.y - 0.16, v.z + 0.02);
       mugs[i].rotation.set(0, 0, 0);
     }
-    mugs[1].rotation.set(tilt * 0.25, 0, tilt * 1.15);
+    high.rotation.set(tilt * 0.25, tilt * Math.PI, tilt * 1.15);
+    // The low mug is held by its handle while it's poured into, so its open top shows.
+    low.position.x -= 0.1 * tilt;
+    low.position.y += 0.06 * tilt;
   };
 
   let streamGeo = null;
@@ -315,12 +328,12 @@ export function createTapir() {
       stream.visible = false;
       return;
     }
-    mugs[1].updateWorldMatrix(true, false);
-    const from = group.worldToLocal(mugs[1].localToWorld(v.copy(mugs[1].userData.lip)));
-    const to = v2.copy(mugs[0].position).add(new THREE.Vector3(0, 0.11, 0));
-    const mid = new THREE.Vector3(THREE.MathUtils.lerp(from.x, to.x, 0.5), THREE.MathUtils.lerp(from.y, to.y, 0.22), THREE.MathUtils.lerp(from.z, to.z, 0.5) + 0.2);
+    high.updateWorldMatrix(true, false);
+    const from = group.worldToLocal(high.localToWorld(v.copy(high.userData.lip)));
+    const to = v2.copy(low.position).add(new THREE.Vector3(0, 0.11, 0));
+    const mid = new THREE.Vector3(THREE.MathUtils.lerp(from.x, to.x, 0.5), THREE.MathUtils.lerp(from.y, to.y, 0.3), THREE.MathUtils.lerp(from.z, to.z, 0.5) + 0.12);
     const curve = new THREE.QuadraticBezierCurve3(from.clone(), mid, to.clone());
-    streamGeo = new THREE.TubeGeometry(curve, 28, 0.014, 8, false);
+    streamGeo = new THREE.TubeGeometry(curve, 28, 0.02, 8, false);
     const total = streamGeo.index ? streamGeo.index.count : streamGeo.attributes.position.count;
     streamGeo.setDrawRange(0, Math.floor(total * amount));
     stream.geometry = streamGeo;
@@ -380,12 +393,13 @@ export function createTapir() {
       else k = 1 - ease(Math.min(1, (p - 2.6) / 0.5));
       setArms(REST, POUR, k);
       // Pull the top mug up and down while pouring.
-      if (p > 0.5 && p < 2.6) arms[1].pivot.rotation.x += Math.sin((p - 0.5) * 6) * 0.09;
+      if (p > 0.5 && p < 2.6) arms[0].pivot.rotation.x += Math.sin((p - 0.5) * 6) * 0.09;
       head.rotation.x = p > 0.4 && p < 2.6 ? 0.18 : 0;
       head.rotation.y = 0;
       placeMugs(k);
       const flow = smooth(0.55, 0.8, p) * (1 - smooth(2.3, 2.55, p));
       buildStream(flow);
+      setFill(smooth(0.75, 2.45, p));
       // Small proud nod at the end.
       if (p > 2.6) head.rotation.x = Math.sin(Math.min(1, (p - 2.6) / 0.5) * Math.PI) * 0.22;
       if (p >= PULL_SECONDS) {
@@ -420,6 +434,7 @@ export function createTapir() {
     pulling = { promise, resolve };
     pullT = 0;
     cloth.visible = false;
+    setFill(0);
     return promise;
   }
 

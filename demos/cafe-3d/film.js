@@ -40,7 +40,7 @@ export function createFilm({ rig, moods, shop, CAMERA }) {
   ];
   const cues = [
     [0, () => moods.set('dusk')],
-    [7.2, () => shop.tapir.pull()],
+    [8.4, () => shop.tapir.pull()], // the pour runs while the camera holds on the counter (9–11.5 s)
     [12, () => moods.set('morning')],
     [18.6, () => moods.set('night')],
   ];
