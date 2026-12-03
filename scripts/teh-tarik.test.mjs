@@ -124,3 +124,29 @@ test('the page carries the demo rules and the engine keeps its MIT licence', () 
   assert.deepEqual(site.labelled[`${dir}/index.html`], ['made-up business']);
   assert.ok(existsSync(`${dir}/rules.js`));
 });
+
+test('the stage fit lands the canvas on whole device pixels at every common pixel ratio', async () => {
+  const { fitPixels } = await import('../demos/teh-tarik/fit.js');
+  const bounds = { x0: 60, y0: 40, x1: 300, y1: 250 };
+  for (const dpr of [1, 1.25, 1.5, 2, 2.625, 2.75, 3]) {
+    for (const [w, h] of [[320, 480], [375, 739], [667, 343], [1280, 760], [333, 517]]) {
+      const f = fitPixels({ w, h, dpr, bounds, W: 360, H: 280 });
+      for (const [k, v] of Object.entries(f)) {
+        assert.ok(Number.isFinite(v), `${k} at dpr ${dpr}, ${w}x${h}`);
+        if (k !== 'scale') assert.ok(Math.abs(v * dpr - Math.round(v * dpr)) < 1e-6, `${k} = ${v} is not on a device pixel at dpr ${dpr}, ${w}x${h}`);
+      }
+      assert.ok(Math.abs(f.scale * dpr - Math.round(f.scale * dpr)) < 1e-9 && f.scale * dpr >= 1, 'whole device pixels per art pixel');
+    }
+  }
+  const short = fitPixels({ w: 600, h: 90, dpr: 2, bounds, W: 360, H: 280 });
+  assert.ok(short.scale > 0 && Number.isFinite(short.left), 'a very short stage still gets a positive scale');
+});
+
+test('the engine file names its copyright holder in its first line', () => {
+  const dir = 'demos/teh-tarik';
+  const holder = readFileSync(`${dir}/LICENSE-engine.txt`, 'utf8').split('\n').find((l) => l.startsWith('Copyright'));
+  const first = readFileSync(`${dir}/engine.js`, 'utf8').split('\n')[0];
+  assert.ok(first.includes(holder), 'engine.js line 1 carries the copyright line');
+  assert.match(first, /MIT/);
+  assert.match(first, /LICENSE-engine\.txt/);
+});

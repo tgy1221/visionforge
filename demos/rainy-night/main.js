@@ -6,9 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SparkRenderer, SplatMesh } from '@sparkjsdev/spark';
 import { pickTier, createGovernor } from '../cafe-3d/perf.js';
 import { TIERS, STREET_FAR, SIGN, CAMERA, homeDistance, cameraPosition, seeded, buildHouse, buildNeon, buildStreet } from './scene.js';
-
-// Every import has loaded once this line runs, so the page's watchdog stands down; errors from here on are caught.
-window.__rainStarted = true;
+import { guardLoop } from './guard.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -27,7 +25,9 @@ function probeWebGL() {
   }
 }
 
+// the still picture, for when 3D can't run here (no WebGL2, or an error while building or drawing)
 function showFallback() {
+  $('#fallback p').textContent = "The 3D scene couldn't start on this browser.";
   $('#fallback').hidden = false;
   $('#loading')?.remove();
 }
@@ -148,7 +148,6 @@ async function start(gpu) {
     }
     controls.update();
     renderer.render(scene, camera);
-    if (frames === 0) $('#loading')?.remove();
     frames++;
     fpsFrames++;
     // ignore stalls (a hidden or throttled page) so they don't drag the pixel ratio down
@@ -166,14 +165,29 @@ async function start(gpu) {
     }
   };
 
-  // run only while the page is visible and the GPU context is alive
+  // The page counts as started only once a frame is drawn: until then the page's watchdog may show the still picture.
+  // An error in any frame stops the loop and shows the picture instead of a black screen.
   let running = false, lost = false;
+  const guarded = guardLoop(loop, {
+    onFirstFrame: () => {
+      window.__rainStarted = true;
+      $('#loading')?.remove();
+      $('#fallback').hidden = true; // in case a slow network tripped the watchdog first
+    },
+    onError: (err) => {
+      console.error(err);
+      lost = true;
+      renderer.setAnimationLoop(null);
+      showFallback();
+    },
+  });
+  // run only while the page is visible and the GPU context is alive
   const setRunning = () => {
     const should = !lost && !document.hidden;
     if (should === running) return;
     running = should;
     last = 0; // don't count the pause as one long frame
-    renderer.setAnimationLoop(should ? loop : null);
+    renderer.setAnimationLoop(should ? guarded : null);
   };
   document.addEventListener('visibilitychange', setRunning);
   canvas.addEventListener('webglcontextlost', () => {
@@ -196,7 +210,6 @@ if (!gpu) showFallback();
 else {
   try {
     await start(gpu);
-    $('#fallback').hidden = true; // in case a slow network tripped the page's watchdog first
   } catch (err) {
     console.error(err);
     showFallback();

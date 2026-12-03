@@ -100,3 +100,38 @@ test('the page carries the demo rules, pins every script by hash, and falls back
   assert.ok(site.unlisted.includes(`${dir}/index.html`));
   assert.deepEqual(site.labelled[`${dir}/index.html`], ['made-up business']);
 });
+
+test('the loop guard reports the first good frame once, and stops and reports on the first error', async () => {
+  const { guardLoop } = await import('../demos/rainy-night/guard.js');
+  const seen = [];
+  let calls = 0, fail = false;
+  const loop = guardLoop(() => { calls++; if (fail) throw new Error('gpu'); }, {
+    onFirstFrame: () => seen.push('first'), onError: (e) => seen.push(`error ${e.message}`),
+  });
+  loop(1); loop(2);
+  fail = true;
+  loop(3); loop(4);
+  assert.deepEqual(seen, ['first', 'error gpu']);
+  assert.equal(calls, 3, 'no frames after an error');
+  const seen2 = [];
+  const bad = guardLoop(() => { throw new Error('x'); }, { onFirstFrame: () => seen2.push('first'), onError: () => seen2.push('error') });
+  bad(1);
+  assert.deepEqual(seen2, ['error'], 'a frame that throws is not a first good frame');
+});
+
+test('the watchdog waits for the first drawn frame, falls back at once on a load error, and is honest when slow', () => {
+  const dir = 'demos/rainy-night';
+  const html = readFileSync(`${dir}/index.html`, 'utf8'), main = readFileSync(`${dir}/main.js`, 'utf8');
+  assert.equal(main.match(/__rainStarted = true/g)?.length, 1);
+  assert.match(main, /onFirstFrame[\s\S]{0,300}__rainStarted = true/, 'the page counts as started only once a frame is drawn');
+  assert.match(main, /onError[\s\S]{0,300}showFallback/);
+  assert.match(html, /<script type="module" src="main\.js" onerror="[^"]+"><\/script>/, 'a failed load or integrity check falls back at once');
+  assert.match(html, /taking a while/, 'the slow-network message does not claim 3D is unavailable');
+  for (const p of ['three@0.184.0/build/three.module.min.js', 'three@0.184.0/build/three.core.min.js',
+    'three@0.184.0/examples/jsm/controls/OrbitControls.js', 'three@0.184.0/examples/jsm/postprocessing/Pass.js',
+    '@sparkjsdev/spark@2.4.0/dist/spark.module.js']) {
+    const url = `https://cdn.jsdelivr.net/npm/${p}`.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+    assert.match(html, new RegExp(`<link rel="modulepreload" href="${url}" crossorigin="anonymous" integrity="sha384-`), `preload with SRI for ${p}, for browsers without import-map integrity`);
+  }
+  assert.doesNotMatch(html, /Walk into/, 'the café 3D is a look-around view, not a walk-through');
+});

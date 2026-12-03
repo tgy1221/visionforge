@@ -35,4 +35,6 @@ test('the showcase says the café is made up and quotes no prices', () => {
   const text = block().text.replace(/\s+/g, ' ');
   assert.match(text, /made-up/);
   assert.doesNotMatch(text, /RM\s?\d/);
+  assert.doesNotMatch(text, /walk into/i, 'the café 3D is a look-around view, not a walk-through');
+  assert.doesNotMatch(text, /any phone/i, 'older phones get a still picture, so not "any"');
 });

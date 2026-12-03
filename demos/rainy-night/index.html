@@ -64,7 +64,11 @@
   </script>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js" crossorigin="anonymous" integrity="sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc" />
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js" crossorigin="anonymous" integrity="sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6" />
+  <!-- every CDN module again with SRI, for browsers that ignore the import map's integrity list -->
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/controls/OrbitControls.js" crossorigin="anonymous" integrity="sha384-4rziNxOBZKQ69i+w+f89KJ55TCYquwchVbByQwmaOeIOXdOU2PLDn3kOfXHwIJC9" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/postprocessing/Pass.js" crossorigin="anonymous" integrity="sha384-927X5fcqlqKPsXZV1w3tv5BZx797OXX3D/TDJk0FHwJd12z58B5aqS77g5LZoprI" />
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.js" crossorigin="anonymous" integrity="sha384-Uk4ysKwSNlZFj2l8p4DQ4YeJFPjoQK3mTPSlCMKXSl6Yo8c0XegS/NZiNNskEepS" />
+  <link rel="modulepreload" href="guard.js" />
   <link rel="modulepreload" href="main.js" />
   <link rel="modulepreload" href="scene.js" />
   <link rel="modulepreload" href="../cafe-3d/perf.js" />
@@ -87,7 +91,7 @@
       <p id="credit">Every point of light here is a 3D Gaussian splat placed by code: no camera, no photos. Drawn with Spark, an open-source splat renderer.</p>
       <nav class="links" aria-label="More demos">
         <a href="../teh-tarik/">Play the teh tarik game</a>
-        <a href="../cafe-3d/">Walk into the 3D café</a>
+        <a href="../cafe-3d/">Look around the 3D café</a>
       </nav>
     </div>
 
@@ -107,7 +111,7 @@
         <rect x="70" y="122" width="80" height="4" rx="2" fill="#ff4f9a" opacity="0.45"/>
         <rect x="80" y="132" width="60" height="10" rx="3" fill="#f2a45a" opacity="0.25"/>
       </svg>
-      <p>3D isn't available on this browser.</p>
+      <p>The 3D scene couldn't start on this browser.</p>
       <a href="../teh-tarik/">Play the teh tarik game instead</a>
     </div>
     <button id="lost" type="button" hidden>The 3D view stopped. Tap to reload it.</button>
@@ -115,21 +119,25 @@
   <noscript><p style="padding: 24px; text-align: center">This scene needs JavaScript.</p></noscript>
 
   <script>
-    // If 3D can't start here (no import maps, the CDN blocked or offline), show the still picture instead of
-    // an endless "Turning on the neon…".
+    // Shows the still picture instead of an endless "Turning on the neon…": at once if this browser has no import
+    // maps or a script fails to load or pass its integrity check, and after 15 s with no drawn frame (a slow network;
+    // main.js hides the picture again when the first frame arrives).
     (function () {
-      function fallback() {
+      function fallback(slow) {
         var n = document.getElementById('fallback');
         var l = document.getElementById('loading');
-        if (n) n.hidden = false;
+        if (!n) return;
+        if (slow) n.querySelector('p').textContent = 'The 3D scene is taking a while to load. Here is a picture of it meanwhile.';
+        n.hidden = false;
         if (l) l.remove();
       }
+      window.__rainFallback = fallback;
       if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) return fallback();
       setTimeout(function () {
-        if (!window.__rainStarted) fallback();
+        if (!window.__rainStarted) fallback(true);
       }, 15000);
     })();
   </script>
-  <script type="module" src="main.js"></script>
+  <script type="module" src="main.js" onerror="__rainFallback()"></script>
 </body>
 </html>

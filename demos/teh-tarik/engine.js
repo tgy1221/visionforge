@@ -1,4 +1,4 @@
-// Pixel renderer from an MIT-licensed open-source project, unchanged below this line: see LICENSE-engine.txt.
+// Pixel renderer from pixel-plays, Copyright (c) 2026 Amir Mushich, MIT licence (see LICENSE-engine.txt). Unchanged below this line.
 'use strict';
 // Shared pixel renderer for every game: orthographic camera, depth buffer, ramps, shadows, edges and wind.
 // A game sets window.PP_SCENE before loading this file, then draws through these globals.

@@ -1,6 +1,7 @@
 // Teh tarik: the scene, drawing, input and HUD. The rules live in rules.js; the pixel renderer is engine.js,
 // a classic script loaded first, whose globals (W, H, pix, zb, sphere, box, figure, …) this module draws with.
 import { BAND, SPLASH, newRound, press, step, isFlowing, statusFor } from './rules.js';
+import { fitPixels } from './fit.js';
 
 /* ---------- scene ---------- */
 const K = 1.8;                                   // the tea maker is drawn 1.8x the engine's default figure
@@ -188,15 +189,11 @@ function measureBounds() {                        // the baked scene's non-white
   bounds = { x0: Math.max(0, x0 - m), y0: Math.max(0, y0 - m), x1: Math.min(W, x1 + m), y1: Math.min(H, y1 + m) };
 }
 function fitStage() {
-  const dpr = window.devicePixelRatio || 1, w = stage.clientWidth, h = stage.clientHeight;
-  const bw = bounds.x1 - bounds.x0, bh = bounds.y1 - bounds.y0;
-  // leave room for the HUD lines above and below the diorama
-  const room = Math.min((w * 0.94) / bw, (h - 110) / bh);
-  const scale = Math.max(1, Math.floor(room * dpr)) / dpr;
-  canvas.style.width = `${W * scale}px`;
-  canvas.style.height = `${H * scale}px`;
-  canvas.style.left = `${Math.round(w / 2 - ((bounds.x0 + bounds.x1) / 2) * scale)}px`;
-  canvas.style.top = `${Math.round(h / 2 - ((bounds.y0 + bounds.y1) / 2) * scale)}px`;
+  const f = fitPixels({ w: stage.clientWidth, h: stage.clientHeight, dpr: window.devicePixelRatio || 1, bounds, W, H });
+  canvas.style.width = `${f.width}px`;
+  canvas.style.height = `${f.height}px`;
+  canvas.style.left = `${f.left}px`;
+  canvas.style.top = `${f.top}px`;
 }
 
 /* ---------- input: hold anywhere on the stage, or hold Space ---------- */
