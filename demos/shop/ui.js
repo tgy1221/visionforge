@@ -2,7 +2,7 @@
 // All state lives in this browser (localStorage when allowed); no network calls, no real payment.
 import {
   PRODUCTS, ZONES, PAYMENTS, LOW_STOCK, FREE_SHIPPING_FROM, money, findVariant, fromPrice, addToCart, setQty,
-  cartLines, cartCount, totals, placeOrder, lowStock, advance, salesSummary, loadState, saveState, clearState, initialState,
+  cartLines, cartCount, totals, placeOrder, lowStock, advance, salesSummary, loadState, saveState, clearState, initialState, KEY,
 } from './shop.js';
 
 const store = (() => { try { return window.localStorage; } catch { return null; } })();
@@ -11,6 +11,7 @@ const app = document.getElementById('app');
 const countEl = document.querySelector('[data-count]');
 const cartLink = document.querySelector('[data-nav="cart"]');
 const toastEl = document.querySelector('[data-toast]');
+const sayEl = document.querySelector('[data-say]');
 
 let state = loadState(store, Date.now());
 let pick = { id: null, sku: null, qty: 1 };
@@ -38,6 +39,12 @@ function save() {
   const n = cartCount(state.cart);
   countEl.textContent = n;
   cartLink.setAttribute('aria-label', `Cart, ${n} ${n === 1 ? 'item' : 'items'}`);
+}
+
+// Screen readers: re-rendered numbers are not announced by themselves, so say the new value.
+function say(text) {
+  sayEl.textContent = '';
+  setTimeout(() => { sayEl.textContent = text; }, 50);
 }
 
 let toastTimer;
@@ -77,7 +84,7 @@ function home() {
   return {
     title: 'Shop', nav: 'shop',
     html: `<h1 tabindex="-1">Kopi, kaya and kopitiam things, sent to your door.</h1>
-      <p class="lead">From our café in Bandar Contoh to anywhere in Malaysia. Free delivery from ${money(FREE_SHIPPING_FROM)}.</p>
+      <p class="lead">From our café in Taman Contoh to anywhere in Malaysia. Free delivery from ${money(FREE_SHIPPING_FROM)}.</p>
       <a class="promo" href="#/p/cny-hamper"><b>CNY hampers</b><span>Pre-order now, ships from 12 Jan →</span></a>
       <h2 class="sr">All products</h2>
       <div class="grid">${cards}</div>`,
@@ -85,9 +92,9 @@ function home() {
 }
 
 function productView(p) {
-  if (pick.id !== p.id) {
-    const first = p.variants.find((v) => state.stock[v.sku] > 0) ?? p.variants[0];
-    pick = { id: p.id, sku: first.sku, qty: 1 };
+  const inStock = p.variants.find((v) => state.stock[v.sku] > 0);
+  if (pick.id !== p.id || (state.stock[pick.sku] <= 0 && inStock)) {
+    pick = { id: p.id, sku: (inStock ?? p.variants[0]).sku, qty: 1 };
   }
   const v = findVariant(pick.sku).variant;
   const left = state.stock[pick.sku];
@@ -122,9 +129,16 @@ function productView(p) {
       app.querySelectorAll('input[name="variant"]').forEach((r) => r.addEventListener('change', () => {
         pick.sku = r.value;
         render({ focusKey: `v-${r.value}` });
+        const n = state.stock[pick.sku];
+        say(`${findVariant(pick.sku).variant.label}, ${money(findVariant(pick.sku).variant.price)}. ${n <= LOW_STOCK ? `Only ${n} left.` : 'In stock.'}`);
       }));
-      app.querySelector('[data-dec="pick"]')?.addEventListener('click', () => { pick.qty -= 1; render({ focusKey: 'dec-pick' }); });
-      app.querySelector('[data-inc="pick"]')?.addEventListener('click', () => { pick.qty += 1; render({ focusKey: 'inc-pick' }); });
+      const step = (d, key) => {
+        pick.qty += d;
+        render({ focusKey: key });
+        say(`Quantity ${pick.qty}, ${money(findVariant(pick.sku).variant.price * pick.qty)}.`);
+      };
+      app.querySelector('[data-dec="pick"]')?.addEventListener('click', () => step(-1, 'dec-pick'));
+      app.querySelector('[data-inc="pick"]')?.addEventListener('click', () => step(1, 'inc-pick'));
       app.querySelector('[data-add]').addEventListener('click', () => {
         const had = state.cart.find((l) => l.sku === pick.sku)?.qty ?? 0;
         state = { ...state, cart: addToCart(state.cart, pick.sku, pick.qty, state.stock) };
@@ -189,6 +203,8 @@ function change(sku, qty, focusKey) {
   state = { ...state, cart: setQty(state.cart, sku, qty, state.stock) };
   save();
   render({ focusKey });
+  const line = cartLines(state.cart).find((l) => l.sku === sku);
+  if (line) say(`${variantName(sku)}: quantity ${line.qty}, ${money(line.total)}. Subtotal ${money(totals(state.cart, 'pickup').subtotal)}.`);
 }
 
 function checkoutView() {
@@ -210,7 +226,7 @@ function checkoutView() {
         <div>
           <fieldset><legend>Delivery</legend><div class="choice">${zones}</div></fieldset>
           <fieldset><legend>Your details</legend>
-            <p class="note">Filled in with example details. Change them if you like: nothing you type leaves your browser.</p>
+            <p class="note">Filled in with example details. Change them if you like: nothing you type leaves your browser. It is kept only in this browser, and Reset the demo in the owner view clears it.</p>
             ${field('name', 'Name')}
             ${field('email', 'Email', 'type="email"')}
             <div ${pickup ? 'hidden' : ''}>
@@ -237,10 +253,12 @@ function checkoutView() {
       form.querySelectorAll('input[name="zone"]').forEach((r) => r.addEventListener('change', () => {
         checkout.zone = r.value;
         render({ focusKey: `z-${r.value}` });
+        say(`${ZONES[r.value].label}. Total ${money(totals(state.cart, r.value).total)}.`);
       }));
       form.querySelectorAll('input[name="payment"]').forEach((r) => r.addEventListener('change', () => { checkout.payment = r.value; }));
       form.addEventListener('submit', (e) => {
         e.preventDefault();
+        refresh(); // another tab may have ordered or reset since this page last looked
         let placed;
         try {
           placed = placeOrder(state, { zone: checkout.zone, customer: pickup ? { name: c.name, email: c.email } : c, payment: checkout.payment, now: Date.now() });
@@ -253,13 +271,18 @@ function checkoutView() {
         form.querySelector('[type="submit"]').disabled = true;
         const overlay = document.createElement('div');
         overlay.className = 'paying';
-        overlay.setAttribute('role', 'alertdialog');
-        overlay.setAttribute('aria-modal', 'true');
-        overlay.setAttribute('aria-label', 'Opening the payment page');
-        overlay.innerHTML = `<div><div class="spinner" aria-hidden="true"></div><p><b>Opening the payment page…</b></p>
-          <p class="note">Demo: no money is taken. A real shop shows the bank or card page here.</p></div>`;
+        overlay.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="pay-title" aria-describedby="pay-note" tabindex="-1">
+          <div class="spinner" aria-hidden="true"></div><p id="pay-title"><b>Opening the payment page…</b></p>
+          <p class="note" id="pay-note">Demo: no money is taken. A real shop shows the bank or card page here.</p></div>`;
+        const behind = document.querySelectorAll('body > :not(.paying):not(script)');
+        behind.forEach((el) => { el.inert = true; });
         document.body.append(overlay);
-        setTimeout(() => { overlay.remove(); location.hash = `#/done/${placed.order.no}`; }, reduced ? 400 : 1600);
+        overlay.firstElementChild.focus();
+        setTimeout(() => {
+          behind.forEach((el) => { el.inert = false; });
+          overlay.remove();
+          location.hash = `#/done/${placed.order.no}`;
+        }, reduced ? 1200 : 1800);
       });
     },
   };
@@ -291,7 +314,7 @@ function doneView(no) {
 }
 
 function ownerView() {
-  const fresh = state.orders.filter((o) => o.mine && o.status === 'paid');
+  const fresh = state.orders.filter((o) => o.mine && o.status === 'paid' && Date.now() - o.at < 86400000);
   const low = lowStock(state.stock);
   const sum = salesSummary(state.orders, Date.now());
   const rows = state.orders.map((o) => `
@@ -309,7 +332,7 @@ function ownerView() {
   const stockRows = PRODUCTS.flatMap((p) => p.variants.map((v) => {
     const n = state.stock[v.sku];
     const flag = n <= 0 ? ' <span class="badge out">Sold out</span>' : n <= LOW_STOCK ? ' <span class="badge low">Low</span>' : '';
-    return `<tr><td data-label="Product">${esc(p.name)}</td><td data-label="Option">${esc(v.label)}</td><td data-label="In stock">${n}${flag}</td></tr>`;
+    return `<tr><td data-label="Product">${esc(p.name)}</td><td data-label="Option">${esc(v.label)}</td><td data-label="In stock"><span>${n}${flag}</span></td></tr>`;
   })).join('');
   return {
     title: 'Owner view', nav: 'owner',
@@ -320,7 +343,7 @@ function ownerView() {
       </div>
       <div class="alerts">
         ${fresh.map((o) => `<p class="alert new"><b>New order #${o.no}</b> from ${esc(o.customer.name)} · ${money(o.total)} · ${ago(o.at)}</p>`).join('')}
-        ${low.length ? `<p class="alert low"><b>Low stock:</b> ${low.map((sku) => `${esc(variantName(sku))}: ${state.stock[sku]} left`).join(' · ')}</p>` : ''}
+        ${low.length ? `<p class="alert low"><b>Low stock:</b> ${low.map((sku) => `${esc(variantName(sku))}: ${state.stock[sku] > 0 ? `${state.stock[sku]} left` : 'sold out'}`).join(' · ')}</p>` : ''}
       </div>
       <dl class="stats">
         <div class="stat"><dt>Orders, last 24 h</dt><dd>${sum.ordersToday}</dd></div>
@@ -368,7 +391,15 @@ function screen() {
 }
 
 function render({ focusKey = null, fallbackKey = null, focusHeading = false } = {}) {
-  const view = screen();
+  let view;
+  try {
+    view = screen();
+  } catch {
+    // Saved data this page cannot read: start the demo fresh rather than show a blank page.
+    clearState(store);
+    state = initialState(Date.now());
+    view = screen();
+  }
   app.innerHTML = view.html;
   document.title = `${view.title} — Kopi Contoh Shop (demo)`;
   document.querySelectorAll('[data-nav]').forEach((a) => {
@@ -385,6 +416,22 @@ function render({ focusKey = null, fallbackKey = null, focusHeading = false } = 
   else if (fallback) fallback.focus();
   else if (focusKey || focusHeading) app.querySelector('h1')?.focus();
 }
+
+// Another tab saved (an order, a status change, a reset): load it, so tabs never overwrite each other.
+function refresh() {
+  state = loadState(store, Date.now());
+}
+window.addEventListener('storage', (e) => {
+  if (e.key !== null && e.key !== KEY) return;
+  if (document.querySelector('.paying')) return;
+  refresh();
+  const n = cartCount(state.cart);
+  countEl.textContent = n;
+  cartLink.setAttribute('aria-label', `Cart, ${n} ${n === 1 ? 'item' : 'items'}`);
+  // Don't pull a text field out from under someone typing at checkout; the next screen shows the new state.
+  if (document.activeElement?.matches?.('#app input:not([type="radio"])')) return;
+  render({ focusKey: document.activeElement?.dataset?.key ?? null });
+});
 
 window.addEventListener('hashchange', () => {
   render({ focusHeading: true });

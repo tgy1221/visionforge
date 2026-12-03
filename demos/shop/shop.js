@@ -212,16 +212,17 @@ function seedOrders(now) {
 export const initialState = (now) => ({ stock: { ...START_STOCK }, orders: seedOrders(now), cart: [] });
 
 // Saved: the visitor's cart, their own orders and any status changes. Example orders are rebuilt each visit.
-const KEY = 'kopi-contoh-shop-v1';
+export const KEY = 'kopi-contoh-shop-v1';
 
 export function loadState(storage, now) {
-  const state = initialState(now);
   let saved = null;
   try { saved = JSON.parse(storage?.getItem(KEY) ?? 'null'); } catch { saved = null; }
-  if (!saved || typeof saved !== 'object') return state;
-  const mine = Array.isArray(saved.mine) ? saved.mine.filter(validOrder) : [];
+  if (!saved || typeof saved !== 'object') return initialState(now);
+  const mine = (Array.isArray(saved.mine) ? saved.mine.filter(validOrder) : []).map(cleanOrder);
+  // Example orders are dated before the visitor's own first order, so numbers and times run the same way.
+  const state = initialState(Math.min(now, ...mine.map((o) => o.at)));
   for (const o of mine) for (const { sku, qty } of o.lines) state.stock[sku] = Math.max(0, state.stock[sku] - qty);
-  state.orders = [...mine.map((o) => ({ ...o, mine: true })), ...state.orders].sort((a, b) => b.no - a.no);
+  state.orders = [...mine, ...state.orders].sort((a, b) => b.no - a.no);
   const status = saved.status && typeof saved.status === 'object' ? saved.status : {};
   for (const o of state.orders) if (STATUSES.includes(status[o.no])) o.status = status[o.no];
   const cart = Array.isArray(saved.cart) ? saved.cart : [];
@@ -231,10 +232,25 @@ export function loadState(storage, now) {
   return state;
 }
 
+const LAST_SEED = Math.max(...SEED.map((s) => s.no));
+const isText = (v) => typeof v === 'string';
+
 function validOrder(o) {
-  return o && Number.isInteger(o.no) && Number.isFinite(o.at) && Array.isArray(o.lines) && o.lines.length > 0
+  return Boolean(o) && Number.isInteger(o.no) && o.no > LAST_SEED && Number.isFinite(o.at) && Array.isArray(o.lines) && o.lines.length > 0
     && o.lines.every((l) => findVariant(l?.sku) && Number.isInteger(l.qty) && l.qty > 0)
-    && Object.hasOwn(ZONES, o.zone) && Object.hasOwn(PAYMENTS, o.payment) && Number.isFinite(o.total);
+    && Object.hasOwn(ZONES, o.zone) && Object.hasOwn(PAYMENTS, o.payment)
+    && [o.subtotal, o.shipping, o.total].every(Number.isFinite)
+    && Boolean(o.customer) && isText(o.customer.name) && isText(o.customer.email);
+}
+
+// Keep only the fields the page uses, in the shapes it expects.
+function cleanOrder(o) {
+  const c = o.customer;
+  return {
+    no: o.no, at: o.at, lines: o.lines.map((l) => ({ sku: l.sku, qty: l.qty })), zone: o.zone, payment: o.payment,
+    subtotal: o.subtotal, shipping: o.shipping, total: o.total, status: STATUSES.includes(o.status) ? o.status : 'paid', mine: true,
+    customer: Object.fromEntries(['name', 'email', 'address', 'city', 'postcode'].filter((k) => isText(c[k])).map((k) => [k, c[k]])),
+  };
 }
 
 export function saveState(storage, state) {

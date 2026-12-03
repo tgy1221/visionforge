@@ -156,3 +156,34 @@ test('every product photo exists and is within budget', () => {
   });
   assert.deepEqual(overBudget(files), []);
 });
+
+// ---- review fixes ----
+import { KEY } from '../../demos/shop/shop.js';
+const memStore = () => { const m = new Map(); return { m, getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
+const mineOrder = (over = {}) => ({
+  no: 1043, at: NOW - 3 * 86400000, customer: { name: 'Aisyah Contoh', email: 'a@example.com' }, lines: [{ sku: 'tote', qty: 1 }],
+  zone: 'pickup', payment: 'fpx', subtotal: 2500, shipping: 0, total: 2500, status: 'paid', mine: true, ...over,
+});
+
+test('KEY is the storage key the page listens to', () => assert.equal(KEY, 'kopi-contoh-shop-v1'));
+test('a saved own order without a customer, or with bad money fields, is dropped', () => {
+  const s = memStore();
+  const { customer, ...noCustomer } = mineOrder();
+  assert.ok(customer);
+  s.m.set(KEY, JSON.stringify({ mine: [noCustomer, mineOrder({ no: 1044, subtotal: 'x' }), mineOrder({ no: 1045, customer: { name: 5, email: 'a@example.com' } })] }));
+  assert.equal(loadState(s, NOW).orders.filter((o) => o.mine).length, 0);
+});
+test('a saved status that is not a known step becomes "paid" (never raw HTML)', () => {
+  const s = memStore();
+  s.m.set(KEY, JSON.stringify({ mine: [mineOrder({ status: '<img src=x onerror=alert(1)>' })], status: { 1043: '<b>x</b>' } }));
+  const o = loadState(s, NOW).orders.find((x) => x.mine);
+  assert.equal(o.status, 'paid');
+});
+test('example orders are placed before a returning visitor’s own order, so numbers and times agree', () => {
+  const s = memStore();
+  s.m.set(KEY, JSON.stringify({ mine: [mineOrder()] }));
+  const st = loadState(s, NOW);
+  const mine = st.orders.find((o) => o.mine);
+  for (const o of st.orders.filter((x) => !x.mine)) assert.ok(o.at < mine.at, `#${o.no}`);
+  assert.deepEqual(st.orders.map((o) => o.no), [1043, 1042, 1041, 1040, 1039, 1038]);
+});

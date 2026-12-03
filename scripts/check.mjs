@@ -55,6 +55,9 @@ for (const f of htmlFiles) {
   pages.set(f, { root, ids, base: root.querySelector('base')?.getAttribute('href') });
 }
 
+// One-page demos that route by hash (#/cart, #/owner): those hashes name screens, not element ids.
+const HASH_ROUTED = new Set(['demos/shop/index.html']);
+
 // Resolve a reference from page `from` to a path inside _site, or null if external.
 function resolveRef(from, ref, base) {
   let url;
@@ -104,8 +107,8 @@ for (const [f, { root, ids, base }] of pages) {
       if (!r) continue;
       if (r.bad) { err(f, r.bad); continue; }
       if (!fileSet.has(r.path)) { err(f, `broken ${attr}="${ref}" (no ${r.path} in build)`); continue; }
-      // "#/cart"-style hashes are screens of a one-page demo (the shop), not element ids.
-      if (r.hash && !r.hash.startsWith('/') && pages.has(r.path) && !pages.get(r.path).ids.has(r.hash)) err(f, `broken anchor ${attr}="${ref}"`);
+      // "#/cart"-style hashes on hash-routed demos are screens, not element ids; everywhere else they are checked.
+      if (r.hash && !(HASH_ROUTED.has(r.path) && r.hash.startsWith('/')) && pages.has(r.path) && !pages.get(r.path).ids.has(r.hash)) err(f, `broken anchor ${attr}="${ref}"`);
     }
   }
   if (root.querySelector('link[href$="tailwind.css"]') && root.querySelector('head > :last-child')?.getAttribute('href')?.endsWith('tailwind.css') !== true) {

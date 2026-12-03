@@ -56,7 +56,7 @@
       .menu { grid-template-columns: 1fr 1fr; column-gap: 48px; }
       .grid2 { grid-template-columns: 1fr 1fr; }
     }
-    @media (max-width: 520px) { nav.links { display: none; } }
+    @media (max-width: 520px) { nav.links a[href^="#"] { display: none; } }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   </style>
 </head>
