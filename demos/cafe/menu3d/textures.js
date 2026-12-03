@@ -1,7 +1,17 @@
 // Kopi Contoh menu in 3D — textures drawn in code on first use, then kept: marble, toast, crumb, crema,
 // foam, a soft contact shadow and a wisp of steam. Each is a small canvas, so the menu downloads no images.
+// The noisy ones are painted a few rows at a time (slicer.js), so the page never freezes while they are made;
+// until one is done it shows a flat colour, then onTexturePainted's listener is told to draw a fresh frame.
 import * as THREE from 'three';
 import { makeNoise, fbmP, rng } from '../../cafe-3d/noise.js';
+import { createSlicer } from './slicer.js';
+
+const slicer = createSlicer({ budgetMs: 6 });
+let painted = () => {};
+/** Call fn whenever a texture finishes painting. */
+export function onTexturePainted(fn) {
+  painted = fn;
+}
 
 const cache = new Map();
 const once = (key, make) => {
@@ -9,23 +19,34 @@ const once = (key, make) => {
   return cache.get(key);
 };
 
+// draw(g, w, h, ready): paint the canvas; a painter that finishes later calls ready() when it is done.
 function canvasTexture(w, h, draw, { srgb = true } = {}) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   const g = c.getContext('2d');
-  draw(g, w, h);
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
+  draw(g, w, h, () => {
+    t.needsUpdate = true;
+    painted();
+  });
   return t;
 }
 
-// Per-pixel fill: shade(u, v) returns [r, g, b] (0–255), or [r, g, b, a].
-function pixels(g, w, h, shade) {
+// Per-pixel fill, a few rows at a time: shade(u, v) returns [r, g, b] (0–255), or [r, g, b, a].
+// Meanwhile an opaque texture shows the colour at its middle (a see-through one stays clear); when the last row
+// is in, after(g, w, h) draws anything that goes on top, then ready() is called.
+function pixels(g, w, h, shade, ready, after) {
+  const mid = shade(0.5, 0.5);
+  if (mid.length === 3) {
+    g.fillStyle = `rgb(${mid[0]}, ${mid[1]}, ${mid[2]})`;
+    g.fillRect(0, 0, w, h);
+  }
   const img = g.createImageData(w, h);
   const d = img.data;
-  for (let y = 0; y < h; y++) {
+  const row = (y) => {
     for (let x = 0; x < w; x++) {
       const c = shade(x / w, y / h);
       const i = (y * w + x) * 4;
@@ -34,8 +55,12 @@ function pixels(g, w, h, shade) {
       d[i + 2] = c[2];
       d[i + 3] = c.length > 3 ? c[3] : 255;
     }
-  }
-  g.putImageData(img, 0, 0);
+  };
+  slicer.add(h, row, () => {
+    g.putImageData(img, 0, 0);
+    after?.(g, w, h);
+    ready();
+  });
 }
 
 const mix = (a, b, k) => a + (b - a) * k;
@@ -50,7 +75,7 @@ const hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), pa
 /** White kopitiam marble: soft cloud, a few long grey veins that fade in and out (not contour rings). */
 export function marbleTexture(size = 512) {
   return once(`marble${size}`, () =>
-    canvasTexture(size, size, (g, w, h) => {
+    canvasTexture(size, size, (g, w, h, ready) => {
       const n = makeNoise(11);
       const n2 = makeNoise(29);
       const base = hex('#f5f2ec');
@@ -67,7 +92,7 @@ export function marbleTexture(size = 512) {
         let col = mix3(base, cloud, smooth(0.45, 0.8, c) * 0.7);
         col = mix3(col, vein, clamp01(thin * 0.85 + haze));
         return col;
-      });
+      }, ready);
     }),
   );
 }
@@ -90,7 +115,7 @@ export function shadowTexture() {
 /** Charcoal-toasted bread: golden crumb, darker edges, grill stripes. UVs span the slice 0–1. */
 export function toastTexture() {
   return once('toast', () =>
-    canvasTexture(256, 256, (g, w, h) => {
+    canvasTexture(256, 256, (g, w, h, ready) => {
       const n = makeNoise(5);
       const light = hex('#e2b06a');
       const dark = hex('#a8642c');
@@ -103,7 +128,7 @@ export function toastTexture() {
         const grill = Math.pow(1 - stripe, 6) * smooth(0.3, 0.7, fbmP(n, u * 6 + 4, v * 6, 2));
         col = mix3(col, char, clamp01(grill * 0.75));
         return col;
-      });
+      }, ready);
     }),
   );
 }
@@ -111,9 +136,9 @@ export function toastTexture() {
 /** Bread crust for the sides of the toast. */
 export function crustTexture() {
   return once('crust', () =>
-    canvasTexture(128, 128, (g, w, h) => {
+    canvasTexture(128, 128, (g, w, h, ready) => {
       const n = makeNoise(8);
-      pixels(g, w, h, (u, v) => mix3(hex('#9b5a28'), hex('#5e3417'), fbmP(n, u * 18, v * 18, 3)));
+      pixels(g, w, h, (u, v) => mix3(hex('#9b5a28'), hex('#5e3417'), fbmP(n, u * 18, v * 18, 3)), ready);
     }),
   );
 }
@@ -121,21 +146,22 @@ export function crustTexture() {
 /** Pandan chiffon crumb: light green, airy, with small pores stretched upward. */
 export function spongeTexture() {
   return once('sponge', () =>
-    canvasTexture(256, 256, (g, w, h) => {
+    canvasTexture(256, 256, (g, w, h, ready) => {
       const n = makeNoise(17);
       const a = hex('#a9d06e');
       const b = hex('#86b24f');
-      pixels(g, w, h, (u, v) => mix3(a, b, fbmP(n, u * 10, v * 6, 4) * 0.8));
-      const r = rng(3);
-      for (let i = 0; i < 520; i++) {
-        const x = r() * w;
-        const y = r() * h;
-        const s = 0.6 + r() * 2.2;
-        g.fillStyle = r() < 0.65 ? 'rgba(78,112,40,0.42)' : 'rgba(225,244,190,0.45)';
-        g.beginPath();
-        g.ellipse(x, y, s, s * (1.4 + r()), 0, 0, Math.PI * 2);
-        g.fill();
-      }
+      pixels(g, w, h, (u, v) => mix3(a, b, fbmP(n, u * 10, v * 6, 4) * 0.8), ready, () => {
+        const r = rng(3);
+        for (let i = 0; i < 520; i++) {
+          const x = r() * w;
+          const y = r() * h;
+          const s = 0.6 + r() * 2.2;
+          g.fillStyle = r() < 0.65 ? 'rgba(78,112,40,0.42)' : 'rgba(225,244,190,0.45)';
+          g.beginPath();
+          g.ellipse(x, y, s, s * (1.4 + r()), 0, 0, Math.PI * 2);
+          g.fill();
+        }
+      });
     }),
   );
 }
@@ -143,9 +169,9 @@ export function spongeTexture() {
 /** The golden-brown top and outside of the chiffon. */
 export function chiffonCrustTexture() {
   return once('chiffonCrust', () =>
-    canvasTexture(128, 128, (g, w, h) => {
+    canvasTexture(128, 128, (g, w, h, ready) => {
       const n = makeNoise(23);
-      pixels(g, w, h, (u, v) => mix3(hex('#c8a052'), hex('#94702e'), fbmP(n, u * 12, v * 12, 4)));
+      pixels(g, w, h, (u, v) => mix3(hex('#c8a052'), hex('#94702e'), fbmP(n, u * 12, v * 12, 4)), ready);
     }),
   );
 }
@@ -215,18 +241,19 @@ export function latteTexture() {
 /** The foam head on teh tarik: pale caramel with small bubbles. */
 export function foamTexture() {
   return once('foam', () =>
-    canvasTexture(256, 256, (g, w, h) => {
+    canvasTexture(256, 256, (g, w, h, ready) => {
       const n = makeNoise(41);
-      pixels(g, w, h, (u, v) => mix3(hex('#efd9b6'), hex('#d8b585'), fbmP(n, u * 8, v * 8, 4) * 0.9));
-      const r = rng(12);
-      for (let i = 0; i < 300; i++) {
-        const s = 0.8 + r() * 3.5;
-        g.strokeStyle = 'rgba(170,125,75,0.35)';
-        g.lineWidth = 0.8;
-        g.beginPath();
-        g.arc(r() * w, r() * h, s, 0, Math.PI * 2);
-        g.stroke();
-      }
+      pixels(g, w, h, (u, v) => mix3(hex('#efd9b6'), hex('#d8b585'), fbmP(n, u * 8, v * 8, 4) * 0.9), ready, () => {
+        const r = rng(12);
+        for (let i = 0; i < 300; i++) {
+          const s = 0.8 + r() * 3.5;
+          g.strokeStyle = 'rgba(170,125,75,0.35)';
+          g.lineWidth = 0.8;
+          g.beginPath();
+          g.arc(r() * w, r() * h, s, 0, Math.PI * 2);
+          g.stroke();
+        }
+      });
     }),
   );
 }
@@ -234,14 +261,14 @@ export function foamTexture() {
 /** One soft wisp of steam (white, alpha only). */
 export function steamTexture() {
   return once('steam', () =>
-    canvasTexture(64, 128, (g, w, h) => {
+    canvasTexture(64, 128, (g, w, h, ready) => {
       const n = makeNoise(31);
       pixels(g, w, h, (u, v) => {
         const sway = (fbmP(n, v * 3, 1.5, 3) - 0.5) * 0.5;
         const x = Math.abs(u - 0.5 - sway * v) * 2;
         const a = (1 - smooth(0.1, 0.9, x)) * smooth(0, 0.35, v) * (1 - smooth(0.6, 1, v)) * fbmP(n, u * 4, v * 6, 3);
         return [255, 255, 255, Math.round(clamp01(a * 1.6) * 255)];
-      });
+      }, ready);
     }),
   );
 }

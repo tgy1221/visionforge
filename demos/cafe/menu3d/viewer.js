@@ -9,7 +9,9 @@ import { pickTier, createGovernor, wantsAntialias } from '../../cafe-3d/perf.js'
 import { easeInOutCubic } from '../../cafe-3d/tween.js';
 import { ITEMS, fitFrame } from './items.js';
 import { createSpin } from './spin.js';
+import { createSwap } from './swap.js';
 import { buildDish, buildTable } from './models.js';
+import { onTexturePainted } from './textures.js';
 
 const TIERS = {
   low: { maxDpr: 1.5, textureSize: 512 },
@@ -17,8 +19,6 @@ const TIERS = {
   high: { maxDpr: 2, textureSize: 1024 },
 };
 const FOV = 28;
-const SWAP_OUT = 0.18; // seconds
-const SWAP_IN = 0.42;
 const REFRAME = 0.6;
 const FILL = 0.84; // how much of the box the dish may fill
 
@@ -39,11 +39,18 @@ export async function createMenuViewer({ box, gpu, reducedMotion = false, onRead
   box.append(canvas);
 
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04);
-  scene.environment = env.texture;
+  // The reflections come from a soft studio room baked into a GPU-only map. It is made again after the
+  // graphics context is lost and restored, since its pixels never lived anywhere else.
+  let env = null;
+  function buildEnvironment() {
+    env?.dispose();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    env = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    pmrem.dispose();
+    scene.environment = env.texture;
+  }
+  buildEnvironment();
   scene.environmentIntensity = 0.55;
-  pmrem.dispose();
   scene.add(new THREE.HemisphereLight('#fff6e8', '#b59b7c', 0.9));
   const key = new THREE.DirectionalLight('#ffe6c8', 2.4);
   key.position.set(-0.6, 1.1, 0.8);
@@ -61,9 +68,7 @@ export async function createMenuViewer({ box, gpu, reducedMotion = false, onRead
   // ---------------------------------------------------------------- dishes and framing
   const built = new Map();
   let current = null; // { id, dish }
-  let incoming = null; // waiting for the old dish to leave
-  let swapT = 0;
-  let phase = 'idle'; // 'out' | 'in' | 'idle'
+  const swap = createSwap({ outTime: 0.18, inTime: 0.42, reducedMotion });
   const view = { from: null, to: null, t: 1 };
 
   // The item's camera, backed off only as far as needed for the whole turning dish to fit this box.
@@ -81,6 +86,7 @@ export async function createMenuViewer({ box, gpu, reducedMotion = false, onRead
   }
 
   function mount(id) {
+    if (current) turn.remove(current.dish.group);
     const dish = dishFor(id);
     current = { id, dish };
     turn.add(dish.group);
@@ -94,19 +100,8 @@ export async function createMenuViewer({ box, gpu, reducedMotion = false, onRead
 
   function show(id) {
     if (!ITEMS.some((i) => i.id === id)) return;
-    if (current?.id === id && phase !== 'out') return;
-    if (!current || reducedMotion) {
-      if (current) turn.remove(current.dish.group);
-      mount(id);
-      current.dish.group.scale.setScalar(1);
-      phase = 'idle';
-    } else {
-      incoming = id;
-      if (phase !== 'out') {
-        phase = 'out';
-        swapT = 0;
-      }
-    }
+    const now = swap.pick(id); // the first dish, or any dish under reduced motion, swaps in at once
+    if (now) mount(now);
     wake();
   }
 
@@ -128,26 +123,30 @@ export async function createMenuViewer({ box, gpu, reducedMotion = false, onRead
     dirty = true;
     wake();
   };
+  onTexturePainted(() => {
+    dirty = true; // a texture finished painting: show it, even when nothing else is moving
+    wake();
+  });
   const ro = new ResizeObserver(resize);
   ro.observe(box);
 
   let lastMove = 0;
   canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    spin.grab(e.clientX);
+    if (spin.held) return; // one finger turns the dish; a second one is left to the browser
+    spin.grab(e.clientX, e.pointerId);
     lastMove = performance.now();
     canvas.setPointerCapture?.(e.pointerId);
     wake();
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (!spin.held) return;
     const now = performance.now();
-    spin.move(e.clientX, (now - lastMove) / 1000);
+    if (!spin.move(e.clientX, (now - lastMove) / 1000, e.pointerId)) return;
     lastMove = now;
     wake();
   });
-  const letGo = () => {
-    spin.release((performance.now() - lastMove) / 1000);
+  const letGo = (e) => {
+    spin.release((performance.now() - lastMove) / 1000, e.pointerId);
     wake();
   };
   canvas.addEventListener('pointerup', letGo);
@@ -187,28 +186,10 @@ export async function createMenuViewer({ box, gpu, reducedMotion = false, onRead
     let changed = spin.update(dt) || dirty;
     dirty = false;
 
-    if (phase === 'out') {
-      swapT += dt;
-      const k = Math.min(1, swapT / SWAP_OUT);
-      current.dish.group.scale.setScalar(1 - easeInOutCubic(k) * 0.999);
-      if (k >= 1) {
-        turn.remove(current.dish.group);
-        current.dish.group.scale.setScalar(1);
-        mount(incoming);
-        incoming = null;
-        current.dish.group.scale.setScalar(0.001);
-        phase = 'in';
-        swapT = 0;
-      }
-      changed = true;
-    } else if (phase === 'in') {
-      swapT += dt;
-      const k = Math.min(1, swapT / SWAP_IN);
-      const s = k < 1 ? 1 + 0.06 * Math.sin(k * Math.PI) * (1 - k) : 1; // a little settle
-      current.dish.group.scale.setScalar(Math.max(0.001, easeInOutCubic(k) * s));
-      if (k >= 1) phase = 'idle';
-      changed = true;
-    }
+    const swapped = swap.step(dt);
+    if (swapped.mount) mount(swapped.mount);
+    if (current) current.dish.group.scale.setScalar(swap.scale);
+    changed ||= swapped.changed;
     if (view.t < 1) {
       view.t = Math.min(1, view.t + dt / REFRAME);
       placeCamera(lerpView(view.from, view.to, easeInOutCubic(view.t)));
@@ -236,7 +217,7 @@ export async function createMenuViewer({ box, gpu, reducedMotion = false, onRead
       }
     }
     // Keep going while anything moves; under reduced motion, sleep until the next drag or change.
-    if (changed || spin.held || phase !== 'idle') requestAnimationFrame(frame);
+    if (changed || spin.held || swap.phase !== 'idle') requestAnimationFrame(frame);
     else running = false;
   }
 
@@ -248,6 +229,7 @@ export async function createMenuViewer({ box, gpu, reducedMotion = false, onRead
     onLost();
   });
   canvas.addEventListener('webglcontextrestored', () => {
+    buildEnvironment();
     lost = false;
     ready = false;
     dirty = true;

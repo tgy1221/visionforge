@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'node-html-parser';
 import { ITEMS, itemIdFor, fitFrame, frameFits } from '../demos/cafe/menu3d/items.js';
 import { createSpin } from '../demos/cafe/menu3d/spin.js';
+import { createSwap } from '../demos/cafe/menu3d/swap.js';
+import { createSlicer } from '../demos/cafe/menu3d/slicer.js';
 
 const html = readFileSync('demos/cafe/index.html', 'utf8');
 const page = parse(html);
@@ -146,6 +148,77 @@ test('dragging reports a change even under reduced motion, so the frame is redra
   assert.equal(s.update(0), false);
 });
 
+// ---------------------------------------------------------------- swapping dishes
+
+const run = (swap, seconds, dt = 1 / 60) => {
+  const out = { mounts: [], changed: false };
+  for (let t = 0; t < seconds - 1e-9; t += dt) {
+    const s = swap.step(dt);
+    if (s.mount) out.mounts.push(s.mount);
+    out.changed ||= s.changed;
+  }
+  return out;
+};
+
+test('the first dish shows at once, full size, and asks for a draw', () => {
+  const swap = createSwap();
+  assert.equal(swap.pick('kopi-o'), 'kopi-o');
+  assert.equal(swap.scale, 1);
+  assert.equal(swap.step(1 / 60).changed, true);
+});
+
+test('a later pick shrinks the old dish, swaps, grows the new one in and settles at full size', () => {
+  const swap = createSwap({ outTime: 0.2, inTime: 0.4 });
+  swap.pick('kopi-o');
+  swap.step(1 / 60);
+  assert.equal(swap.pick('flat-white'), null, 'not swapped at once');
+  const r = run(swap, 1);
+  assert.deepEqual(r.mounts, ['flat-white']);
+  assert.equal(swap.shown, 'flat-white');
+  assert.equal(swap.phase, 'idle');
+  assert.equal(swap.scale, 1);
+  assert.equal(swap.step(1 / 60).changed, false, 'still once settled');
+});
+
+test('with reduced motion a pick swaps at once and asks for one redraw', () => {
+  const swap = createSwap({ reducedMotion: true });
+  swap.pick('kopi-o');
+  swap.step(1 / 60);
+  assert.equal(swap.step(1 / 60).changed, false);
+  assert.equal(swap.pick('pandan-chiffon'), 'pandan-chiffon');
+  assert.equal(swap.scale, 1);
+  assert.equal(swap.step(1 / 60).changed, true, 'the new dish gets drawn');
+  assert.equal(swap.step(1 / 60).changed, false);
+});
+
+test('picking again while a dish grows in shrinks it from its size then, with no pop', () => {
+  const swap = createSwap({ outTime: 0.2, inTime: 0.4 });
+  swap.pick('kopi-o');
+  swap.pick('flat-white');
+  run(swap, 0.4); // gone out (0.2 s) and half way in
+  assert.equal(swap.phase, 'in');
+  const mid = swap.scale;
+  assert.ok(mid > 0.05 && mid < 0.95, `part grown: ${mid}`);
+  swap.pick('iced-teh-tarik');
+  let biggest = 0;
+  for (let i = 0; i < 6; i++) {
+    swap.step(1 / 60);
+    biggest = Math.max(biggest, swap.scale);
+  }
+  assert.ok(biggest <= mid + 1e-9, `never bigger than ${mid}: ${biggest}`);
+  run(swap, 1);
+  assert.equal(swap.shown, 'iced-teh-tarik');
+  assert.equal(swap.scale, 1);
+});
+
+test('picking the dish already shown does nothing', () => {
+  const swap = createSwap();
+  swap.pick('kopi-o');
+  run(swap, 0.1);
+  assert.equal(swap.pick('kopi-o'), null);
+  assert.equal(swap.phase, 'idle');
+});
+
 // ---------------------------------------------------------------- page guards
 
 test('the menu loads three.js only through an import map with SRI, the same release as the 3D café', () => {
@@ -154,7 +227,8 @@ test('the menu loads three.js only through an import map with SRI, the same rele
   const json = JSON.parse(map.text);
   const cafe3d = JSON.parse(parse(readFileSync('demos/cafe-3d/index.html', 'utf8')).querySelector('script[type="importmap"]').text);
   assert.equal(json.imports.three, cafe3d.imports.three);
-  for (const url of [json.imports.three, json.imports.three.replace('three.module.min.js', 'three.core.min.js')]) {
+  const room = `${json.imports['three/addons/']}environments/RoomEnvironment.js`; // viewer.js imports it
+  for (const url of [json.imports.three, json.imports.three.replace('three.module.min.js', 'three.core.min.js'), room]) {
     assert.match(json.integrity?.[url] ?? '', /^sha384-/, `integrity for ${url}`);
     assert.equal(json.integrity[url], cafe3d.integrity[url]);
   }
@@ -192,9 +266,9 @@ test('the menu links to the 3D café, and the list keeps its plain text', () => 
   }
 });
 
-test('the viewer turns sideways only, so vertical swipes still scroll the page', () => {
+test('the viewer turns sideways only, so vertical swipes still scroll the page and pinch-zoom still works', () => {
   const style = page.querySelectorAll('style').map((s) => s.text).join('\n');
-  assert.match(style, /\.viewer canvas\s*\{[^}]*touch-action:\s*pan-y/);
+  assert.match(style, /\.viewer canvas\s*\{[^}]*touch-action:\s*pan-y pinch-zoom/);
 });
 
 test('reduced motion is honoured in the menu viewer styles', () => {
@@ -211,4 +285,116 @@ test('a finger held still before lifting does not fling the dish', () => {
   const a1 = s.angle;
   s.update(0.1);
   assert.equal(s.angle, a1);
+});
+
+const styles = () => page.querySelectorAll('style').map((s) => s.text).join('\n');
+
+test('on short phone screens the viewer stops sticking and stays small, so the list stays readable', () => {
+  const css = styles();
+  assert.match(css, /@media \(max-width: 759\.98px\) and \(max-height: 560px\)\s*\{\s*\.stage\s*\{[^}]*position:\s*static/);
+  assert.match(css, /\.viewer\s*\{[^}]*max-height:\s*\d+vh;\s*max-height:\s*\d+svh/, 'height capped, with a vh fallback');
+});
+
+test('when 3D is off or fails, the leftover box stops sticking over the list', () => {
+  assert.match(styles(), /\.stage\.off\s*\{[^}]*position:\s*static/);
+});
+
+test('the caption keeps one height whatever the dish: name on one line, the hint below it', () => {
+  const css = styles();
+  assert.match(css, /\.stage figcaption\s*\{[^}]*flex-direction:\s*column/);
+  assert.match(css, /\.viewer-name\s*\{[^}]*white-space:\s*nowrap[^}]*min-height:/);
+});
+
+test('after the graphics context comes back, the viewer rebuilds its lighting (it lived only on the GPU)', () => {
+  const viewer = readFileSync('demos/cafe/menu3d/viewer.js', 'utf8');
+  const restored = viewer.slice(viewer.indexOf("'webglcontextrestored'"));
+  assert.ok(restored.length > 30, 'a restore handler');
+  assert.match(restored.slice(0, 400), /buildEnvironment\(\)/);
+  assert.match(viewer, /function buildEnvironment\(\)\s*\{[\s\S]*?\.dispose\(\)[\s\S]*?fromScene\(/, 'old map disposed, new one made');
+});
+
+// ---------------------------------------------------------------- drawing textures a few rows at a time
+
+// A fake clock: every row of work costs `rowMs`; ticks run only when the test says so.
+function fakeSlicer({ budgetMs = 6, rowMs = 2 } = {}) {
+  let clock = 0;
+  const ticks = [];
+  const slicer = createSlicer({ budgetMs, now: () => clock, schedule: (fn) => ticks.push(fn) });
+  const work = (log, name) => (y) => {
+    clock += rowMs;
+    log.push(`${name}${y}`);
+  };
+  const tick = () => ticks.shift()?.();
+  return { slicer, work, tick, ticks };
+}
+
+test('the slicer does no work when a job is added, only later, a few rows per tick within its time budget', () => {
+  const { slicer, work, tick } = fakeSlicer({ budgetMs: 6, rowMs: 2 });
+  const log = [];
+  slicer.add(10, work(log, 'a'), () => log.push('a done'));
+  assert.deepEqual(log, [], 'nothing runs straight away');
+  tick();
+  assert.deepEqual(log, ['a0', 'a1', 'a2'], '3 rows of 2 ms fit a 6 ms budget');
+});
+
+test('the slicer keeps going tick by tick, runs jobs in order and reports each one done once', () => {
+  const { slicer, work, tick, ticks } = fakeSlicer({ budgetMs: 6, rowMs: 2 });
+  const log = [];
+  slicer.add(4, work(log, 'a'), () => log.push('a done'));
+  slicer.add(2, work(log, 'b'), () => log.push('b done'));
+  for (let i = 0; i < 10 && ticks.length; i++) tick();
+  assert.deepEqual(log, ['a0', 'a1', 'a2', 'a3', 'a done', 'b0', 'b1', 'b done']);
+  assert.equal(ticks.length, 0, 'stops asking for ticks when the queue is empty');
+  assert.equal(slicer.pending, 0);
+});
+
+test('a slow row still makes progress: at least one row per tick', () => {
+  const { slicer, work, tick } = fakeSlicer({ budgetMs: 6, rowMs: 50 });
+  const log = [];
+  slicer.add(3, work(log, 'a'), () => {});
+  tick();
+  assert.deepEqual(log, ['a0']);
+});
+
+test('textures are painted through the slicer, and the viewer redraws when each one is ready', () => {
+  const textures = readFileSync('demos/cafe/menu3d/textures.js', 'utf8');
+  assert.match(textures, /import \{ createSlicer \} from '\.\/slicer\.js'/);
+  const pixels = textures.slice(textures.indexOf('function pixels('));
+  assert.match(pixels.slice(0, 1200), /slicer\.add\(/, 'pixels() hands its rows to the slicer');
+  assert.doesNotMatch(pixels.slice(0, 1200), /for \(let y = 0; y < h; y\+\+\)/, 'no loop over every row at once');
+  const viewer = readFileSync('demos/cafe/menu3d/viewer.js', 'utf8');
+  assert.match(viewer, /onTexturePainted\(\(\) => \{[^}]*dirty = true;[^}]*wake\(\);/);
+});
+
+test('a second finger neither takes over the dish nor jolts it', () => {
+  const spin = createSpin({ autoSpeed: 0, radPerPx: 0.01 });
+  spin.grab(100, 1);
+  spin.move(110, 1 / 60, 1);
+  const a = spin.angle;
+  spin.grab(300, 2); // a second finger lands far away
+  assert.equal(spin.move(340, 1 / 60, 2), false, 'its move does not count');
+  assert.equal(spin.angle, a, 'the second finger is ignored');
+  spin.move(120, 1 / 60, 1);
+  assert.ok(close(spin.angle, a + 0.1), 'the first finger still turns it from where it was');
+  spin.release(0, 2);
+  assert.ok(spin.held, 'lifting the other finger does not let go');
+  spin.release(0, 1);
+  assert.ok(!spin.held);
+});
+
+test('every menu item has a model builder, and every builder a menu item', () => {
+  const models = readFileSync('demos/cafe/menu3d/models.js', 'utf8');
+  const block = models.slice(models.indexOf('const BUILDERS = {'));
+  const keys = [...block.slice(0, block.indexOf('};')).matchAll(/'([a-z-]+)':/g)].map((m) => m[1]);
+  assert.deepEqual([...keys].sort(), ITEMS.map((i) => i.id).sort());
+});
+
+test('the menu work leaves the header and nav alone: section links, the shop link and the phone rule', () => {
+  const nav = page.querySelector('header.top nav.links');
+  assert.ok(nav, 'header nav');
+  assert.deepEqual(
+    nav.querySelectorAll('a').map((a) => [clean(a.text), a.getAttribute('href')]),
+    [['Menu', '#menu'], ['Visit', '#visit'], ['Reserve', '#reserve'], ['Shop online', '../shop/']],
+  );
+  assert.match(styles(), /@media \(max-width: 520px\) \{ nav\.links a\[href\^="#"\] \{ display: none; \} \}/);
 });
