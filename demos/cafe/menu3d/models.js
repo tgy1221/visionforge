@@ -3,6 +3,7 @@
 // Each dish is { group, reach, top, update(dt, t) }: `update` drives the steam on hot drinks.
 import * as THREE from 'three';
 import * as T from './textures.js';
+import { SAUCER_TOP, PLATE_TOP, liftToRest } from './rest.js';
 
 const V2 = (r, y) => new THREE.Vector2(r, y);
 // A solid of revolution from an [r, y] outline: bottom centre → out → up the outside → over the lip → down
@@ -79,6 +80,23 @@ function saucer(material, scale = 1) {
   );
 }
 
+// Move a loose piece (spoon, fork) up or down until its lowest point just touches the dish under it (rest.js).
+function restOn(obj, profile) {
+  obj.updateMatrixWorld(true);
+  const pts = [];
+  const p = new THREE.Vector3();
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    const pos = o.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      pts.push([p.x, p.y, p.z]);
+    }
+  });
+  obj.position.y += liftToRest(pts, profile);
+  return obj;
+}
+
 function spoon() {
   const g = new THREE.Group();
   const bowl = mesh(new THREE.SphereGeometry(0.0085, 16, 10), materials().steel, (m) => m.scale.set(1.6, 0.22, 1));
@@ -111,9 +129,9 @@ function kopiO({ reducedMotion }) {
   );
   g.add(cup);
   const s = spoon();
-  s.position.set(-0.024, 0.0075, 0.048);
+  s.position.set(-0.024, 0, 0.048);
   s.rotation.y = 0.5;
-  g.add(s);
+  g.add(restOn(s, SAUCER_TOP));
   return { group: g, update: steam(g, { y: 0.066, reducedMotion }) };
 }
 
@@ -249,9 +267,9 @@ function pandanChiffon() {
   fork.add(mesh(new THREE.BoxGeometry(0.075, 0.0018, 0.0065), m.steel, (x) => x.position.set(0.035, 0, 0)));
   for (let i = 0; i < 3; i++) fork.add(mesh(new THREE.BoxGeometry(0.026, 0.0016, 0.0014), m.steel, (x) => x.position.set(-0.012, 0, (i - 1) * 0.003)));
   fork.add(mesh(new THREE.BoxGeometry(0.006, 0.0018, 0.009), m.steel, (x) => x.position.set(0.001, 0, 0)));
-  fork.position.set(-0.024, 0.0055, 0.052); // the fork runs x -0.025 … 0.0725, so this centres it
+  fork.position.set(-0.024, 0, 0.052); // the fork runs x -0.025 … 0.0725, so this centres it
   fork.rotation.y = 0.08;
-  g.add(fork);
+  g.add(restOn(fork, PLATE_TOP));
   return { group: g };
 }
 

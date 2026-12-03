@@ -7,6 +7,7 @@ import { ITEMS, itemIdFor, fitFrame, frameFits } from '../demos/cafe/menu3d/item
 import { createSpin } from '../demos/cafe/menu3d/spin.js';
 import { createSwap } from '../demos/cafe/menu3d/swap.js';
 import { createSlicer } from '../demos/cafe/menu3d/slicer.js';
+import { SAUCER_TOP, PLATE_TOP, surfaceAt, liftToRest } from '../demos/cafe/menu3d/rest.js';
 
 const html = readFileSync('demos/cafe/index.html', 'utf8');
 const page = parse(html);
@@ -397,4 +398,34 @@ test('the menu work leaves the header and nav alone: section links, the shop lin
     [['Menu', '#menu'], ['Visit', '#visit'], ['Reserve', '#reserve'], ['Shop online', '../shop/']],
   );
   assert.match(styles(), /@media \(max-width: 520px\) \{ nav\.links a\[href\^="#"\] \{ display: none; \} \}/);
+});
+
+// ---------------------------------------------------------------- spoons and forks rest on their dishes
+
+test('the saucer surface is flat in the middle, rises toward the rim and holds its height past it', () => {
+  assert.equal(surfaceAt(SAUCER_TOP, 0.02), 0.006);
+  assert.ok(close(surfaceAt(SAUCER_TOP, 0.06), (0.0067 + 0.012) / 2, 1e-12));
+  assert.equal(surfaceAt(SAUCER_TOP, 0.2), 0.0145);
+});
+
+test('a straight spoon reaching up the curved saucer is lifted until its lowest point just touches', () => {
+  const stick = [0.04, 0.05, 0.06, 0.066].map((x) => [x, 0.007, 0]); // lying flat, too low near the rim
+  const gap = 0.0002;
+  const lift = liftToRest(stick, SAUCER_TOP, gap);
+  assert.ok(lift > 0, 'it was cutting in');
+  const gaps = stick.map(([x, y, z]) => y + lift - surfaceAt(SAUCER_TOP, Math.hypot(x, z)));
+  assert.ok(close(Math.min(...gaps), gap, 1e-12), 'touches');
+  assert.ok(gaps.every((g) => g >= gap - 1e-12), 'nowhere below the surface');
+});
+
+test('a fork floating over the plate comes down to rest on it', () => {
+  const fork = [[-0.04, 0.01, 0.05], [0.03, 0.0105, 0.05]];
+  const lift = liftToRest(fork, PLATE_TOP, 0.0002);
+  assert.ok(close(0.01 + lift, 0.0042, 1e-12));
+});
+
+test('the Kopi O spoon and the chiffon fork are laid on their dishes, not at a fixed height', () => {
+  const models = readFileSync('demos/cafe/menu3d/models.js', 'utf8');
+  assert.match(models, /restOn\(s, SAUCER_TOP\)/);
+  assert.match(models, /restOn\(fork, PLATE_TOP\)/);
 });
