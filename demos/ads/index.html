@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kopi Contoh × Abang Tapi (demo) — AI video ads by Vision Forge</title>
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="Demo campaign for a made-up café, built by Vision Forge to show its AI video ads: a brand character, three storylines, an episode in three languages, a festive ad, a choose-the-ending ad and a 3D cup." />
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Same brand as demos/cafe/: cream, bean, kaya, pandan; Fraunces + DM Sans. */
+    :root { --cream: #f6efe4; --paper: #fffaf2; --bean: #3b2418; --espresso: #1c0f09; --kaya: #d9a441; --kaya-deep: #8a5a12;
+      --pandan: #5f7f4e; --pandan-deep: #4a6a3c; --teh: #d4a373; --red: #a8322a; --ink: #241710; --mute: #6d5a4e; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+    body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--cream); color: var(--ink); line-height: 1.6; }
+    a { color: inherit; }
+    img, video { display: block; max-width: 100%; }
+    button { font: inherit; cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--pandan-deep); outline-offset: 3px; }
+    .band :focus-visible { outline-color: var(--cream); }
+
+    .demo-banner { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: center; padding: 8px 16px;
+      background: #0b0b0c; color: #f2f0eb; font: 500 12px/1.5 ui-monospace, 'JetBrains Mono', monospace; text-align: center; }
+    .demo-banner a { color: #ff5b1f; }
+    .demo-banner :focus-visible { outline-color: #ff5b1f; }
+
+    /* Longhands so a <section class="wrap"> keeps both its side gutter and its vertical padding. */
+    .wrap { max-width: 1040px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
+    header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 18px; padding-bottom: 18px; }
+    .brand { font-family: Fraunces, serif; font-weight: 700; font-size: 22px; color: var(--bean); }
+    .brand span { color: var(--kaya-deep); }
+    nav.links { display: none; gap: 18px; font-weight: 500; font-size: 15px; }
+    nav.links a { text-decoration: none; }
+    nav.links a:hover { color: var(--pandan-deep); text-decoration: underline; }
+
+    section { padding-top: 48px; padding-bottom: 48px; scroll-margin-top: 64px; }
+    .kicker { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pandan-deep); }
+    h1, h2, h3, .tagline, .ask { font-family: Fraunces, serif; color: var(--bean); }
+    h1 { font-size: clamp(2.8rem, 11vw, 4.6rem); line-height: 1; margin-top: 6px; }
+    h2 { font-size: clamp(1.9rem, 6vw, 2.7rem); line-height: 1.1; margin-top: 6px; }
+    h3 { font-size: 1.3rem; line-height: 1.2; }
+    .lede { font-size: 18px; margin-top: 12px; max-width: 48ch; }
+    .band { background: var(--bean); color: var(--cream); }
+    .band .kicker { color: var(--kaya); }
+    .band h2 { color: var(--kaya); }
+    .band h3 { color: var(--cream); }
+
+    /* Meet the character */
+    .hero { display: grid; gap: 28px; padding-top: 16px; }
+    .traits { list-style: none; margin-top: 20px; display: grid; gap: 8px; font-weight: 500; }
+    .traits li { position: relative; padding-left: 22px; }
+    .traits li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 10px; height: 10px; border-radius: 50%; background: var(--kaya); }
+    .look { margin-top: 16px; font-size: 15px; color: var(--mute); max-width: 54ch; }
+    .owns { display: inline-block; margin-top: 20px; padding: 8px 16px; border: 2px solid var(--bean); border-radius: 999px; font-weight: 700; }
+    .sheet img { width: 100%; height: auto; object-fit: contain; border-radius: 22px; background: var(--bean); }
+
+    /* Three storylines */
+    .stories { display: grid; gap: 14px; margin-top: 24px; }
+    .story { display: grid; grid-template-columns: 104px 1fr; gap: 14px; align-items: start; padding: 12px; border-radius: 18px;
+      background: var(--paper); border: 1px solid rgba(59, 36, 24, 0.18); }
+    .story[data-picked] { border: 2px solid var(--bean); }
+    .story img { width: 100%; height: auto; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 12px; background: var(--bean); }
+    .story-no { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--mute); }
+    .picked { padding: 1px 10px; border-radius: 999px; background: var(--kaya); color: var(--ink); }
+    .story h3 { margin-top: 4px; }
+    .story-body > p:last-child { margin-top: 6px; font-size: 15px; }
+
+    /* Players: vertical clips, sized to fit a phone screen under the banner */
+    .player-grid { display: grid; gap: 24px; margin-top: 24px; align-items: start; }
+    .player { min-width: 0; }
+    .player video { width: min(100%, 360px, calc(76vh * 9 / 16)); width: min(100%, 360px, calc(76svh * 9 / 16)); height: auto;
+      aspect-ratio: 9 / 16; margin: 0 auto; border-radius: 18px; background: #000; object-fit: contain; }
+    .side > * + * { margin-top: 18px; }
+    .switch-label { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--kaya); }
+    .seg { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .seg button { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 2px solid rgba(246, 239, 228, 0.55);
+      background: transparent; color: var(--cream); font-weight: 700; font-size: 15px; }
+    .seg button:hover { border-color: var(--kaya); }
+    .seg button[aria-pressed='true'] { background: var(--kaya); border-color: var(--kaya); color: var(--ink); }
+    .now { font-weight: 700; }
+    .note { font-size: 15px; color: rgba(246, 239, 228, 0.85); max-width: 48ch; }
+    .vo ul { list-style: none; display: grid; gap: 10px; margin-top: 8px; font-size: 15px; }
+    .vo b { display: block; font-size: 13px; color: var(--kaya); }
+
+    /* Opening loops: stacked rows on phones, three across on wider screens */
+    .openings-head { margin-top: 44px; }
+    .openings-head p { margin-top: 6px; color: rgba(246, 239, 228, 0.85); }
+    .openings { display: grid; gap: 14px; margin-top: 18px; }
+    .opening { display: grid; grid-template-columns: 88px 1fr; gap: 14px; align-items: center; }
+    .opening video { width: 100%; height: auto; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 12px; background: #000; cursor: pointer; }
+    .opening figcaption { display: grid; gap: 2px; justify-items: start; }
+    .opening-name { font-family: Fraunces, serif; font-size: 18px; color: var(--kaya); }
+    .loop-btn { margin-top: 6px; min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 2px solid var(--kaya); background: transparent;
+      color: var(--cream); font-weight: 700; font-size: 14px; }
+
+    /* Festive */
+    .festive .kicker, .festive h2 { color: var(--red); }
+    .festive .player video { border: 4px solid var(--red); }
+    .vo-line { padding: 14px 16px; border-left: 4px solid var(--red); border-radius: 0 12px 12px 0; background: var(--paper); }
+
+    /* Choose the ending */
+    .ask { font-size: 1.7rem; color: var(--cream); }
+    .choices { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+    .choice { min-width: 124px; min-height: 56px; padding: 10px 26px; border-radius: 999px; border: 3px solid transparent;
+      font-family: Fraunces, serif; font-weight: 700; font-size: 22px; }
+    .choice.kopi { background: var(--espresso); color: var(--cream); border-color: rgba(246, 239, 228, 0.55); }
+    .choice.teh { background: var(--teh); color: var(--ink); }
+    .choice[aria-pressed='true'] { box-shadow: 0 0 0 4px var(--bean), 0 0 0 7px var(--kaya); }
+    .outcome { font-weight: 700; }
+
+    /* 3D cup */
+    .cup-sec { display: grid; gap: 20px; }
+    model-viewer { display: block; width: 100%; height: 360px; border-radius: 24px; background: radial-gradient(circle at 50% 40%, var(--paper), #eadfcd); }
+    .ar-btn { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); min-height: 44px; padding: 8px 18px; border: 0;
+      border-radius: 999px; background: var(--bean); color: var(--cream); font-weight: 700; white-space: nowrap; }
+
+    /* End card */
+    .endcard { padding: 56px 0; text-align: center; }
+    .tagline { font-size: clamp(1.8rem, 6vw, 3rem); line-height: 1.15; color: var(--kaya); }
+    .end-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px; }
+    .btn { display: inline-block; padding: 13px 22px; border-radius: 999px; background: var(--kaya); color: var(--ink); font-weight: 700; text-decoration: none; }
+    .btn.ghost { background: transparent; color: var(--cream); border: 2px solid var(--cream); }
+    footer { padding-top: 28px; padding-bottom: 48px; font-size: 14px; color: var(--mute); }
+
+    @media (min-width: 760px) {
+      .wrap { padding-left: 24px; padding-right: 24px; }
+      nav.links { display: flex; }
+      section { padding-top: 64px; padding-bottom: 64px; }
+      .hero { grid-template-columns: 1.1fr 0.9fr; align-items: center; }
+      .stories { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+      .story { grid-template-columns: 1fr; }
+      .story img { aspect-ratio: 4 / 5; }
+      .player-grid { grid-template-columns: minmax(0, 360px) 1fr; gap: 40px; }
+      .player video { margin: 0; }
+      .openings { grid-template-columns: repeat(3, 1fr); gap: 24px; }
+      .opening { grid-template-columns: 1fr; align-items: start; }
+      .opening video { width: min(100%, 200px); }
+      .cup-sec { grid-template-columns: 0.8fr 1.2fr; align-items: center; }
+      model-viewer { height: 440px; }
+    }
+  </style>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js" crossorigin="anonymous" integrity="sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p"></script>
+</head>
+<body>
+  <div class="demo-banner" role="note">
+    <span>Demo by Vision Forge — a made-up business, not a real one. Every clip is AI-generated</span>
+    <span aria-hidden="true">·</span>
+    <a href="../../">Back to Vision Forge</a>
+  </div>
+
+  <header class="wrap top">
+    <div class="brand">Kopi <span>Contoh</span></div>
+    <nav class="links" aria-label="Campaign sections">
+      <a href="#character">Character</a>
+      <a href="#stories">Storylines</a>
+      <a href="#episode">Episode 1</a>
+      <a href="#festive">Festive</a>
+      <a href="#choose">Endings</a>
+      <a href="#cup">3D cup</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section id="character" class="wrap hero">
+      <div>
+        <p class="kicker">Meet the character</p>
+        <h1>Abang Tapi</h1>
+        <p class="lede">A Malayan tapir barista. “Abang” means big brother: it's how Malaysians greet café staff.</p>
+        <ul class="traits">
+          <li>Calm and unhurried.</li>
+          <li>Quietly proud of his pour.</li>
+          <li>A showman only when he pulls kopi — and he never says a word.</li>
+        </ul>
+        <p class="look">The look: a stylised 3D film look. Black head, legs and rear, with a white band around the middle; small round ears, a short soft snout and kind eyes; a short dark-green half-apron with a plain cup icon.</p>
+        <p class="owns">Kopi Contoh owns this character.</p>
+      </div>
+      <figure class="sheet">
+        <img src="media/character.webp" width="1280" height="714" alt="Character sheet for Abang Tapi, a tapir barista in a green half-apron: front, side and back views and three expressions" />
+      </figure>
+    </section>
+
+    <section id="stories" class="wrap">
+      <h2>Three storylines</h2>
+      <p class="lede">We write three; the brand picks one.</p>
+      <div class="stories">
+        <article class="story" data-story="1" data-picked>
+          <img src="media/story-1.webp" width="720" height="1280" loading="lazy" alt="Key frame: Abang Tapi pours kopi in one long arc while the whole shop watches" />
+          <div class="story-body">
+            <p class="story-no">Storyline 1 <span class="picked">Picked</span></p>
+            <h3>The Long Pour</h3>
+            <p>A stressed office worker hurries in, phone buzzing. Abang Tapi pulls the kopi in one long arc, mug to mug, then pours it into her glass. She sips, her shoulders drop, and the phone goes face down.</p>
+          </div>
+        </article>
+        <article class="story" data-story="2">
+          <img src="media/story-2.webp" width="720" height="1290" loading="lazy" alt="Key frame: Abang Tapi carries a tray of hot kopi to people sheltering from monsoon rain under the five-foot way" />
+          <div class="story-body">
+            <p class="story-no">Storyline 2</p>
+            <h3>Rain Check</h3>
+            <p>A monsoon downpour; people shelter under the five-foot way. Abang Tapi carries out hot kopi, and strangers end up sharing one table.</p>
+          </div>
+        </article>
+        <article class="story" data-story="3">
+          <img src="media/story-3.webp" width="571" height="1023" loading="lazy" alt="Key frame: Abang Tapi turns his big body to hide the kopi from a curious kid" />
+          <div class="story-body">
+            <p class="story-no">Storyline 3</p>
+            <h3>The Little Spy</h3>
+            <p>A curious kid tries to peek at how the kopi is made. Abang Tapi turns his big body to hide it, then slides the kid a small cup. A very serious thumbs-up.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="episode" class="band">
+      <div class="wrap">
+        <p class="kicker">The picked storyline · about 23 s · vertical</p>
+        <h2>Episode 1: The Long Pour</h2>
+        <div class="player-grid">
+          <div class="player">
+            <video id="ep1-player" controls playsinline preload="none" poster="media/ep1.webp" src="media/ep1-en.mp4" aria-label="Episode 1: The Long Pour">
+              <track kind="captions" src="media/ep1-en.vtt" srclang="en" label="English" default />
+            </video>
+          </div>
+          <div class="side">
+            <div role="group" aria-labelledby="lang-label">
+              <p id="lang-label" class="switch-label">Language</p>
+              <div class="seg">
+                <button type="button" data-lang="bm" lang="ms" aria-pressed="false">Bahasa Melayu</button>
+                <button type="button" data-lang="zh" lang="zh" aria-pressed="false">中文</button>
+                <button type="button" data-lang="en" aria-pressed="true">English</button>
+              </div>
+            </div>
+            <div role="group" aria-labelledby="screen-label">
+              <p id="screen-label" class="switch-label">Screen</p>
+              <div class="seg">
+                <button type="button" data-screen="phone" aria-pressed="true">Phone, with sound</button>
+                <button type="button" data-screen="mall" aria-pressed="false">Mall screen, silent</button>
+              </div>
+            </div>
+            <p id="ep1-now" class="now" aria-live="polite">Showing: English · Phone, with sound</p>
+            <p class="note">Same picture, new voice-over and captions for each language. The mall-screen cut is silent, with large captions burned in.</p>
+            <div class="vo">
+              <p class="switch-label">Voice-over · a narrator; nobody speaks on camera</p>
+              <ul>
+                <li><b lang="ms">Bahasa Melayu</b><span lang="ms">“Amboi, pagi-pagi dah kelam-kabut? Rileks dulu, minum kopi. Kopi Contoh. Ditarik segar, setiap pagi.”</span></li>
+                <li><b lang="zh">中文</b><span lang="zh">“哇，早上这么赶 hor？慢慢来啦，喝杯 kopi 先。Kopi Contoh，每天早上，新鲜现拉。”</span></li>
+                <li><b>English</b>“Wah, busy morning ah? Relax lah, slow down a bit. Kopi Contoh. Pulled fresh, every morning.”</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="openings-head">
+          <h3>Three openings</h3>
+          <p>The first 2–3 seconds, made three ways, to test which one stops the scroll.</p>
+        </div>
+        <div class="openings">
+          <figure class="opening" data-opening="a">
+            <video muted loop playsinline preload="none" poster="media/ep1.webp" src="media/open-a.mp4" aria-label="Opening A: slow-motion kopi pour"></video>
+            <figcaption>
+              <b class="opening-name">Opening A</b>
+              <span>A slow-motion close-up of the kopi arc.</span>
+              <button type="button" class="loop-btn" aria-label="Play Opening A">Play</button>
+            </figcaption>
+          </figure>
+          <figure class="opening" data-opening="b">
+            <video muted loop playsinline preload="none" poster="media/ep1.webp" src="media/open-b.mp4" aria-label="Opening B: buzzing phone"></video>
+            <figcaption>
+              <b class="opening-name">Opening B</b>
+              <span>The office worker and her buzzing phone.</span>
+              <button type="button" class="loop-btn" aria-label="Play Opening B">Play</button>
+            </figcaption>
+          </figure>
+          <figure class="opening" data-opening="c">
+            <video muted loop playsinline preload="none" poster="media/ep1.webp" src="media/open-c.mp4" aria-label="Opening C: Abang Tapi close-up"></video>
+            <figcaption>
+              <b class="opening-name">Opening C</b>
+              <span>A close-up of Abang Tapi with a mug in each hand.</span>
+              <button type="button" class="loop-btn" aria-label="Play Opening C">Play</button>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="festive" class="wrap festive">
+      <p class="kicker">Festive · 8 s</p>
+      <h2>Chinese New Year</h2>
+      <div class="player-grid">
+        <div class="player">
+          <video controls playsinline preload="none" poster="media/cny.webp" src="media/cny.mp4" aria-label="Chinese New Year episode">
+            <track kind="captions" src="media/cny.vtt" srclang="zh" label="中文 + English" default />
+          </video>
+        </div>
+        <div class="side">
+          <p class="lede">Abang Tapi, in a red apron, pours kopi from a pot at a family reunion table — grandma is served first, and the family laughs.</p>
+          <p class="vo-line">Voice-over in 中文: <span lang="zh">“新年快乐！一家人团团圆圆，喝杯 kopi 先。”</span><br />Captions: “Happy new year! Family together — kopi first.”</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="choose" class="band">
+      <div class="wrap">
+        <p class="kicker">Interactive ad</p>
+        <h2>Choose the ending</h2>
+        <div class="player-grid">
+          <div class="player">
+            <video id="ending-player" controls playsinline preload="none" poster="media/end.webp" src="media/end-setup.mp4" aria-label="Choose the ending">
+              <track kind="captions" src="media/end-setup.vtt" srclang="en" label="English" default />
+            </video>
+          </div>
+          <div class="side">
+            <p>A customer in a blue polo can't decide. Abang Tapi holds up a mug in each hand.</p>
+            <p class="ask" id="ask">Which one?</p>
+            <div class="choices" role="group" aria-labelledby="ask">
+              <button type="button" class="choice kopi" data-ending="kopi" aria-pressed="false">Kopi</button>
+              <button type="button" class="choice teh" data-ending="teh" aria-pressed="false">Teh</button>
+            </div>
+            <div aria-live="polite">
+              <p class="outcome" data-outcome="kopi" hidden>Kopi: a dark kopi pour into the glass, and he smiles.</p>
+              <p class="outcome" data-outcome="teh" hidden>Teh: an extra-long teh tarik pull, and his jaw drops.</p>
+            </div>
+            <p class="note">Watch the setup, then pick. Each button plays its own ending.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="cup" class="wrap cup-sec">
+      <div>
+        <p class="kicker">3D</p>
+        <h2>The Kopi Contoh cup</h2>
+        <p class="lede">Spin the cup. On a phone that supports AR, put it on your table.</p>
+      </div>
+      <model-viewer src="media/cup.glb" ar ar-modes="webxr scene-viewer quick-look" camera-controls alt="Kopi Contoh cup, 3D" interaction-prompt="none" shadow-intensity="1">
+        <button slot="ar-button" type="button" class="ar-btn">Put it on your table</button>
+      </model-viewer>
+    </section>
+
+    <div class="band endcard">
+      <div class="wrap">
+        <p class="tagline">Kopi Contoh — pulled fresh, every morning.</p>
+        <div class="end-links">
+          <a class="btn" href="../cafe/">See the Kopi Contoh website (demo)</a>
+          <a class="btn ghost" href="../../">Back to Vision Forge</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="wrap">
+    Kopi Contoh is a made-up café and Abang Tapi a made-up character. This page is a demo of Vision Forge's AI video ads.
+  </footer>
+
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

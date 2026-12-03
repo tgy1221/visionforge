@@ -25,9 +25,14 @@ export function findPhoneNumbers(html) {
   return found;
 }
 
-/** The Tier 1 packages on a page: every article[data-tier1], name from its h4, price from its first .headline. */
-export function tierOnePackages(html) {
-  return parse(html)
-    .querySelectorAll('article[data-tier1]')
+// Package cards: name from the card's h4, price from its first .headline.
+const packageCards = (html, selector) =>
+  parse(html)
+    .querySelectorAll(selector)
     .map((card) => ({ name: clean(card.querySelector('h4')?.text ?? ''), price: clean(card.querySelector('.headline')?.text ?? '') }));
-}
+
+/** The Tier 1 packages on a page: every article[data-tier1], name from its h4, price from its first .headline. */
+export const tierOnePackages = (html) => packageCards(html, 'article[data-tier1]');
+
+/** The AI video ads packages on a page: every article[data-ads], name from its h4, price from its first .headline. */
+export const adsPackages = (html) => packageCards(html, 'article[data-ads]');

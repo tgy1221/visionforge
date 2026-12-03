@@ -40,15 +40,23 @@ test('six packages, same as the home page', () => {
 // ---- review fixes ----
 const css = read('src/tailwind.css');
 
-test('hero price list matches the packages, and "From" is the lowest price', () => {
-  const rows = parse(page).querySelectorAll('[data-price-list] > div').map((d) => ({
+test('hero price list matches the packages, and the readout gives the fixed price range', () => {
+  const root = parse(page);
+  const rows = root.querySelectorAll('[data-price-list] > div').map((d) => ({
     name: d.querySelector('dt').text.trim(),
     price: d.querySelector('dd').text.trim(),
   }));
   assert.deepEqual(rows, tierOnePackages(page));
-  const lowest = Math.min(...tierOnePackages(page).map((p) => Number(p.price.replace(/[^\d]/g, ''))));
-  const from = parse(page).querySelector('[data-from-price]').text.trim();
-  assert.equal(Number(from.replace(/[^\d]/g, '')), lowest);
+  const amounts = tierOnePackages(page).map((p) => Number(p.price.replace(/[^\d]/g, '')));
+  const [low, high] = [Math.min(...amounts), Math.max(...amounts)].map((n) => n.toLocaleString('en-US'));
+  const range = root.querySelector('[data-price-range]');
+  assert.ok(range, 'no [data-price-range] readout');
+  assert.equal(range.text.trim(), `RM ${low}–${high}`);
+  assert.equal(range.parentNode.querySelector('dt').text.trim(), 'Fixed prices');
+  // The share texts give the same two ends, in words.
+  for (const sel of ['meta[name="description"]', 'meta[property="og:description"]']) {
+    assert.ok(root.querySelector(sel).getAttribute('content').includes(`RM ${low} to RM ${high}`), sel);
+  }
 });
 
 test('focus ring is ember inside an ink box that sits on paper', () => {

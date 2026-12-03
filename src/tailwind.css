@@ -162,6 +162,7 @@
   .logo-mark::after { content: ''; position: absolute; inset: 3px; background: #ff5b1f; }
   .bar-links { display: none; gap: 1.75rem; }
   .bar-links a { white-space: nowrap; transition: color 0.2s; }
+  .bar-links .bar-xl { display: none; }
   .bar-links a:hover,
   .bar-links a[aria-current='page'] { color: #f2f0eb; }
   .bar-cta { display: none; padding: 0.5rem 0.875rem; }
@@ -213,6 +214,11 @@
     .bar-links { display: flex; }
     .bar-menu-btn,
     .menu { display: none; }
+  }
+  /* Least important in-page links leave the bar below 1280px. Below 1024px they are in the menu; at
+     1024–1279px the menu is hidden too, so they are reached by scrolling the page. */
+  @media (min-width: 1280px) {
+    .bar-links .bar-xl { display: inline; }
   }
 
   /* ---- Readouts, grids, frames ---- */

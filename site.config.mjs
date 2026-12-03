@@ -6,7 +6,7 @@ export const site = {
 
   // Only these paths are published. Everything else in the repo (DEPLOY.md,
   // scripts, node_modules, ...) stays out of the deployed site.
-  publish: ['index.html', 'physical-ai.html', 'small-business.html', '404.html', 'robots.txt', 'blog', 'demos', 'assets'],
+  publish: ['index.html', 'physical-ai.html', 'small-business.html', 'ai-ads.html', '404.html', 'robots.txt', 'blog', 'demos', 'assets'],
 
   // Never published, even if they sit inside a published folder.
   exclude: ['assets/.gitkeep', 'assets/tailwind.css', 'assets/og-preview.html'],
@@ -17,17 +17,21 @@ export const site = {
     ['index.html', 'weekly', '1.0'],
     ['physical-ai.html', 'monthly', '0.9'],
     ['small-business.html', 'monthly', '0.9'],
+    ['ai-ads.html', 'monthly', '0.9'],
     ['blog/index.html', 'weekly', '0.9'],
     ['blog/*.html', 'monthly', '0.8'],
   ],
-  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/cafe-3d/index.html'],
+  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/ads/index.html', 'demos/cafe-3d/index.html'],
 
   // Honesty labels: text each page must contain.
   labelled: {
     'physical-ai.html': ['Research-grade', 'Illustrative example'],
+    // AI video ads say plainly that they are made with AI.
+    'ai-ads.html': ['AI-generated'],
     // Demos are made-up businesses and must say so.
     'demos/cafe/index.html': ['made-up business'],
     'demos/clinic/index.html': ['made-up business'],
+    'demos/ads/index.html': ['made-up business', 'AI-generated'],
     'demos/cafe-3d/index.html': ['made-up business'],
   },
 
@@ -35,6 +39,8 @@ export const site = {
   // estimates are research-grade, so nothing may read as guaranteed or real.
   overclaims: {
     'physical-ai.html': ['real masses', 'guaranteed accuracy', 'production-ready', 'production ready'],
+    // Ads never promise results or pass AI footage off as filmed.
+    'ai-ads.html': ['guaranteed', 'go viral', 'goes viral', 'indistinguishable', 'real footage'],
   },
 };
 

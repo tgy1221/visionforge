@@ -8,7 +8,8 @@ import { site, pageUrl, basePath } from '../site.config.mjs';
 import { rasterImages, readPngInfo, SOURCE_KEY, sha256File } from './lib/png.mjs';
 import { findForbidden, loadTerms } from './lib/forbidden.mjs';
 import { findLegacy } from './lib/legacy.mjs';
-import { findPhoneNumbers, tierOnePackages } from './lib/contact-rules.mjs';
+import { findPhoneNumbers, tierOnePackages, adsPackages } from './lib/contact-rules.mjs';
+import { videoProblems, overBudget } from './lib/media-rules.mjs';
 
 const OUT = '_site';
 const errors = [];
@@ -168,6 +169,8 @@ for (const [f, { root, ids, base }] of pages) {
   const phones = findPhoneNumbers(html);
   if (phones.length) err(f, `contains a phone number or call link (${phones.join(', ')})`);
 
+  for (const msg of videoProblems(html)) err(f, msg);
+
   // Stale, time-sensitive copy (warning only — it's a content decision).
   const text = root.querySelector('body')?.text ?? '';
   for (const m of text.matchAll(/\bQ([1-4])\s+(20\d\d)\b/g)) {
@@ -184,6 +187,18 @@ if (pages.has('index.html') && pages.has('small-business.html')) {
   if (!home.length || !sme.length) err('small-business.html', 'Tier 1 packages (article[data-tier1]) missing on the home page or this page');
   else if (JSON.stringify(home) !== JSON.stringify(sme)) {
     err('small-business.html', `Tier 1 packages differ from the home page: home ${JSON.stringify(home)} vs this page ${JSON.stringify(sme)}`);
+  }
+}
+
+// The home page shows three of the AI ads packages: each must exist on ai-ads.html with the same price.
+if (pages.has('index.html') && pages.has('ai-ads.html')) {
+  const home = adsPackages(pages.get('index.html').root.toString());
+  const ads = adsPackages(pages.get('ai-ads.html').root.toString());
+  if (!home.length) err('index.html', 'AI ads packages (article[data-ads]) missing on the home page');
+  for (const c of home) {
+    const match = ads.find((a) => a.name === c.name);
+    if (!match) err('index.html', `AI ads package "${c.name}" is not on ai-ads.html`);
+    else if (match.price !== c.price) err('index.html', `AI ads package "${c.name}" price differs: home ${c.price} vs ai-ads.html ${match.price}`);
   }
 }
 
@@ -232,6 +247,9 @@ for (const img of rasterImages) {
   if (info.width !== img.width || info.height !== img.height) err(img.out, `is ${info.width}x${info.height}, expected ${img.width}x${img.height}`);
   if (info.text[SOURCE_KEY] !== sha256File(img.src)) err(img.out, `is stale — ${img.src} changed since it was rendered; run \`npm run render:images\``);
 }
+
+// ---------------------------------------------------------------- media budget
+for (const msg of overBudget(files.map((path) => ({ path, size: statSync(join(OUT, path)).size })))) err(msg.split(' ')[0], msg);
 
 // ---------------------------------------------------------------- report
 const gha = !!process.env.GITHUB_ACTIONS;

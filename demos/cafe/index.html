@@ -32,10 +32,13 @@
     .btn { display: inline-block; margin-top: 24px; padding: 14px 22px; border-radius: 999px; background: var(--bean); color: var(--cream);
       font-weight: 700; text-decoration: none; }
     .btn:hover { background: var(--pandan); }
-    .cup { position: relative; aspect-ratio: 1; max-width: 360px; width: 100%; margin: 0 auto; border-radius: 50%;
-      background: radial-gradient(circle at 50% 45%, #6b3e26 0 34%, #f6efe4 35% 38%, var(--kaya) 39% 62%, var(--pandan) 63% 100%); }
-    .cup::after { content: 'Kaya toast + kopi · RM 9.50'; position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); white-space: nowrap;
-      background: var(--cream); border: 2px solid var(--bean); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 14px; }
+    .dish { max-width: 380px; width: 100%; margin: 0 auto; }
+    .dish img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 28px;
+      box-shadow: 0 18px 40px rgba(59, 36, 24, 0.18); }
+    .dish figcaption { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: -18px; }
+    .dish .tag { white-space: nowrap; background: var(--cream); border: 2px solid var(--bean); border-radius: 999px; padding: 6px 14px;
+      font-weight: 700; font-size: 14px; }
+    .dish .credit { font-size: 12px; color: #6d5a4e; }
     section { padding: 56px 0; }
     h2 { font-family: Fraunces, serif; font-size: clamp(1.8rem, 4vw, 2.6rem); color: var(--bean); }
     .menu { display: grid; gap: 14px; margin-top: 24px; }
@@ -80,7 +83,10 @@
           <p>A neighbourhood café in Taman Contoh, roasting small batches and toasting bread the old way.</p>
           <a class="btn" href="#reserve">Reserve a table</a>
         </div>
-        <div class="cup" aria-hidden="true"></div>
+        <figure class="dish">
+          <img src="media/kaya-toast.webp" width="720" height="720" alt="Kaya butter toast on a green-rimmed enamel plate, with a cup of kopi on a marble kopitiam table" />
+          <figcaption><span class="tag">Kaya toast + kopi · RM 9.50</span><span class="credit">Photo: AI-generated for this demo</span></figcaption>
+        </figure>
       </div>
 
       <section id="menu">
