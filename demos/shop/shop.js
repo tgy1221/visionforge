@@ -18,13 +18,13 @@ export const STATUSES = ['paid', 'packed', 'shipped'];
 
 // Alt text describes the AI-generated product photo in media/<id>.webp.
 const ALT = {
-  'kopi-powder': 'A kraft paper pouch of kopi powder beside a small heap of dark roasted coffee beans',
-  'drip-bags': 'A box of single-cup coffee drip bags, with one bag hanging open on a white mug',
-  kaya: 'Two glass jars of kaya, one pale green pandan and one golden-brown gula melaka',
+  'kopi-powder': 'A kraft paper pouch of kopi powder beside a small heap of roasted coffee beans and a heap of ground coffee',
+  'drip-bags': 'A kraft box of single-cup coffee drip bags, with one bag hanging open on a white mug',
+  kaya: 'Two glass jars of kaya, one pale green pandan and one golden-brown gula melaka, beside a slice of toast spread with kaya',
   'teh-tarik': 'A box of teh tarik sachets next to a glass of frothy pulled tea',
-  'sock-set': 'A cloth kopi sock on a metal stand beside a white enamel pot',
+  'sock-set': 'A cloth kopi sock on a metal stand beside a white enamel pot with a dark blue rim',
   mug: 'Two enamel mugs, one cream and one green, each printed with a cartoon tapir',
-  tote: 'A natural cotton tote bag printed with a cartoon tapir barista',
+  tote: 'A natural cotton tote bag printed with a cartoon tapir holding a cup, with a jar and a coffee pouch inside',
   'cny-hamper': 'A red gift box holding kopi powder, two kaya jars, drip bags and a mug, with mandarin oranges beside it',
 };
 
