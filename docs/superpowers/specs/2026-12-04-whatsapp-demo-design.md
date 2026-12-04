@@ -100,7 +100,7 @@ flowing into the shop demo's owner view (later, maybe).
   (café Tuesday, clinic and workshop Sunday). The clinic also skips a short fixed list of public holidays in
   `businesses.js`: 25 Dec 2026, 1 Jan 2027, 6–8 Feb 2027 (CNY and the Monday replacement day).
 - Time slots sit inside that day's hours (café table bookings on the hour; pickup every 15 minutes from 30 minutes
-  after `now`, same day only, if the café is open; clinic and workshop every hour, last slot an hour before closing).
+  after `now`, or the next open day's first slots when the café is closed or no slot is left today; clinic and workshop every hour, last slot an hour before closing).
   Some clinic and workshop slots show as taken: fixed by a simple rule from the date, so tests can predict them.
 - Seeded customer history uses relative wording ("3 past orders, last one 3 weeks ago"), computed from `now`.
 
