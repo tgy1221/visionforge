@@ -5,6 +5,9 @@ import { pickupOptions } from './time.js';
 
 const NEXT = { received: 'preparing', preparing: 'ready', ready: 'collected' };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Looks like an email address (the sign-in screen checks before sending a code). */
+export const isEmail = (text) => EMAIL.test(String(text ?? '').trim());
 const MAX_QTY = 9;
 const PROMO_MAX = 120;
 const staffFirstName = CAFE.staff.split(',')[0];
@@ -61,7 +64,7 @@ function apply(c, a) {
   switch (a.type) {
     case 'sendCode': {
       const email = String(a.email ?? '').trim();
-      if (!EMAIL.test(email)) return false;
+      if (!isEmail(email)) return false;
       c.signIn = { email, codeSent: true, error: false, done: false };
       return true;
     }

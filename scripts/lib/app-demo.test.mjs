@@ -1,7 +1,7 @@
 // Logic of the Kopi Contoh app demo (apps/kopi-app/lib): pure modules, tested without React.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'node-html-parser';
 import { CAFE, MENU, HOURS, START_STAMPS, REWARD, PROMOS, CODE, money } from '../../apps/kopi-app/lib/cafe.js';
 import { fmtTime, fmtDay, isoDay, pickupOptions, malaysiaNow } from '../../apps/kopi-app/lib/time.js';
@@ -289,4 +289,26 @@ test('pickMode: the demo page fixes a side; anywhere else the switch shows', () 
   assert.deepEqual(pickMode({ platform: 'web', search: '?side=staff&room=AB' }), free);
   assert.deepEqual(pickMode({ platform: 'ios', search: '' }), free);
   assert.deepEqual(pickMode({ platform: 'android' }), free);
+});
+
+// ---- The app's own source ----
+const APP = 'apps/kopi-app';
+const SCREENS = ['app/sign-in.js', 'app/(customer)/home.js', 'app/(customer)/menu.js', 'app/cart.js', 'app/order.js',
+  'app/(customer)/rewards.js', 'app/staff/orders.js', 'app/staff/stamps.js'];
+const sourceFiles = () => ['app', 'components', 'lib'].flatMap((d) => (existsSync(`${APP}/${d}`)
+  ? readdirSync(`${APP}/${d}`, { recursive: true }).map((f) => `${d}/${String(f)}`).filter((f) => f.endsWith('.js'))
+  : []));
+
+test('the app has exactly the 8 screens of the package, plus layouts and the start redirect', () => {
+  for (const f of SCREENS) assert.ok(existsSync(`${APP}/${f}`), f);
+  const routes = sourceFiles().filter((f) => f.startsWith('app/') && !/_layout\.js$/.test(f));
+  assert.deepEqual(routes.sort(), [...SCREENS, 'app/index.js'].sort());
+});
+test('the app makes no network calls, stores nothing and links to no phone', () => {
+  const banned = ['fetch(', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'AsyncStorage', '@expo/vector-icons', 'tel:', 'sms:', 'wa.me', 'whatsapp.com'];
+  for (const f of sourceFiles()) {
+    const src = readFileSync(`${APP}/${f}`, 'utf8');
+    for (const word of banned) assert.ok(!src.includes(word), `${f}: ${word}`);
+    assert.deepEqual(findPhoneNumbers(src), [], f);
+  }
 });
