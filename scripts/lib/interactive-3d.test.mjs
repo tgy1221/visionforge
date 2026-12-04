@@ -45,6 +45,14 @@ test('each card shows a price, a name and one line; the rest opens in place behi
   }
 });
 
+test('the RM 2,500 viewer says plainly, on the card itself, that making the 3D model is included', () => {
+  // Live elsewhere: model files alone (GLB, USDZ, renders) and model + viewer + an ad on the AI ads page.
+  const card = root().querySelectorAll('#offers article[data-offer]').find((c) => clean(c.querySelector('h3').text) === '3D product viewer');
+  const line = clean(card.querySelectorAll(':scope > p')[1].text);
+  assert.match(line, /3D model/i, 'the one visible line names the model');
+  assert.match(line, /\b(we make|we build|includes|including)\b/i, 'and says we make it as part of the price');
+});
+
 test('the demo gallery links all five demos with light, described posters', () => {
   const links = root().querySelectorAll('#demos li a');
   assert.deepEqual(links.map((a) => a.getAttribute('href')),
