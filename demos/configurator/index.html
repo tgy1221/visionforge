@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Make your mug (demo) — a 3D product configurator for a made-up café by Vision Forge</title>
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="Pick the colours of an enamel mug, add a name and watch the 3D mug and the price change as you go. A demo for a made-up café: no checkout, no money taken." />
+  <meta name="theme-color" content="#f4ede2" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --paper: #f4ede2; --cream: #f6efe4; --bean: #3b2418; --kaya: #d9a441; --pandan: #5f7f4e; --ink: #241710; --muted: #6d5a4e;
+      --line: rgba(59, 36, 24, 0.16); }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--paper); color: var(--ink); font: 15px/1.5 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent; }
+    a { color: inherit; text-underline-offset: 3px; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--pandan); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .demo-banner { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center;
+      padding: 7px 16px; background: #0b0b0c; color: #f2f0eb; font: 500 12px/1.5 ui-monospace, 'JetBrains Mono', monospace; text-align: center; }
+    .demo-banner a { color: #ff5b1f; }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr); }
+    #view { position: relative; height: min(46vh, 420px); min-height: 250px; overflow: hidden; }
+    #mug-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none;
+      opacity: 0; pointer-events: none; transition: opacity 0.4s; }
+    #view.is-3d #mug-3d { opacity: 1; pointer-events: auto; }
+    #mug-2d { position: absolute; left: 50%; top: 50%; width: min(78%, 330px); height: auto; transform: translate(-50%, -50%); }
+    #view.is-3d #mug-2d { display: none; }
+    #hint, #view-note { position: absolute; left: 16px; right: 16px; bottom: 12px; font-size: 13px; color: var(--muted); text-align: center;
+      pointer-events: none; }
+    #hint { display: none; }
+    #view.is-3d #hint { display: block; }
+    #view-note { background: rgba(244, 237, 226, 0.92); border-radius: 10px; padding: 6px 10px; }
+
+    #panel { padding: 22px 20px 0; max-width: 560px; width: 100%; margin: 0 auto; }
+    .kicker { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    h1, h2 { font-family: Fraunces, Georgia, serif; font-weight: 700; color: var(--bean); line-height: 1.08; }
+    h1 { font-size: clamp(1.9rem, 6vw, 2.5rem); margin-top: 4px; }
+    h2 { font-size: 1.6rem; }
+    .intro { margin-top: 8px; color: var(--muted); max-width: 40ch; }
+    fieldset { border: 0; margin-top: 22px; }
+    legend, .field-label { font-weight: 700; font-size: 14px; margin-bottom: 8px; padding: 0; }
+    .field-label span, legend span { font-weight: 400; color: var(--muted); }
+    .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+    .swatch { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px 6px 8px;
+      border: 1.5px solid var(--line); border-radius: 999px; background: var(--cream); cursor: pointer; font-size: 14px; }
+    .swatch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+    .swatch .dot { width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.18); flex: none; }
+    .swatch:has(input:checked) { border-color: var(--bean); box-shadow: inset 0 0 0 1px var(--bean); font-weight: 700; }
+    .swatch:has(input:focus-visible) { outline: 2px solid var(--pandan); outline-offset: 2px; }
+    .check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-weight: 700; font-size: 14px; }
+    .check input { width: 22px; height: 22px; accent-color: var(--bean); }
+    .check span { font-weight: 400; color: var(--muted); }
+    .field { margin-top: 22px; }
+    .field-label { display: block; }
+    #name { width: 100%; min-height: 46px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--cream);
+      font-size: 16px; }
+    #name:focus { border-color: var(--bean); }
+    .help { margin-top: 6px; font-size: 13px; color: var(--muted); }
+    #name-note:empty { display: none; }
+    #name-note { margin-top: 6px; font-size: 13px; font-weight: 700; }
+    .stepper { display: inline-flex; align-items: stretch; border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--cream); }
+    .stepper button { width: 46px; min-height: 46px; border: 0; background: none; font-size: 20px; }
+    .stepper button:disabled { color: rgba(36, 23, 16, 0.3); cursor: default; }
+    #qty { width: 64px; border: 0; border-inline: 1.5px solid var(--line); background: none; text-align: center; font-size: 16px; font-weight: 700;
+      -moz-appearance: textfield; appearance: textfield; }
+    #qty::-webkit-inner-spin-button, #qty::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+    .price-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin: 26px -20px 0; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); background: var(--paper); border-top: 1px solid var(--line); }
+    #price-total { font-family: Fraunces, Georgia, serif; font-size: 1.7rem; font-weight: 700; color: var(--bean); line-height: 1.1; }
+    #price-each, #price-parts { font-size: 12px; color: var(--muted); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 999px;
+      background: var(--bean); color: var(--cream); font-weight: 700; text-decoration: none; white-space: nowrap; }
+    .btn:hover { background: var(--pandan); }
+    .btn-ghost { background: none; color: var(--bean); box-shadow: inset 0 0 0 1.5px var(--bean); }
+    .btn-ghost:hover { background: rgba(59, 36, 24, 0.06); }
+
+    #summary { margin-top: 24px; padding-bottom: 8px; outline: none; }
+    #summary-rows { margin-top: 14px; border-top: 1px solid var(--line); }
+    #summary-rows div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    #summary-rows dt { color: var(--muted); }
+    #summary-rows dd { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+    #summary-rows div:last-child dd { font-family: Fraunces, Georgia, serif; font-size: 1.3rem; color: var(--bean); }
+    .honest { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--cream); border: 1px dashed var(--line); font-size: 14px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    footer { padding: 26px 0 32px; font-size: 13px; color: var(--muted); }
+
+    @media (min-width: 880px) {
+      .layout { grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr); }
+      #view { position: sticky; top: 33px; height: calc(100dvh - 33px); max-height: none; }
+      #panel { padding: 40px 36px 0; margin: 0; max-width: 520px; }
+      .price-bar { margin-inline: -36px; padding-inline: 36px; }
+    }
+    @media (prefers-reduced-motion: reduce) { #mug-3d { transition: none; } }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/"
+      },
+      "integrity": {
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js": "sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js": "sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/controls/OrbitControls.js": "sha384-4rziNxOBZKQ69i+w+f89KJ55TCYquwchVbByQwmaOeIOXdOU2PLDn3kOfXHwIJC9",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/environments/RoomEnvironment.js": "sha384-/H49oz0ZtMgJNgMZ+OhhuMuKBOsaiC3kY0/PZSvgJJXAOJJwmSBJjzlV5lJul3MB"
+      }
+    }
+  </script>
+  <!-- every CDN module again with SRI, for browsers that ignore the import map's integrity list -->
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js" crossorigin="anonymous" integrity="sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js" crossorigin="anonymous" integrity="sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/controls/OrbitControls.js" crossorigin="anonymous" integrity="sha384-4rziNxOBZKQ69i+w+f89KJ55TCYquwchVbByQwmaOeIOXdOU2PLDn3kOfXHwIJC9" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/environments/RoomEnvironment.js" crossorigin="anonymous" integrity="sha384-/H49oz0ZtMgJNgMZ+OhhuMuKBOsaiC3kY0/PZSvgJJXAOJJwmSBJjzlV5lJul3MB" />
+  <link rel="modulepreload" href="main.js" />
+  <link rel="modulepreload" href="ui.js" />
+  <link rel="modulepreload" href="price.js" />
+  <link rel="modulepreload" href="view3d.js" />
+  <link rel="modulepreload" href="../cafe-3d/perf.js" />
+</head>
+<body>
+  <div class="demo-banner" role="note">
+    <span>Demo by Vision Forge — a made-up business, not a real one.</span>
+    <a href="../../">Back to Vision Forge →</a>
+  </div>
+
+  <div class="layout">
+    <div id="view">
+      <canvas id="mug-3d" role="img" aria-label="3D view of your enamel mug, in the colours, print and name you picked. Drag to turn it, pinch or scroll to zoom."></canvas>
+      <svg id="mug-2d" viewBox="0 0 240 220" role="img" aria-labelledby="mug-2d-title">
+        <title id="mug-2d-title">A drawing of your enamel mug, in the colours, print and name you picked</title>
+        <defs>
+          <linearGradient id="gloss" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#000" stop-opacity="0.16" />
+            <stop offset="0.22" stop-color="#fff" stop-opacity="0.28" />
+            <stop offset="0.4" stop-color="#fff" stop-opacity="0" />
+            <stop offset="0.85" stop-color="#000" stop-opacity="0.06" />
+            <stop offset="1" stop-color="#000" stop-opacity="0.2" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="116" cy="198" rx="92" ry="9" fill="#3c2819" opacity="0.16" />
+        <path d="M182 70 C 226 70, 226 150, 182 150" fill="none" stroke-width="15" stroke-linecap="round" data-stroke="body" stroke="#efe4cc" />
+        <path d="M182 70 C 226 70, 226 150, 182 150" fill="none" stroke-width="15" stroke-linecap="round" stroke="url(#gloss)" />
+        <path d="M44 40 H188 V178 Q188 194 172 194 H60 Q44 194 44 178 Z" data-fill="body" fill="#efe4cc" />
+        <path d="M44 40 H188 V178 Q188 194 172 194 H60 Q44 194 44 178 Z" fill="url(#gloss)" />
+        <rect x="40" y="34" width="152" height="11" rx="5.5" data-fill="rim" fill="#1d2b57" />
+        <rect x="45" y="188" width="142" height="7" rx="3.5" data-fill="rim" fill="#1d2b57" />
+        <g data-part="print">
+          <ellipse cx="122" cy="100" rx="17" ry="13.6" transform="rotate(-4.6 122 100)" data-fill="ink" fill="#2a1a12" />
+          <ellipse cx="104.2" cy="105.1" rx="14.5" ry="6.1" transform="rotate(-24 104.2 105.1)" data-fill="ink" fill="#2a1a12" />
+          <ellipse cx="92.8" cy="111.2" rx="4.1" ry="3.4" data-fill="ink" fill="#2a1a12" />
+          <ellipse cx="130.5" cy="86.7" rx="3.7" ry="5.4" transform="rotate(17 130.5 86.7)" data-fill="ink" fill="#2a1a12" />
+          <ellipse cx="124.6" cy="110.5" rx="10.5" ry="5.4" data-fill="ink" fill="#2a1a12" />
+          <ellipse cx="130.5" cy="87.1" rx="1.7" ry="3.1" transform="rotate(17 130.5 87.1)" data-fill="paper" fill="#efe4cc" />
+          <circle cx="116.9" cy="96.9" r="1.7" data-fill="paper" fill="#efe4cc" />
+          <text x="116" y="134" text-anchor="middle" font-size="8.5" font-weight="500" letter-spacing="2" data-fill="ink" fill="#2a1a12">KOPI CONTOH</text>
+        </g>
+        <text data-part="name" x="116" y="164" text-anchor="middle" font-size="20" font-weight="700" data-fill="ink" fill="#2a1a12"></text>
+      </svg>
+      <p id="hint">Drag to turn the mug</p>
+      <p id="view-note" role="status" hidden></p>
+    </div>
+
+    <main id="panel">
+      <p class="kicker">Kopi Contoh · enamel mug</p>
+      <h1>Make your mug</h1>
+      <p class="intro">Pick the colours, add a name, and watch the mug and the price change. A demo: no checkout, no money taken.</p>
+
+      <form id="configure" novalidate>
+        <fieldset>
+          <legend>Body colour</legend>
+          <div class="swatches" id="body-options"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Rim colour</legend>
+          <div class="swatches" id="rim-options"></div>
+        </fieldset>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="print" checked /> Abang Tapi print <span>+RM 4 · the café's tapir barista</span></label>
+        </div>
+        <div class="field">
+          <label class="field-label" for="name">Name on the mug <span>+RM 8, optional</span></label>
+          <input type="text" id="name" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-describedby="name-help name-note" />
+          <p class="help" id="name-help">Up to 12 letters. Letters, numbers, spaces and . ' &amp; - ! print.</p>
+          <p id="name-note" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="qty">How many</label>
+          <div class="stepper">
+            <button type="button" id="qty-minus" aria-label="One fewer">−</button>
+            <input type="number" id="qty" inputmode="numeric" min="1" max="50" step="1" value="1" aria-describedby="qty-note" />
+            <button type="button" id="qty-plus" aria-label="One more">+</button>
+          </div>
+          <p class="help" id="qty-note">10% off from 6 mugs, 15% off from 24.</p>
+        </div>
+
+        <div class="price-bar">
+          <div>
+            <p id="price-total" aria-live="polite">RM 29.00</p>
+            <p id="price-each">RM 29.00 each · 1 mug</p>
+            <p id="price-parts">Mug RM 25.00 + print RM 4.00</p>
+          </div>
+          <button class="btn" type="submit" id="done">Done</button>
+        </div>
+      </form>
+
+      <section id="summary" tabindex="-1" aria-labelledby="summary-title" hidden>
+        <h2 id="summary-title">Your mug</h2>
+        <dl id="summary-rows"></dl>
+        <p class="honest">This is a demo for a made-up café: there is no checkout and no money is taken. A real shop would send this order to its cart, or to the owner by email.</p>
+        <div class="actions">
+          <button class="btn btn-ghost" type="button" id="change">Change it</button>
+          <a class="btn" href="../../interactive-3d.html">Get one for your products</a>
+        </div>
+      </section>
+
+      <footer>
+        <p>A product configurator demo by Vision Forge. The mug is drawn in code, live in your browser.</p>
+      </footer>
+    </main>
+  </div>
+  <noscript><p style="padding: 24px; text-align: center">The colours and price need JavaScript.</p></noscript>
+
+  <script>
+    // The drawing shows until the 3D mug has drawn its first frame. This says why when 3D isn't coming: at once if
+    // main.js fails to load or pass its check, and after 15 s with no 3D frame (a slow network; main.js hides it again).
+    (function () {
+      var notes = {
+        none: "3D can't run on this browser, so this is a drawing of your mug. Everything else works.",
+        lost: 'The 3D view stopped, so this is a drawing of your mug. Everything else works.',
+        slow: 'The 3D mug is taking a while to load. This drawing shows your choices meanwhile.',
+        broken: "This demo couldn't start on this browser."
+      };
+      window.__mugNote = function (kind) {
+        var n = document.getElementById('view-note');
+        if (!n) return;
+        n.textContent = notes[kind] || notes.none;
+        n.hidden = false;
+      };
+      setTimeout(function () {
+        if (!window.__mug3d) window.__mugNote('slow');
+      }, 15000);
+    })();
+  </script>
+  <script type="module" src="main.js" onerror="__mugNote('broken')"></script>
+</body>
+</html>

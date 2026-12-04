@@ -6,7 +6,7 @@ export const site = {
 
   // Only these paths are published. Everything else in the repo (DEPLOY.md,
   // scripts, node_modules, ...) stays out of the deployed site.
-  publish: ['index.html', 'physical-ai.html', 'small-business.html', 'ai-ads.html', '3d-4d.html', '404.html', 'robots.txt', 'blog', 'demos', 'assets'],
+  publish: ['index.html', 'physical-ai.html', 'small-business.html', 'ai-ads.html', '3d-4d.html', 'interactive-3d.html', '404.html', 'robots.txt', 'blog', 'demos', 'assets'],
 
   // Never published, even if they sit inside a published folder.
   exclude: ['assets/.gitkeep', 'assets/tailwind.css', 'assets/og-preview.html'],
@@ -19,10 +19,11 @@ export const site = {
     ['small-business.html', 'monthly', '0.9'],
     ['ai-ads.html', 'monthly', '0.9'],
     ['3d-4d.html', 'monthly', '0.9'],
+    ['interactive-3d.html', 'monthly', '0.9'],
     ['blog/index.html', 'weekly', '0.9'],
     ['blog/*.html', 'monthly', '0.8'],
   ],
-  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/ads/index.html', 'demos/shop/index.html', 'demos/cafe-3d/index.html', 'demos/teh-tarik/index.html', 'demos/rainy-night/index.html'],
+  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/ads/index.html', 'demos/shop/index.html', 'demos/cafe-3d/index.html', 'demos/teh-tarik/index.html', 'demos/rainy-night/index.html', 'demos/configurator/index.html'],
 
   // Honesty labels: text each page must contain.
   labelled: {
@@ -40,6 +41,7 @@ export const site = {
     'demos/cafe-3d/index.html': ['made-up business'],
     'demos/teh-tarik/index.html': ['made-up business'],
     'demos/rainy-night/index.html': ['made-up business'],
+    'demos/configurator/index.html': ['made-up business'],
   },
 
   // Overclaims: phrases a page must not use (case-insensitive) — physics
@@ -50,6 +52,8 @@ export const site = {
     'ai-ads.html': ['guaranteed', 'go viral', 'goes viral', 'indistinguishable', 'real footage'],
     // 3D and motion work is measurement, not a promise of perfection or a medical tool.
     '3d-4d.html': ['guaranteed', 'perfect', 'indistinguishable', 'production-ready', 'production ready', 'medical-grade', 'clinically'],
+    // 3D runs on most phones, not all, and nothing promises results.
+    'interactive-3d.html': ['guaranteed', 'go viral', 'goes viral', 'any phone', 'every phone', 'all phones', 'any device', 'photorealistic'],
   },
 };
 

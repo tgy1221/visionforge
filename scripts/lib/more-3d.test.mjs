@@ -10,7 +10,7 @@ const block = () => parse(read('ai-ads.html')).querySelector('#demo #more-3d');
 test('the ads page demo section links all three interactive demos, each opening in a new tab', () => {
   const b = block();
   assert.ok(b, 'no #more-3d inside #demo');
-  const links = b.querySelectorAll('a');
+  const links = b.querySelectorAll('ul a');
   assert.deepEqual(links.map((a) => a.getAttribute('href')), ['demos/cafe-3d/', 'demos/teh-tarik/', 'demos/rainy-night/']);
   for (const a of links) {
     assert.equal(a.getAttribute('target'), '_blank');
