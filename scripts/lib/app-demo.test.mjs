@@ -6,6 +6,7 @@ import { parse } from 'node-html-parser';
 import { CAFE, MENU, HOURS, START_STAMPS, REWARD, PROMOS, CODE, money } from '../../apps/kopi-app/lib/cafe.js';
 import { fmtTime, fmtDay, isoDay, pickupOptions, malaysiaNow } from '../../apps/kopi-app/lib/time.js';
 import { initialState, reduce, cartTotal, myOrder, myNotes, canRedeem } from '../../apps/kopi-app/lib/state.js';
+import { createStore, channelTransport, localTransport, pickMode } from '../../apps/kopi-app/lib/sync.js';
 import { findPhoneNumbers } from './contact-rules.mjs';
 import * as wa from '../../demos/whatsapp/calendar.js';
 import { BUSINESSES } from '../../demos/whatsapp/businesses.js';
@@ -206,4 +207,86 @@ test('no phone numbers, and every other customer is a Contoh', () => {
   const strings = [...allStrings(s), ...allStrings(MENU), ...allStrings(CAFE)];
   for (const str of strings) assert.deepEqual(findPhoneNumbers(str), [], str);
   for (const o of s.orders) assert.ok(o.who === 'You' || o.who.endsWith(' Contoh'), o.who);
+});
+
+// ---- Sharing state between the two phones ----
+const tick = () => new Promise((r) => setTimeout(r, 30));
+let roomNo = 0;
+const room = () => `kopi-test${++roomNo}`;
+
+test('two phones on one channel see each other\'s changes', async () => {
+  const name = room();
+  const a = createStore(initialState(T0), channelTransport(name), 'a');
+  const b = createStore(initialState(T0), channelTransport(name), 'b');
+  try {
+    await tick();
+    let heard = 0;
+    b.subscribe(() => { heard += 1; });
+    a.dispatch({ type: 'stampVisit', at: T0 });
+    await tick();
+    assert.equal(b.getState().stamps, 5);
+    assert.ok(heard >= 1);
+    assert.deepEqual(b.getState(), a.getState());
+  } finally { a.close(); b.close(); }
+});
+test('a phone that opens later catches up', async () => {
+  const name = room();
+  const a = createStore(initialState(T0), channelTransport(name), 'a');
+  try {
+    a.dispatch({ type: 'promo', text: 'Hello from the counter', at: T0 });
+    a.dispatch({ type: 'stampVisit', at: T0 });
+    const b = createStore(initialState(T0 + 5000), channelTransport(name), 'b');
+    try {
+      await tick();
+      assert.deepEqual(b.getState(), a.getState());
+      assert.equal(b.getState().v, 2);
+    } finally { b.close(); }
+  } finally { a.close(); }
+});
+test('an older state is ignored, and two phones changing at once end the same', async () => {
+  const name = room();
+  const a = createStore(initialState(T0), channelTransport(name), 'a');
+  const b = createStore(initialState(T0), channelTransport(name), 'b');
+  const raw = new BroadcastChannel(name);
+  try {
+    await tick();
+    a.dispatch({ type: 'stampVisit', at: T0 });
+    b.dispatch({ type: 'promo', text: 'Same moment', at: T0 });
+    await tick();
+    assert.deepEqual(a.getState(), b.getState());
+    const v = a.getState().v;
+    raw.postMessage({ type: 'state', state: { ...initialState(T0), v: v - 1 }, by: 'zzz' });
+    await tick();
+    assert.equal(a.getState().v, v);
+    assert.deepEqual(a.getState(), b.getState());
+  } finally { a.close(); b.close(); raw.close(); }
+});
+test('on a phone one local store holds both sides and needs no channel', () => {
+  const sent = [];
+  const t = localTransport();
+  const store = createStore(initialState(T0), { ...t, send: (m) => { sent.push(m); t.send(m); } }, 'solo');
+  let seen = null;
+  const off = store.subscribe((s) => { seen = s; });
+  for (const action of [
+    { type: 'sendCode', email: 'you@example.com' }, { type: 'signIn', code: '2468' }, { type: 'addItem', id: 'kopi-o' },
+    { type: 'placeOrder', pickup: PICK, at: T0 }, { type: 'advance', no: 'K-1043', to: 'preparing', at: T0 },
+    { type: 'advance', no: 'K-1043', to: 'ready', at: T0 },
+  ]) store.dispatch(action);
+  assert.equal(myNotes(seen)[0].text, 'Order K-1043 is ready. Show this screen at the counter.');
+  off();
+  store.dispatch({ type: 'stampVisit', at: T0 });
+  assert.equal(seen.stamps, 4, 'unsubscribed');
+  assert.equal(store.getState().stamps, 5);
+  store.close();
+});
+test('pickMode: the demo page fixes a side; anywhere else the switch shows', () => {
+  assert.deepEqual(pickMode({ platform: 'web', search: '?side=staff&room=abc123' }), { side: 'staff', room: 'abc123', showSwitch: false });
+  assert.deepEqual(pickMode({ platform: 'web', search: '?side=customer&room=k2x9p4qa' }), { side: 'customer', room: 'k2x9p4qa', showSwitch: false });
+  const free = { side: 'customer', room: null, showSwitch: true };
+  assert.deepEqual(pickMode({ platform: 'web', search: '?side=staff' }), free);
+  assert.deepEqual(pickMode({ platform: 'web', search: '' }), free);
+  assert.deepEqual(pickMode({ platform: 'web', search: '?side=admin&room=abc123' }), free);
+  assert.deepEqual(pickMode({ platform: 'web', search: '?side=staff&room=AB' }), free);
+  assert.deepEqual(pickMode({ platform: 'ios', search: '' }), free);
+  assert.deepEqual(pickMode({ platform: 'android' }), free);
 });
