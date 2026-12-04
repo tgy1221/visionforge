@@ -3,389 +3,196 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FLAG-4D Interactive Demo · Vision Forge</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <title>FLAG-4D reconstruction you can turn · Vision Forge</title>
+  <meta name="robots" content="noindex" />
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body {
-      width: 100%; height: 100%;
-      background: #0B0B0C;
-      overflow: hidden;
-      font-family: 'JetBrains Mono', ui-monospace, monospace;
-      color: #F2F0EB;
-    }
-    #canvas-wrap {
-      position: relative;
-      width: 100%; height: 100vh;
-      cursor: grab;
-    }
-    #canvas-wrap:active { cursor: grabbing; }
-    canvas { display: block; }
-
-    .hud {
-      position: absolute;
-      pointer-events: none;
-      color: rgba(242, 240, 235, 0.85);
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      font-weight: 500;
-    }
-    .hud-top-left { top: 16px; left: 16px; }
-    .hud-bottom-left { bottom: 16px; left: 16px; }
-    .hud-top-right { top: 16px; right: 16px; text-align: right; }
-    .hud-bottom-right { bottom: 16px; right: 16px; text-align: right; }
-
-    .hud-label {
-      color: #FF5B1F;
-      font-family: 'JetBrains Mono', ui-monospace, monospace;
-      font-size: 10px;
-      letter-spacing: 0.12em;
-      margin-bottom: 4px;
-    }
-    .hud-value {
-      color: #F2F0EB;
-      font-size: 12px;
-      font-weight: 500;
-      letter-spacing: 0;
-      text-transform: none;
-    }
-    .hud-help {
-      pointer-events: none;
-      color: #8D8A84;
-      font-size: 10px;
-      letter-spacing: 0.05em;
-      text-transform: none;
-    }
-    .dot {
-      display: inline-block;
-      width: 6px; height: 6px;
-      background: #FF5B1F;
-      margin-right: 6px;
-      vertical-align: middle;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      .dot { animation: blink 1s steps(2, start) infinite; }
-      @keyframes blink { to { visibility: hidden; } }
-    }
-
-    .corner-frame {
-      position: absolute;
-      width: 22px; height: 22px;
-      border: 1.5px solid rgba(242, 240, 235, 0.55);
-      pointer-events: none;
-    }
-    .corner-tl { top: 8px; left: 8px; border-right: none; border-bottom: none; }
-    .corner-tr { top: 8px; right: 8px; border-left: none; border-bottom: none; }
-    .corner-bl { bottom: 8px; left: 8px; border-right: none; border-top: none; }
-    .corner-br { bottom: 8px; right: 8px; border-left: none; border-top: none; }
+    html, body { width: 100%; height: 100%; background: #0B0B0C; overflow: hidden;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; color: #F2F0EB; }
+    #wrap { position: relative; width: 100%; height: 100vh; cursor: grab; touch-action: none; }
+    #wrap:active { cursor: grabbing; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hud { position: absolute; pointer-events: none; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .tl { top: 14px; left: 14px; } .tr { top: 14px; right: 14px; text-align: right; }
+    .label { color: #FF5B1F; font-size: 10px; letter-spacing: 0.12em; margin-bottom: 4px; }
+    .value { color: #F2F0EB; font-size: 12px; letter-spacing: 0; text-transform: none; }
+    .muted { color: #A9A59D; font-size: 10px; letter-spacing: 0.04em; text-transform: none; margin-top: 4px; }
+    #time { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 14px 12px; display: flex; gap: 10px; align-items: center;
+      background: linear-gradient(transparent, rgba(11, 11, 12, 0.85) 45%);
+      font-size: 11px; color: #F2F0EB; }
+    #time button { font: inherit; color: #0B0B0C; background: #F2F0EB; border: 0; padding: 6px 10px; cursor: pointer; min-width: 64px; }
+    #time button:focus-visible { outline: 2px solid #FF5B1F; outline-offset: 2px; }
+    #time .hint { color: #A9A59D; font-size: 10px; letter-spacing: 0.04em; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    #msg { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 10px; padding: 24px;
+      font-size: 12px; color: #A9A59D; line-height: 1.6; background: #0B0B0C; }
+    #msg[hidden] { display: none; }
+    #msg a { color: #FF5B1F; }
+    .hud { text-shadow: 0 1px 3px #0B0B0C, 0 0 10px #0B0B0C; }
+    @media (max-width: 760px) { .tr .muted { display: none; } }
+    @media (max-width: 420px) { .tr, .tl .muted, #time .hint { display: none; } .tl { right: 14px; } }
   </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/"
+      },
+      "integrity": {
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js": "sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js": "sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/controls/OrbitControls.js": "sha384-4rziNxOBZKQ69i+w+f89KJ55TCYquwchVbByQwmaOeIOXdOU2PLDn3kOfXHwIJC9"
+      }
+    }
+  </script>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js" crossorigin="anonymous" integrity="sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js" crossorigin="anonymous" integrity="sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/controls/OrbitControls.js" crossorigin="anonymous" integrity="sha384-4rziNxOBZKQ69i+w+f89KJ55TCYquwchVbByQwmaOeIOXdOU2PLDn3kOfXHwIJC9" />
 </head>
 <body>
-  <div id="canvas-wrap">
-    <canvas id="scene"></canvas>
-
-    <!-- Decorative corner brackets -->
-    <div class="corner-frame corner-tl"></div>
-    <div class="corner-frame corner-tr"></div>
-    <div class="corner-frame corner-bl"></div>
-    <div class="corner-frame corner-br"></div>
-
-    <!-- Top-left: project label -->
-    <div class="hud hud-top-left">
-      <div class="hud-label"><span class="dot"></span>FLAG-4D · LIVE</div>
-      <div class="hud-value">3D Point Cloud Reconstruction</div>
+  <div id="wrap">
+    <canvas id="scene" role="img" aria-label="A 3D point cloud of a hand holding a bell in front of a striped cloth, with a toy duck on a box, reconstructed by FLAG-4D from one video. Drag to turn it."></canvas>
+    <div class="hud tl">
+      <div class="label">FLAG-4D · AAAI 2026</div>
+      <div class="value">A real reconstruction, not a mock-up</div>
+      <div class="muted">“Bell” scene, public NeRF-DS research dataset</div>
     </div>
-
-    <!-- Top-right: scene info -->
-    <div class="hud hud-top-right">
-      <div class="hud-label">SCENE</div>
-      <div class="hud-value" id="point-count">— points</div>
+    <div class="hud tr">
+      <div class="label">Points</div>
+      <div class="value" id="count">loading…</div>
+      <div class="muted">drag to turn · pinch or scroll to zoom</div>
     </div>
-
-    <!-- Bottom-left: technique -->
-    <div class="hud hud-bottom-left">
-      <div class="hud-label">METHOD</div>
-      <div class="hud-value">Spatially-Varying Motion · 4D</div>
+    <div id="time">
+      <button type="button" id="play" aria-pressed="true">Pause</button>
+      <span class="hint">One frame of a moving scene, rebuilt in 3D from a single video</span>
     </div>
-
-    <!-- Bottom-right: help -->
-    <div class="hud hud-bottom-right">
-      <div class="hud-help">↻  drag to orbit  ·  scroll to zoom</div>
-    </div>
+    <div id="msg" hidden></div>
   </div>
-
-  <!-- Three.js + OrbitControls via ESM -->
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-    }
-  }
+  <script>
+    // Shown when 3D can't run here (no import maps, no WebGL, or the data or a script fails to load).
+    window.__pcFail = function (why) {
+      var m = document.getElementById('msg');
+      if (!m || !m.hidden) return;
+      m.hidden = false;
+      var p = document.createElement('p');
+      p.textContent = why || 'The 3D view could not start on this device.';
+      var a = document.createElement('a');
+      a.href = 'https://tgy1221.github.io/flag4d/'; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = 'See the FLAG-4D results as video ↗';
+      var p2 = document.createElement('p'); p2.appendChild(a);
+      m.appendChild(p); m.appendChild(p2);
+      var t = document.getElementById('time'); if (t) t.style.display = 'none';
+    };
+    if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) window.__pcFail();
+    setTimeout(function () { if (!window.__pcStarted) window.__pcFail('The 3D view is taking too long to load.'); }, 20000);
   </script>
-
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
+    const wrap = document.getElementById('wrap');
     const canvas = document.getElementById('scene');
-    const wrap = document.getElementById('canvas-wrap');
-
-    // ---------- Renderer ----------
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: true,
-      alpha: true,
-      powerPreference: 'high-performance'
-    });
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    } catch { window.__pcFail('This device has 3D graphics turned off.'); throw new Error('no webgl'); }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(wrap.clientWidth, wrap.clientHeight, false);
-    renderer.setClearColor(0x0B0B0C, 1);
+    renderer.setClearColor(0x0b0b0c, 1);
 
-    // ---------- Scene ----------
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x0B0B0C, 0.08);
-
-    // ---------- Camera ----------
-    const camera = new THREE.PerspectiveCamera(
-      45, wrap.clientWidth / wrap.clientHeight, 0.1, 100
-    );
-    camera.position.set(0, 1.5, 7);
-    camera.lookAt(0, 0, 0);
-
-    // ---------- Controls ----------
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.01, 100);
     const controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.6;
-    controls.minDistance = 3;
-    controls.maxDistance = 18;
     controls.enablePan = false;
 
-    // ---------- Generate Point Cloud ----------
-    // Hybrid form: torus knot + ambient noise points
-    // simulates a "scanned object" with surrounding scene points
-    const POINT_COUNT = 38000;
-    const positions = new Float32Array(POINT_COUNT * 3);
-    const colors = new Float32Array(POINT_COUNT * 3);
-    const sizes = new Float32Array(POINT_COUNT);
+    // Binary written by visionforge-private/tools/make-pointcloud.mjs (FLAG-4D export, stray points dropped):
+    // "VFP1", u32 n, f32 min[3], f32 max[3], u16 position [n*3], u8 rgb [n*3]
+    let buf;
+    try {
+      const res = await fetch('flag4d-bell.bin');
+      if (!res.ok) throw new Error(String(res.status));
+      buf = await res.arrayBuffer();
+    } catch { window.__pcFail('The 3D data could not be loaded.'); throw new Error('no data'); }
+    const dv = new DataView(buf);
+    const n = dv.getUint32(4, true);
+    const mn = [0, 1, 2].map((j) => dv.getFloat32(8 + j * 4, true));
+    const mx = [0, 1, 2].map((j) => dv.getFloat32(20 + j * 4, true));
+    const q = new Uint16Array(buf, 32, n * 3);
+    const rgb = new Uint8Array(buf, 32 + n * 6, n * 3);
+    const deq = (q) => { const f = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) { const j = i % 3; f[i] = mn[j] + (q[i] / 65535) * (mx[j] - mn[j]); } return f; };
 
-    // Colour palette (Vision Forge viewfinder: bone, warm grey, ember)
-    const colA = new THREE.Color(0xF2F0EB).multiplyScalar(0.7); // bone (dimmed: points add up)
-    const colB = new THREE.Color(0x8D8A84).multiplyScalar(0.7); // warm grey
-    const colC = new THREE.Color(0xFF5B1F); // ember
-    const colD = new THREE.Color(0xFFFFFF); // white highlight
-    const tmpColor = new THREE.Color();
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(deq(q), 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3, true));
+    geo.computeBoundingSphere();
+    geo.center();
 
-    const MAIN_COUNT = Math.floor(POINT_COUNT * 0.78);
-    const AMBIENT_COUNT = POINT_COUNT - MAIN_COUNT;
-
-    // Main object: torus knot with subsurface scatter
-    for (let i = 0; i < MAIN_COUNT; i++) {
-      // Torus knot parametric
-      const t = (i / MAIN_COUNT) * Math.PI * 2 * 3;
-      const p = 2, q = 3;
-      const radius = 1.5;
-      const tubeR = 0.45;
-
-      // Point on the torus knot curve
-      const cx = radius * (Math.cos(p * t) + 0.5 * Math.cos((p - q) * t));
-      const cy = radius * (Math.sin(p * t) + 0.5 * Math.sin((p - q) * t));
-      const cz = radius * Math.sin(q * t) * 0.7;
-
-      // Add noise around the curve (volumetric)
-      const offsetR = tubeR * Math.pow(Math.random(), 0.4);
-      const phi = Math.random() * Math.PI * 2;
-      const costheta = 2 * Math.random() - 1;
-      const sintheta = Math.sqrt(1 - costheta * costheta);
-
-      const x = cx + offsetR * sintheta * Math.cos(phi);
-      const y = cy + offsetR * sintheta * Math.sin(phi);
-      const z = cz + offsetR * costheta;
-
-      positions[i * 3] = x;
-      positions[i * 3 + 1] = y;
-      positions[i * 3 + 2] = z;
-
-      // Color gradient along the curve + radial variation
-      const colorT = (i / MAIN_COUNT);
-      const radialT = offsetR / tubeR;
-
-      tmpColor.copy(colA).lerp(colB, colorT);
-      // Ember edge highlight
-      if (radialT > 0.6 && Math.random() > 0.8) {
-        tmpColor.lerp(colC, 0.8);
-      }
-      // White core highlight occasionally
-      if (radialT < 0.2 && Math.random() > 0.92) {
-        tmpColor.lerp(colD, 0.4);
-      }
-
-      colors[i * 3] = tmpColor.r;
-      colors[i * 3 + 1] = tmpColor.g;
-      colors[i * 3 + 2] = tmpColor.b;
-
-      // Size variation
-      sizes[i] = 0.04 + Math.random() * 0.06;
-    }
-
-    // Ambient scene points (the "rest of the room")
-    for (let i = MAIN_COUNT; i < POINT_COUNT; i++) {
-      // Distribute in a large sphere around the object
-      const r = 4 + Math.random() * 4;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-
-      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-      positions[i * 3 + 2] = r * Math.cos(phi);
-
-      // Dimmer, more uniform color for ambient
-      tmpColor.copy(colB).multiplyScalar(0.2 + Math.random() * 0.2);
-      colors[i * 3] = tmpColor.r;
-      colors[i * 3 + 1] = tmpColor.g;
-      colors[i * 3 + 2] = tmpColor.b;
-
-      sizes[i] = 0.02 + Math.random() * 0.02;
-    }
-
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
-
-    // Custom shader for sized, soft-edged points
-    const material = new THREE.ShaderMaterial({
-      uniforms: {
-        uTime: { value: 0 },
-        uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
-      },
-      vertexShader: /* glsl */`
-        attribute float aSize;
-        varying vec3 vColor;
-        varying float vDepth;
-        uniform float uTime;
-        uniform float uPixelRatio;
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { size: { value: 2.6 }, ratio: { value: renderer.getPixelRatio() } },
+      vertexShader: `
+        uniform float size; uniform float ratio; varying vec3 vColor;
         void main() {
           vColor = color;
-          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-          gl_PointSize = aSize * uPixelRatio * 320.0 / -mvPosition.z;
-          gl_Position = projectionMatrix * mvPosition;
-          vDepth = -mvPosition.z;
-        }
-      `,
-      fragmentShader: /* glsl */`
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = clamp(size * ratio * 2.0 / -mv.z, 1.0, 6.0 * ratio);
+        }`,
+      fragmentShader: `
         varying vec3 vColor;
-        varying float vDepth;
-        void main() {
-          // Soft circular falloff
-          vec2 uv = gl_PointCoord - 0.5;
-          float d = length(uv);
-          if (d > 0.5) discard;
-          float alpha = smoothstep(0.5, 0.15, d);
-          // Depth fog
-          float fog = clamp(1.0 - (vDepth - 4.0) / 8.0, 0.2, 1.0);
-          gl_FragColor = vec4(vColor * fog, alpha * 0.9);
-        }
-      `,
+        void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(vColor, 1.0); }`,
       vertexColors: true,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
     });
-
-    const points = new THREE.Points(geometry, material);
+    const points = new THREE.Points(geo, mat);
+    points.rotation.x = Math.PI; // the dataset's y axis points down
     scene.add(points);
 
-    // ---------- Update HUD ----------
-    document.getElementById('point-count').textContent =
-      `${(POINT_COUNT / 1000).toFixed(1)}k points`;
+    const r = geo.boundingSphere.radius;
+    const home = new THREE.Vector3(0, 0, r * 1.6); // the side the video was filmed from (after the flip above)
+    camera.position.copy(home);
+    controls.target.set(0, 0, 0);
+    controls.minDistance = r * 0.3; controls.maxDistance = r * 3;
+    controls.update();
 
-    // ---------- Resize ----------
-    function resize() {
-      const w = wrap.clientWidth;
-      const h = wrap.clientHeight;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-    }
-    window.addEventListener('resize', resize);
+    document.getElementById('count').textContent = n.toLocaleString('en');
+    window.__pcStarted = true; // data is in and WebGL is up; the 20 s timeout only catches loading failures
 
-    // ---------- Animate (only while it can be seen) ----------
-    // Stops when the frame is scrolled off-screen (the implicit IntersectionObserver
-    // root is the top-level viewport, so this works inside the iframe), when the tab
-    // is hidden, and under prefers-reduced-motion (one still frame; dragging still works).
-    // canvas[data-running] exposes the state for testing.
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    let onScreen = false;
-    let dragging = false;
-    let raf = 0;
-    let resumeTimer = 0;
-    let lastDraw = 0;
-    const FRAME_MS = 1000 / 30; // decorative: no need for the display's full refresh rate
-    controls.autoRotate = !reducedMotion.matches;
+    // A slow side-to-side sway so the depth shows; stops when the visitor drags or presses Pause.
+    const play = document.getElementById('play');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let playing = !reduce, phase = 0, last = performance.now();
+    const setPlaying = (p) => { playing = p; play.textContent = p ? 'Pause' : 'Play'; play.setAttribute('aria-pressed', String(p)); };
+    setPlaying(playing);
+    play.addEventListener('click', () => setPlaying(!playing));
+    let moved = false;
+    controls.addEventListener('start', () => { moved = true; setPlaying(false); });
 
-    function tick(now) {
-      raf = requestAnimationFrame(tick);
-      if (now - lastDraw < FRAME_MS - 1) return;
-      lastDraw = now;
-      if (!reducedMotion.matches) {
-        // Subtle breathing motion on the entire cloud (suggests 4D temporal evolution)
-        points.scale.setScalar(1.0 + Math.sin(now * 0.0008) * 0.02);
-        points.rotation.z = Math.sin(now * 0.0003) * 0.05;
+    // Back the camera off in tall frames (phones) so the whole scene fits across, not just top to bottom.
+    const resize = () => {
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+      renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+      home.set(0, 0, r * Math.max(1.6, 1.9 / camera.aspect));
+      controls.maxDistance = Math.max(r * 3, home.z * 1.5);
+      if (!moved) { camera.position.copy(home); controls.update(); }
+    };
+    new ResizeObserver(resize).observe(wrap); resize();
+
+    let visible = true;
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(wrap);
+
+    // 30 fps is plenty for a slow sway and saves phone batteries. OrbitControls ends a drag on pointercancel itself.
+    const FRAME_MS = 1000 / 30;
+    renderer.setAnimationLoop((now) => {
+      if (now - last < FRAME_MS - 1) return;
+      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      if (!visible || document.hidden) return;
+      if (playing) {
+        phase += dt * 0.5;
+        const a = Math.sin(phase) * 0.5, d = home.length();
+        camera.position.set(Math.sin(a) * d, home.y + Math.sin(phase * 0.7) * r * 0.08, Math.cos(a) * d);
       }
-      material.uniforms.uTime.value = now * 0.001;
       controls.update();
       renderer.render(scene, camera);
-    }
-
-    function update() {
-      const run = dragging || (onScreen && !document.hidden && !reducedMotion.matches);
-      if (run && !raf) raf = requestAnimationFrame(tick);
-      if (!run && raf) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-      }
-      canvas.dataset.running = run ? '1' : '0';
-    }
-
-    new IntersectionObserver((entries) => {
-      onScreen = entries[entries.length - 1].isIntersecting;
-      update();
-    }).observe(canvas);
-    document.addEventListener('visibilitychange', update);
-    reducedMotion.addEventListener('change', () => {
-      controls.autoRotate = !reducedMotion.matches;
-      update();
     });
-    window.addEventListener('resize', () => renderer.render(scene, camera));
-    renderer.render(scene, camera); // a still frame until the observer reports in
-    canvas.dataset.running = '0';
-
-    // ---------- Pause auto-rotate on interaction ----------
-    canvas.addEventListener('pointerdown', () => {
-      dragging = true;
-      controls.autoRotate = false;
-      clearTimeout(resumeTimer);
-      update();
-    });
-    // A touch that the browser takes over for scrolling ends in pointercancel,
-    // not pointerup; both must end the drag or the demo would never stop.
-    function endDrag() {
-      if (!dragging) return;
-      dragging = false;
-      update();
-      // Resume auto-rotate after 4s of inactivity
-      resumeTimer = setTimeout(() => {
-        if (!dragging && !reducedMotion.matches) controls.autoRotate = true;
-      }, 4000);
-    }
-    window.addEventListener('pointerup', endDrag);
-    window.addEventListener('pointercancel', endDrag);
   </script>
 </body>
 </html>

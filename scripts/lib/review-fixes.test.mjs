@@ -52,8 +52,8 @@ test('home: the hero CTA is on the first screen, next to the h1', () => {
   assert.ok(h1.parentNode.querySelector('a.btn-primary[href="#contact"]'), 'Book a Discovery Call sits with the h1');
 });
 
-test('embedded demo: 30 fps cap and no stuck drag after a cancelled touch', () => {
+test('embedded demo: 30 fps cap, and drags run through OrbitControls (it ends a drag on pointercancel)', () => {
   const demo = read('assets/flag4d-demo.html');
   assert.match(demo, /FRAME_MS = 1000 \/ 30/);
-  assert.match(demo, /addEventListener\('pointercancel'/);
+  assert.match(demo, /new OrbitControls\(/);
 });

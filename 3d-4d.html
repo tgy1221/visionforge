@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D models, 3D spaces and 4D motion — Vision Forge</title>
+  <meta name="description" content="We turn products, rooms and moving things into 3D models and 4D scenes for websites, ads and simulators. Built on our own 4D reconstruction research (ECCV and AAAI 2026). 3D product models RM 1,200." />
+  <link rel="canonical" href="https://tgy1221.github.io/visionforge/3d-4d.html" />
+
+  <meta property="og:title" content="Real things in 3D, real motion in 4D — Vision Forge" />
+  <meta property="og:description" content="3D product models, walk-through 3D spaces and 4D motion from one camera, built on our published 4D research." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://tgy1221.github.io/visionforge/3d-4d.html" />
+  <meta property="og:image" content="https://tgy1221.github.io/visionforge/assets/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Vision Forge — computer vision and AI engineering, built by researchers." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://tgy1221.github.io/visionforge/assets/og.png" />
+
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <meta name="theme-color" content="#0B0B0C" />
+
+  <script>document.documentElement.classList.add('js')</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <!-- Tailwind is compiled at build time from tailwind.config.js + src/tailwind.css.
+       Keep this link last in <head>. -->
+  <link rel="stylesheet" href="assets/tailwind.css" />
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to main content</a>
+
+  <!-- NAV -->
+  <nav class="bar" aria-label="Primary navigation" data-bar>
+    <a href="index.html" class="bar-logo" aria-label="Vision Forge — home">
+      <span class="logo-mark" aria-hidden="true"></span><span class="wide">Vision Forge</span>
+    </a>
+    <div class="bar-links mono-label">
+      <a href="#make">What we make</a>
+      <a href="#proof">Proof</a>
+      <a href="#how">How it works</a>
+      <a href="3d-4d.html" aria-current="page">3D &amp; 4D</a>
+    </div>
+    <a href="mailto:tguanyuan@gmail.com?subject=Enquiry%3A%203D%20%26%204D&amp;body=Hi%20Vision%20Forge%2C%0A%0ABusiness%20name%3A%0AWhat%20you%20need%3A%20%0ABy%20when%3A%0ARough%20budget%3A%0A%0AThanks%21" class="btn btn-primary bar-cta">Email us</a>
+    <button type="button" class="bar-menu-btn mono-label" aria-expanded="false" aria-controls="site-menu">Menu</button>
+    <div id="site-menu" class="menu" hidden>
+      <a href="#make">What we make</a>
+      <a href="#proof">Proof</a>
+      <a href="#how">How it works</a>
+      <a href="3d-4d.html" aria-current="page">3D &amp; 4D</a>
+      <a href="index.html">Vision Forge home</a>
+      <a href="mailto:tguanyuan@gmail.com?subject=Enquiry%3A%203D%20%26%204D&amp;body=Hi%20Vision%20Forge%2C%0A%0ABusiness%20name%3A%0AWhat%20you%20need%3A%20%0ABy%20when%3A%0ARough%20budget%3A%0A%0AThanks%21" class="btn btn-primary">Email us</a>
+    </div>
+  </nav>
+
+  <main id="main" class="pt-16">
+
+    <!-- HERO -->
+    <section class="surface-ink border-b border-line">
+      <div class="wrap grid items-center gap-12 py-16 md:py-24 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-16">
+        <div>
+          <p class="mono-label text-ember" data-reveal>3D &amp; 4D capture · Malaysia</p>
+          <h1 class="headline mt-6 max-w-[16ch] text-[clamp(2.25rem,6vw,4.75rem)]" data-reveal data-delay="1">
+            Real things in 3D. <span class="text-ember">Real motion in 4D.</span>
+          </h1>
+          <p class="mt-8 max-w-xl text-lg leading-relaxed md:text-xl" data-reveal data-delay="2">
+            We turn your products, rooms and moving things into 3D you can use: on your website, in an ad,
+            or in a simulator. Often from nothing more than a phone video.
+          </p>
+          <div class="mt-10 flex flex-wrap gap-3" data-reveal data-delay="3">
+            <a href="mailto:tguanyuan@gmail.com?subject=Enquiry%3A%203D%20%26%204D&amp;body=Hi%20Vision%20Forge%2C%0A%0ABusiness%20name%3A%0AWhat%20you%20need%3A%20%0ABy%20when%3A%0ARough%20budget%3A%0A%0AThanks%21" class="btn btn-primary">Email us about 3D →</a>
+            <a href="#proof" class="btn btn-ghost">See our research</a>
+          </div>
+          <dl class="readout mt-10" data-reveal data-delay="3">
+            <div><dt>3D product model</dt><dd>RM 1,200</dd></div>
+            <div><dt>Published at</dt><dd>ECCV · AAAI</dd></div>
+            <div><dt>Starts from</dt><dd>a phone video</dd></div>
+          </dl>
+        </div>
+        <div class="viewfinder border border-line bg-ink-2 p-6 md:p-8" data-reveal data-delay="1">
+          <p class="mono-label secondary">Price list</p>
+          <dl class="mt-5 grid gap-3 font-mono text-sm [&>div]:flex [&>div]:justify-between [&>div]:gap-4 [&_dt]:text-mute" data-price-list>
+            <div><dt>3D product model</dt><dd>RM 1,200 / product</dd></div>
+            <div><dt>3D space you can walk through</dt><dd>RM 3k–5k / space</dd></div>
+            <div><dt>4D motion analysis</dt><dd>RM 5k–15k</dd></div>
+          </dl>
+          <p class="mono-label secondary mt-6">Product models: introductory price · first 3 clients</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- WHAT WE MAKE -->
+    <section id="make" class="surface-paper">
+      <div class="wrap py-24 md:py-32">
+        <div class="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
+          <p class="section-index self-start">01 / What we make</p>
+          <h2 class="headline text-[clamp(1.75rem,4vw,3.25rem)]" data-reveal>Three ways to put the real world in 3D.</h2>
+        </div>
+        <div class="mt-16 grid gap-6 md:grid-cols-3 lg:ml-[calc(13rem+3rem)]" data-reveal>
+          <article class="flex flex-col border border-ink p-6" data-offer>
+            <p class="font-mono text-lg">RM 1,200 <span class="text-sm">/ product</span></p>
+            <h3 class="headline mt-4 text-xl">3D product model</h3>
+            <p class="secondary mt-3 leading-relaxed">Your product as a 3D model, for your website, your ads and "see it in your room" on phones.</p>
+            <details class="mt-5 border-t border-ink pt-4">
+              <summary class="mono-label cursor-pointer">Details</summary>
+              <ul class="mt-4 space-y-2 text-sm leading-relaxed">
+                <li><strong>You send:</strong> the product (we send it back), or a 1-minute phone video walking around it.</li>
+                <li><strong>You get:</strong> 3D files for web and phones (GLB and USDZ), 4 clean product pictures and a link to view it.</li>
+                <li><strong>Time:</strong> about 7 days, 1 round of changes.</li>
+                <li><strong>3 or more products:</strong> RM 1,000 each.</li>
+              </ul>
+            </details>
+            <p class="mono-label secondary mt-auto pt-6">Good for online shops and catalogues</p>
+          </article>
+          <article class="flex flex-col border border-ink p-6" data-offer>
+            <p class="font-mono text-lg">RM 3k–5k <span class="text-sm">/ space</span></p>
+            <h3 class="headline mt-4 text-xl">3D space you can walk through</h3>
+            <p class="secondary mt-3 leading-relaxed">A show unit, café or showroom in photo-real 3D that people explore in their browser.</p>
+            <details class="mt-5 border-t border-ink pt-4">
+              <summary class="mono-label cursor-pointer">Details</summary>
+              <ul class="mt-4 space-y-2 text-sm leading-relaxed">
+                <li><strong>How:</strong> we film the space on site in 1–2 hours, then rebuild it in 3D with Gaussian splatting.</li>
+                <li><strong>You get:</strong> a viewer link and a version to put on your own website. Works on phones. Hosting included for 12 months.</li>
+                <li><strong>Price:</strong> RM 3,000 up to about 100 m², RM 5,000 for larger spaces. Outside the Klang Valley and Penang, plus travel.</li>
+              </ul>
+            </details>
+            <p class="mono-label secondary mt-auto pt-6">Good for property, hotels and venues</p>
+          </article>
+          <article class="flex flex-col border border-ink p-6" data-offer>
+            <p class="font-mono text-lg">RM 5k–15k</p>
+            <h3 class="headline mt-4 text-xl">4D motion analysis</h3>
+            <p class="secondary mt-3 leading-relaxed">Movement measured in 3D over time, from one ordinary camera: a swing, a stroke, a machine.</p>
+            <details class="mt-5 border-t border-ink pt-4">
+              <summary class="mono-label cursor-pointer">Details</summary>
+              <ul class="mt-4 space-y-2 text-sm leading-relaxed">
+                <li><strong>How:</strong> one camera, no suits and no markers. Our 4D research (below) rebuilds the motion in 3D.</li>
+                <li><strong>You get:</strong> the motion to replay from any angle, and the numbers that matter (angles, speeds, timing).</li>
+                <li><strong>Start small:</strong> a fixed-price pilot on a few clips first.</li>
+                <li><strong>Ongoing use:</strong> a monthly plan for hosting and new clips, priced with the project.</li>
+              </ul>
+            </details>
+            <p class="mono-label secondary mt-auto pt-6">Good for coaches, clinics and factories</p>
+          </article>
+        </div>
+        <p class="secondary mt-10 max-w-2xl leading-relaxed lg:ml-[calc(13rem+3rem)]">
+          Building robots or simulations? They need weight, friction and contact as well as shape.
+          <a href="physical-ai.html" class="underline decoration-ember decoration-2 underline-offset-4">See our physical-AI data pilots →</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- PROOF -->
+    <section id="proof" class="surface-ink">
+      <div class="wrap py-24 md:py-32">
+        <div class="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
+          <p class="section-index self-start">02 / Proof</p>
+          <div>
+            <h2 class="headline text-[clamp(1.75rem,4vw,3.25rem)]" data-reveal>Our own 4D research, published.</h2>
+            <p class="secondary mt-6 max-w-2xl text-lg leading-relaxed" data-reveal data-delay="1">
+              Two of our methods for rebuilding moving scenes from one video were published in 2026, at ECCV and AAAI.
+              These are their real results.
+            </p>
+          </div>
+        </div>
+        <div class="mt-16 grid items-start gap-10 md:grid-cols-2 lg:ml-[calc(13rem+3rem)]" data-reveal>
+          <figure>
+            <div class="viewfinder aspect-[8/9] w-full overflow-hidden border border-line bg-ink-2">
+              <video class="block h-full w-full object-cover" muted loop playsinline preload="none" poster="assets/4d/mobags-bell.webp" aria-label="Top: a camera video of a hand ringing a bell in front of a striped cloth. Bottom: the same moment rendered from our 4D reconstruction." data-clip>
+                <source src="assets/4d/mobags-bell.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <figcaption class="secondary mt-4 text-sm leading-relaxed">MoBa-GS (ECCV 2026). Top: the camera's video. Bottom: our 4D reconstruction, rendered from the same view.</figcaption>
+          </figure>
+          <figure>
+            <div class="viewfinder aspect-[8/9] w-full overflow-hidden border border-line bg-ink-2">
+              <video class="block h-full w-full object-cover" muted loop playsinline preload="none" poster="assets/4d/mobags-plate.webp" aria-label="Top: a camera video of a hand turning a red plate. Bottom: the same moment rendered from our 4D reconstruction." data-clip>
+                <source src="assets/4d/mobags-plate.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <figcaption class="secondary mt-4 text-sm leading-relaxed">MoBa-GS (ECCV 2026). A plate turned by hand, rebuilt in 4D: shape and motion together.</figcaption>
+          </figure>
+        </div>
+        <div class="mt-4 lg:ml-[calc(13rem+3rem)]" data-clip-controls hidden>
+          <button type="button" class="btn btn-ghost">Pause clips</button>
+        </div>
+        <figure class="mt-16 lg:ml-[calc(13rem+3rem)]" data-reveal>
+          <div class="viewfinder aspect-square w-full overflow-hidden border border-line bg-ink-2 sm:aspect-[4/3] md:aspect-[16/9]">
+            <iframe src="assets/flag4d-demo.html" title="FLAG-4D reconstruction of the bell scene in 3D: drag to turn it" loading="lazy" class="block h-full w-full" style="border: 0;"></iframe>
+          </div>
+          <figcaption class="secondary mt-4 text-sm leading-relaxed">FLAG-4D (AAAI 2026): one moment of the bell scene as 3D points you can turn. Drag it.</figcaption>
+        </figure>
+        <div class="mt-10 lg:ml-[calc(13rem+3rem)]">
+          <p class="mono-label secondary">Scenes from the public NeRF-DS research dataset, shown as published. Not client work.</p>
+          <p class="mono-label mt-5 flex flex-wrap gap-x-6 gap-y-2">
+            <a href="https://tgy1221.github.io/mobags/" target="_blank" rel="noopener noreferrer" class="text-ember hover:text-bone">MoBa-GS project page ↗</a>
+            <a href="https://tgy1221.github.io/flag4d/" target="_blank" rel="noopener noreferrer" class="text-ember hover:text-bone">FLAG-4D project page ↗</a>
+          </p>
+          <details class="mt-8 max-w-2xl border-t border-line pt-4">
+            <summary class="mono-label cursor-pointer">What does "4D" mean?</summary>
+            <div class="secondary mt-4 space-y-3 text-sm leading-relaxed">
+              <p>3D is the shape of something. 4D adds time: the shape and how it moves, at every moment of a video.</p>
+              <p>Once a scene is rebuilt in 4D you can watch it from angles the camera never filmed, pause it, and measure it. That is what our motion analysis and physical-AI pilots build on.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section id="how" class="surface-paper">
+      <div class="wrap py-24 md:py-32">
+        <div class="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
+          <p class="section-index self-start">03 / How it works</p>
+          <h2 class="headline text-[clamp(1.75rem,4vw,3.25rem)]" data-reveal>From one email to 3D files.</h2>
+        </div>
+        <ol class="hairline-grid mt-16 md:grid-cols-3" data-reveal>
+          <li class="flex flex-col p-6">
+            <p class="mono-label secondary">Step 01</p>
+            <h3 class="headline mt-6 text-lg">Tell us</h3>
+            <p class="mt-3 text-sm leading-relaxed">What you want in 3D and where it will be used. We say what's possible before you pay.</p>
+            <p class="mono-label secondary mt-auto pt-6">Free · same week</p>
+          </li>
+          <li class="flex flex-col p-6">
+            <p class="mono-label secondary">Step 02</p>
+            <h3 class="headline mt-6 text-lg">Capture</h3>
+            <p class="mt-3 text-sm leading-relaxed">You send a phone video or the product, or we film on site.</p>
+            <p class="mono-label secondary mt-auto pt-6">1–2 hours on site</p>
+          </li>
+          <li class="flex flex-col p-6">
+            <p class="mono-label secondary">Step 03</p>
+            <h3 class="headline mt-6 text-lg">Deliver</h3>
+            <p class="mt-3 text-sm leading-relaxed">You get the 3D files and a link to share, ready for your website.</p>
+            <p class="mono-label secondary mt-auto pt-6">About 7 days for a product</p>
+          </li>
+        </ol>
+        <details class="mt-10 max-w-3xl border-t border-ink pt-4 lg:ml-[calc(13rem+3rem)]">
+          <summary class="mono-label cursor-pointer">The honest part</summary>
+          <ul class="secondary mt-4 space-y-2 text-sm leading-relaxed">
+            <li>Shiny, see-through and very thin things are hard to capture. We tell you before you pay if yours is one of them.</li>
+            <li>Fast motion and dim light blur a video, and the 3D comes out softer. We'll tell you how to film it.</li>
+            <li>Motion analysis is a measurement with error bars, not a medical diagnosis.</li>
+          </ul>
+        </details>
+      </div>
+    </section>
+
+    <!-- START -->
+    <section id="start" class="surface-ink">
+      <div class="wrap py-24 md:py-32">
+        <div class="grid gap-12 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <p class="section-index">04 / Start</p>
+            <h2 class="headline mt-8 text-[clamp(1.75rem,4vw,3.25rem)]" data-reveal>Tell us what you want in 3D.</h2>
+            <p class="secondary mt-6 text-lg leading-relaxed" data-reveal data-delay="1">One email is enough. It helps to include what it is, a photo or two, and where you'll use the 3D.</p>
+          </div>
+          <div class="surface-paper viewfinder self-start p-8 md:p-10" data-reveal data-delay="1">
+            <a href="mailto:tguanyuan@gmail.com?subject=Enquiry%3A%203D%20%26%204D&amp;body=Hi%20Vision%20Forge%2C%0A%0ABusiness%20name%3A%0AWhat%20you%20need%3A%20%0ABy%20when%3A%0ARough%20budget%3A%0A%0AThanks%21" class="btn btn-primary">Email us →</a>
+            <p class="secondary mt-8 text-sm">Or write to us directly:</p>
+            <p class="mt-2 select-all font-mono text-lg">tguanyuan@gmail.com</p>
+            <p class="secondary mt-8 text-sm">Prefer to talk first?</p>
+            <a href="https://cal.com/tgy1221/discovery" target="_blank" rel="noopener noreferrer" class="mono-label mt-2 inline-block text-ember hover:text-ink">Book a 30-minute call →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer surface-ink">
+    <div class="wrap mono-label flex flex-col gap-4 py-10 sm:flex-row sm:items-center sm:justify-between">
+      <p>© 2026 Vision Forge · Malaysia · USA</p>
+      <div class="flex flex-wrap gap-6">
+        <a href="index.html" class="hover:text-bone">← Back to home</a>
+        <a href="mailto:tguanyuan@gmail.com?subject=Enquiry%3A%203D%20%26%204D&amp;body=Hi%20Vision%20Forge%2C%0A%0ABusiness%20name%3A%0AWhat%20you%20need%3A%0ABy%20when%3A%0ARough%20budget%3A%0A%0AThanks%21" class="normal-case hover:text-bone">tguanyuan@gmail.com</a>
+        <a href="https://www.linkedin.com/in/guan-yuan-tan/" target="_blank" rel="noopener noreferrer" class="hover:text-bone">LinkedIn</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="assets/site.js"></script>
+  <script type="module">
+    // The two research clips play, muted, only while on screen and only for visitors who have not asked for
+    // reduced motion; preload="none" keeps them off mobile data until then. Otherwise the posters stay.
+    import { shouldAutoplay } from './demos/ads/ads.js';
+
+    const clips = [...document.querySelectorAll('[data-clip]')];
+    const controls = document.querySelector('[data-clip-controls]');
+    if (clips.length && controls && shouldAutoplay(window.matchMedia.bind(window))) {
+      const toggle = controls.querySelector('button');
+      let stopped = false;
+      const seen = new Set();
+      const play = (v) => v.play().catch(() => {});
+      clips.forEach((v) => v.addEventListener('playing', () => { controls.hidden = false; }, { once: true }));
+      toggle.addEventListener('click', () => {
+        stopped = !stopped;
+        toggle.textContent = stopped ? 'Play clips' : 'Pause clips';
+        clips.forEach((v) => (stopped ? v.pause() : seen.has(v) && play(v)));
+      });
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) { seen.add(e.target); if (!stopped) play(e.target); }
+          else { seen.delete(e.target); e.target.pause(); }
+        }
+      }, { threshold: 0.25 });
+      clips.forEach((v) => io.observe(v));
+    }
+  </script>
+</body>
+</html>

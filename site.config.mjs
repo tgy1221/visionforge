@@ -6,7 +6,7 @@ export const site = {
 
   // Only these paths are published. Everything else in the repo (DEPLOY.md,
   // scripts, node_modules, ...) stays out of the deployed site.
-  publish: ['index.html', 'physical-ai.html', 'small-business.html', 'ai-ads.html', '404.html', 'robots.txt', 'blog', 'demos', 'assets'],
+  publish: ['index.html', 'physical-ai.html', 'small-business.html', 'ai-ads.html', '3d-4d.html', '404.html', 'robots.txt', 'blog', 'demos', 'assets'],
 
   // Never published, even if they sit inside a published folder.
   exclude: ['assets/.gitkeep', 'assets/tailwind.css', 'assets/og-preview.html'],
@@ -18,6 +18,7 @@ export const site = {
     ['physical-ai.html', 'monthly', '0.9'],
     ['small-business.html', 'monthly', '0.9'],
     ['ai-ads.html', 'monthly', '0.9'],
+    ['3d-4d.html', 'monthly', '0.9'],
     ['blog/index.html', 'weekly', '0.9'],
     ['blog/*.html', 'monthly', '0.8'],
   ],
@@ -28,6 +29,8 @@ export const site = {
     'physical-ai.html': ['Research-grade', 'Illustrative example'],
     // AI video ads say plainly that they are made with AI.
     'ai-ads.html': ['AI-generated'],
+    // Research results are shown as research on a public dataset, never as client work.
+    '3d-4d.html': ['public NeRF-DS research dataset', 'Not client work'],
     // Demos are made-up businesses and must say so.
     'demos/cafe/index.html': ['made-up business'],
     'demos/clinic/index.html': ['made-up business'],
@@ -45,6 +48,8 @@ export const site = {
     'physical-ai.html': ['real masses', 'guaranteed accuracy', 'production-ready', 'production ready'],
     // Ads never promise results or pass AI footage off as filmed.
     'ai-ads.html': ['guaranteed', 'go viral', 'goes viral', 'indistinguishable', 'real footage'],
+    // 3D and motion work is measurement, not a promise of perfection or a medical tool.
+    '3d-4d.html': ['guaranteed', 'perfect', 'indistinguishable', 'production-ready', 'production ready', 'medical-grade', 'clinically'],
   },
 };
 

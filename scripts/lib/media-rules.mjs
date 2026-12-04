@@ -2,7 +2,7 @@
 import { parse } from 'node-html-parser';
 
 export const MEDIA_BUDGET = {
-  perFile: { '.mp4': 4 * 2 ** 20, '.webp': 150 * 2 ** 10, '.glb': 3 * 2 ** 20 },
+  perFile: { '.mp4': 4 * 2 ** 20, '.webp': 150 * 2 ** 10, '.glb': 3 * 2 ** 20, '.bin': 2 * 2 ** 20 },
   folders: { 'demos/ads/': 40 * 2 ** 20 },
 };
 

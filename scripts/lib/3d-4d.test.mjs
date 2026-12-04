@@ -1,0 +1,107 @@
+// The 3D & 4D page: prices that match the home page, real research results labelled as research
+// (never as client work), light video, and a home-page demo that shows real data, not a stand-in.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, statSync } from 'node:fs';
+import { parse } from 'node-html-parser';
+import { videoProblems, MEDIA_BUDGET } from './media-rules.mjs';
+import { site } from '../../site.config.mjs';
+
+const path = (p) => new URL(`../../${p}`, import.meta.url);
+const read = (p) => readFileSync(path(p), 'utf8');
+const page = read('3d-4d.html');
+const root = parse(page);
+const text = (r) => r.querySelector('body').text.replace(/\s+/g, ' ');
+const visible = text(root);
+const home = parse(read('index.html'));
+const homeText = text(home);
+
+const OFFERS = [
+  { name: '3D product model', price: 'RM 1,200 / product' },
+  { name: '3D space you can walk through', price: 'RM 3k–5k / space' },
+  { name: '4D motion analysis', price: 'RM 5k–15k' },
+];
+const offers = () => root.querySelectorAll('article[data-offer]').map((a) => ({
+  name: a.querySelector('h3').text.trim(),
+  price: a.querySelector('p').text.replace(/\s+/g, ' ').trim(),
+}));
+
+test('three offers, in order, with their prices', () => {
+  assert.deepEqual(offers(), OFFERS);
+});
+
+test('the hero price list says the same as the cards', () => {
+  const rows = root.querySelectorAll('[data-price-list] > div').map((d) => [d.querySelector('dt').text.trim(), d.querySelector('dd').text.trim()]);
+  assert.deepEqual(rows, OFFERS.map((o) => [o.name, o.price]));
+});
+
+test('space and motion prices match the home page Tier 2 cards', () => {
+  const tier2 = Object.fromEntries(home.querySelectorAll('article').filter((a) => a.querySelector('h4'))
+    .map((a) => [a.querySelector('h4').text.trim(), a.querySelector('p').text.trim()]));
+  assert.equal(tier2['3D Property Capture'], 'RM 3k–5k / unit');
+  assert.match(tier2['Sports Motion Analytics'], /^RM 5k–15k/);
+});
+
+test('each card keeps the detail behind a Details button', () => {
+  for (const card of root.querySelectorAll('article[data-offer]')) {
+    const d = card.querySelector('details');
+    assert.ok(d, card.querySelector('h3').text);
+    assert.equal(d.querySelector('summary').text.trim(), 'Details');
+    assert.equal(card.querySelectorAll(':scope > p').length <= 3, true, 'price, one line and "good for" only');
+  }
+});
+
+test('research results are labelled as research on a public dataset, not client work', () => {
+  for (const phrase of site.labelled['3d-4d.html']) assert.ok(visible.includes(phrase), phrase);
+  assert.match(visible, /ECCV 2026/);
+  assert.match(visible, /AAAI 2026/);
+  const links = root.querySelectorAll('a[href^="https://tgy1221.github.io/"]').map((a) => a.getAttribute('href'));
+  assert.ok(links.includes('https://tgy1221.github.io/mobags/'));
+  assert.ok(links.includes('https://tgy1221.github.io/flag4d/'));
+});
+
+test('no overclaims on the page', () => {
+  for (const word of site.overclaims['3d-4d.html']) assert.ok(!visible.toLowerCase().includes(word), word);
+});
+
+test('research clips are light: muted, inline, not preloaded, with posters and a description', () => {
+  assert.deepEqual(videoProblems(page), []);
+  for (const v of root.querySelectorAll('video')) {
+    assert.equal(v.getAttribute('preload'), 'none');
+    assert.ok(v.hasAttribute('muted') && !v.hasAttribute('autoplay'));
+    assert.ok(v.getAttribute('poster'));
+    assert.ok(v.getAttribute('aria-label').length > 40);
+    const src = v.querySelector('source').getAttribute('src');
+    assert.ok(statSync(path(src)).size <= MEDIA_BUDGET.perFile['.mp4'], src);
+  }
+});
+
+test('every mailto goes to Yuan with the 3D & 4D subject and the outline', () => {
+  const hrefs = root.querySelectorAll('a[href^="mailto:"]').map((a) => a.getAttribute('href'));
+  assert.ok(hrefs.length >= 4);
+  for (const href of hrefs) {
+    const u = new URL(href);
+    assert.equal(u.pathname, 'tguanyuan@gmail.com');
+    assert.equal(u.searchParams.get('subject'), 'Enquiry: 3D & 4D');
+    assert.match(u.searchParams.get('body'), /Business name:[\s\S]*What you need:[\s\S]*By when:[\s\S]*Rough budget:/);
+  }
+});
+
+test('published, in the sitemap, and linked from the home page', () => {
+  assert.ok(site.publish.includes('3d-4d.html'));
+  assert.ok(site.sitemap.some(([p]) => p === '3d-4d.html'));
+  assert.ok(home.querySelectorAll('a[href="3d-4d.html"]').length >= 3);
+});
+
+test('home demo shows the real FLAG-4D point cloud, not a generated stand-in', () => {
+  const demo = read('assets/flag4d-demo.html');
+  assert.doesNotMatch(demo, /Math\.random|TorusKnot/);
+  assert.match(demo, /fetch\('flag4d-bell\.bin'\)/);
+  const bin = readFileSync(path('assets/flag4d-bell.bin'));
+  assert.equal(bin.subarray(0, 4).toString('latin1'), 'VFP1');
+  const n = bin.readUInt32LE(4);
+  assert.equal(bin.length, 32 + n * 9, 'header + u16 xyz + u8 rgb per point');
+  assert.ok(bin.length <= MEDIA_BUDGET.perFile['.bin']);
+  assert.match(homeText, new RegExp(`${n.toLocaleString('en')} points`), 'home caption states the real point count');
+  assert.doesNotMatch(homeText, /38k points/);
+});
