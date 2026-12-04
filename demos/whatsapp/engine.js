@@ -132,12 +132,16 @@ const CONFIRM = [{ id: 'yes', label: 'Yes, confirm' }, { id: 'change', label: 'C
 
 function startFlow(biz, c, id, now, bot, text) {
   c.flow = { id, i: 0, ctx: {}, sub: null };
+  // A typed question that already holds the answer to the first step (e.g. a job number) skips its question.
+  const first = currentStep(biz, c.flow);
+  const resolved = text && first.freeText ? first.freeText(text, c.flow.ctx) : null;
+  const option = resolved && first.options(c.flow.ctx, now).find((x) => x.id === resolved && !x.disabled);
+  if (option) {
+    c.flow.ctx[first.key] = option.id;
+    c.flow.ctx[`${first.key}Label`] = option.label;
+    c.flow.i = 1;
+  }
   present(biz, c, now, bot);
-  // A typed question that already holds the answer to the first step (e.g. a job number) skips it.
-  const s = c.flow && currentStep(biz, c.flow);
-  const resolved = text && s?.freeText ? s.freeText(text, c.flow.ctx) : null;
-  const choice = resolved && c.choices.find((x) => x.id === resolved);
-  if (choice) applyFlowChoice(biz, c, choice, now, bot);
 }
 
 const currentStep = (biz, flow) => biz.flows[flow.id].steps[flow.i];

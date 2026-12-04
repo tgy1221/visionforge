@@ -257,6 +257,7 @@ test('tyres ask how many; other services do not', () => {
 test('is my car ready, by button or typed number', () => {
   const typed = step(workshop, start(workshop, MON_9AM), { text: 'bila siap J-2041?' }, MON_9AM);
   assert.match(typed.said.map((m) => m.text).join(' '), /Ready to collect/);
+  assert.doesNotMatch(typed.said.map((m) => m.text).join(' '), /What's your job number/);
   assert.equal(typed.chat.flow, null);
   const { chat: asking } = go(workshop, start(workshop, MON_9AM), ['Is my car ready?'], MON_9AM);
   assert.match(step(workshop, asking, { text: 'j2043' }, MON_9AM).said.at(-1).text, /Waiting for parts/);
