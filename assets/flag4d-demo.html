@@ -172,7 +172,16 @@
     reduce.addEventListener('change', (e) => { if (e.matches) setPlaying(false); });
     play.addEventListener('click', () => setPlaying(!playing));
     let moved = false;
-    controls.addEventListener('start', () => { moved = true; setPlaying(false); });
+    // Stop the sway only on a real drag. OrbitControls reports 'start' on touch-down, before the browser decides a
+    // vertical swipe is a page scroll (it then sends pointercancel), so watch the pointer ourselves.
+    let down = null;
+    canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' }; });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!down) return;
+      const dx = Math.abs(e.clientX - down.x), dy = Math.abs(e.clientY - down.y);
+      if (down.touch ? dx > 6 && dx > dy : Math.hypot(dx, dy) > 4) { moved = true; setPlaying(false); down = null; }
+    });
+    for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => { down = null; });
     controls.addEventListener('change', () => { dirty = true; });
 
     // Back the camera off in tall frames (phones) so the whole scene fits across, not just top to bottom.

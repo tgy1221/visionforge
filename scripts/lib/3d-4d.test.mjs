@@ -74,7 +74,7 @@ test('the clip control sits above the clips, starts as Play, and the page script
   assert.equal(controls.nextElementSibling, grid);
   assert.equal(controls.querySelector('button').text.trim(), 'Play clips');
   assert.doesNotMatch(page, /from '\.\/demos\//);
-  assert.match(page, /err\.name === 'NotAllowedError'/, 'only a refused autoplay flips the button back to Play');
+  assert.match(page, /err\.name === 'NotAllowedError'\) \{ want = false; label\(\); apply\(\); \}/, 'a refused autoplay flips the button to Play and stops every clip');
 });
 
 test('no overclaims on the page', () => {

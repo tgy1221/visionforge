@@ -65,6 +65,8 @@ test('embedded demo: the page still scrolls over it, and it stays near the filme
   assert.match(demo, /canvas\.style\.touchAction = 'pan-y pinch-zoom'/);
   assert.match(demo, /touch-action: pan-y pinch-zoom/);
   assert.match(demo, /minAzimuthAngle = -1\.0; controls\.maxAzimuthAngle = 1\.0/);
+  assert.doesNotMatch(demo, /addEventListener\('start'/, 'a touch that turns into a page scroll must not stop the sway');
+  assert.match(demo, /addEventListener\('pointermove'/);
 });
 
 test('embedded demo: honest fallbacks — at once on a failed module, and taken down again after a late start', () => {

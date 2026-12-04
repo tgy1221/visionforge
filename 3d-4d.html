@@ -293,7 +293,7 @@
       let want = matchMedia('(prefers-reduced-motion: no-preference)').matches;
       const onScreen = new Set();
       const label = () => { toggle.textContent = want ? 'Pause clips' : 'Play clips'; };
-      const play = (v) => v.play().catch((err) => { if (err.name === 'NotAllowedError') { want = false; label(); } });
+      const play = (v) => v.play().catch((err) => { if (err.name === 'NotAllowedError') { want = false; label(); apply(); } });
       const apply = () => clips.forEach((v) => (want && onScreen.has(v) ? play(v) : v.pause()));
       toggle.addEventListener('click', () => { want = !want; label(); apply(); });
       const io = new IntersectionObserver((entries) => {
