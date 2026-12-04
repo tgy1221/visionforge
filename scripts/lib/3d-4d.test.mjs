@@ -19,7 +19,7 @@ const homeText = text(home);
 const OFFERS = [
   { name: '3D product model', price: 'RM 1,200 / product' },
   { name: '3D space you can walk through', price: 'RM 3k–5k / space' },
-  { name: '4D motion analysis', price: 'RM 5k–15k' },
+  { name: '4D motion analysis', price: 'RM 5k–15k + monthly' },
 ];
 const offers = () => root.querySelectorAll('article[data-offer]').map((a) => ({
   name: a.querySelector('h3').text.trim(),
@@ -38,8 +38,8 @@ test('the hero price list says the same as the cards', () => {
 test('space and motion prices match the home page Tier 2 cards', () => {
   const tier2 = Object.fromEntries(home.querySelectorAll('article').filter((a) => a.querySelector('h4'))
     .map((a) => [a.querySelector('h4').text.trim(), a.querySelector('p').text.trim()]));
-  assert.equal(tier2['3D Property Capture'], 'RM 3k–5k / unit');
-  assert.match(tier2['Sports Motion Analytics'], /^RM 5k–15k/);
+  assert.equal(tier2['3D Property Capture'].replace('/ unit', '/ space'), OFFERS[1].price);
+  assert.equal(tier2['Sports Motion Analytics'], OFFERS[2].price);
 });
 
 test('each card keeps the detail behind a Details button', () => {
@@ -58,6 +58,23 @@ test('research results are labelled as research on a public dataset, not client 
   const links = root.querySelectorAll('a[href^="https://tgy1221.github.io/"]').map((a) => a.getAttribute('href'));
   assert.ok(links.includes('https://tgy1221.github.io/mobags/'));
   assert.ok(links.includes('https://tgy1221.github.io/flag4d/'));
+  assert.ok(root.querySelector('a[href="https://github.com/JokerYan/NeRF-DS"]'), 'the dataset is credited and linked');
+});
+
+test('no ember text inside a paper surface (2.6:1, below AA)', () => {
+  for (const paper of root.querySelectorAll('.surface-paper')) {
+    const ember = paper.querySelectorAll('*').filter((e) => (e.getAttribute('class') ?? '').split(/\s+/).includes('text-ember'));
+    assert.deepEqual(ember.map((e) => e.text.trim()), []);
+  }
+});
+
+test('the clip control sits above the clips, starts as Play, and the page script imports nothing from demos', () => {
+  const controls = root.querySelector('[data-clip-controls]');
+  const grid = root.querySelector('[data-clip]').closest('[data-reveal]');
+  assert.equal(controls.nextElementSibling, grid);
+  assert.equal(controls.querySelector('button').text.trim(), 'Play clips');
+  assert.doesNotMatch(page, /from '\.\/demos\//);
+  assert.match(page, /err\.name === 'NotAllowedError'/, 'only a refused autoplay flips the button back to Play');
 });
 
 test('no overclaims on the page', () => {

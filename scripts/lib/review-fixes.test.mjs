@@ -52,8 +52,26 @@ test('home: the hero CTA is on the first screen, next to the h1', () => {
   assert.ok(h1.parentNode.querySelector('a.btn-primary[href="#contact"]'), 'Book a Discovery Call sits with the h1');
 });
 
-test('embedded demo: 30 fps cap, and drags run through OrbitControls (it ends a drag on pointercancel)', () => {
+test('embedded demo: 30 fps cap and a still frame when nothing moves', () => {
   const demo = read('assets/flag4d-demo.html');
   assert.match(demo, /FRAME_MS = 1000 \/ 30/);
-  assert.match(demo, /new OrbitControls\(/);
+  assert.match(demo, /if \(!dirty\) return;/);
+  assert.match(demo, /addEventListener\('change', \(\) => \{ dirty = true; \}\)/);
+});
+
+test('embedded demo: the page still scrolls over it, and it stays near the filmed side', () => {
+  const demo = read('assets/flag4d-demo.html');
+  assert.match(demo, /controls\.enableZoom = false/);
+  assert.match(demo, /canvas\.style\.touchAction = 'pan-y pinch-zoom'/);
+  assert.match(demo, /touch-action: pan-y pinch-zoom/);
+  assert.match(demo, /minAzimuthAngle = -1\.0; controls\.maxAzimuthAngle = 1\.0/);
+});
+
+test('embedded demo: honest fallbacks — at once on a failed module, and taken down again after a late start', () => {
+  const demo = read('assets/flag4d-demo.html');
+  assert.match(demo, /<script type="module" onerror="window\.__pcFail\(\)">/);
+  assert.match(demo, /if \(!msg\.hidden\) \{ msg\.hidden = true;/);
+  assert.match(demo, /prefers-reduced-motion: reduce/);
+  assert.doesNotMatch(demo, /aria-pressed/, 'the Play/Pause label changes, so no aria-pressed');
+  assert.doesNotMatch(demo, /visionforge-private/);
 });

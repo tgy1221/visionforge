@@ -9,7 +9,7 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { width: 100%; height: 100%; background: #0B0B0C; overflow: hidden;
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; color: #F2F0EB; }
-    #wrap { position: relative; width: 100%; height: 100vh; cursor: grab; touch-action: none; }
+    #wrap { position: relative; width: 100%; height: 100vh; cursor: grab; touch-action: pan-y pinch-zoom; }
     #wrap:active { cursor: grabbing; }
     canvas { display: block; width: 100%; height: 100%; }
     .hud { position: absolute; pointer-events: none; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -60,11 +60,11 @@
     <div class="hud tr">
       <div class="label">Points</div>
       <div class="value" id="count">loading…</div>
-      <div class="muted">drag to turn · pinch or scroll to zoom</div>
+      <div class="muted">drag sideways to turn</div>
     </div>
     <div id="time">
-      <button type="button" id="play" aria-pressed="true">Pause</button>
-      <span class="hint">One frame of a moving scene, rebuilt in 3D from a single video</span>
+      <button type="button" id="play">Pause</button>
+      <span class="hint">The scene&rsquo;s 3D shape, rebuilt from a single moving video</span>
     </div>
     <div id="msg" hidden></div>
   </div>
@@ -86,7 +86,7 @@
     if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) window.__pcFail();
     setTimeout(function () { if (!window.__pcStarted) window.__pcFail('The 3D view is taking too long to load.'); }, 20000);
   </script>
-  <script type="module">
+  <script type="module" onerror="window.__pcFail()">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -104,8 +104,10 @@
     const controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
     controls.enablePan = false;
+    controls.enableZoom = false; // the wheel and pinch scroll or zoom the page, not the scene
+    canvas.style.touchAction = 'pan-y pinch-zoom'; // OrbitControls sets 'none'; vertical swipes must scroll the page
 
-    // Binary written by visionforge-private/tools/make-pointcloud.mjs (FLAG-4D export, stray points dropped):
+    // Binary point cloud (FLAG-4D export, stray points dropped):
     // "VFP1", u32 n, f32 min[3], f32 max[3], u16 position [n*3], u8 rgb [n*3]
     let buf;
     try {
@@ -151,20 +153,27 @@
     camera.position.copy(home);
     controls.target.set(0, 0, 0);
     controls.minDistance = r * 0.3; controls.maxDistance = r * 3;
+    controls.minAzimuthAngle = -1.0; controls.maxAzimuthAngle = 1.0; // about ±57° either side of the camera's view
+    controls.minPolarAngle = Math.PI / 2 - 0.6; controls.maxPolarAngle = Math.PI / 2 + 0.6;
     controls.update();
 
     document.getElementById('count').textContent = n.toLocaleString('en');
     window.__pcStarted = true; // data is in and WebGL is up; the 20 s timeout only catches loading failures
+    const msg = document.getElementById('msg');
+    if (!msg.hidden) { msg.hidden = true; msg.replaceChildren(); document.getElementById('time').style.display = ''; }
 
     // A slow side-to-side sway so the depth shows; stops when the visitor drags or presses Pause.
     const play = document.getElementById('play');
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let playing = !reduce, phase = 0, last = performance.now();
-    const setPlaying = (p) => { playing = p; play.textContent = p ? 'Pause' : 'Play'; play.setAttribute('aria-pressed', String(p)); };
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    let playing = !reduce.matches, phase = 0, last = performance.now();
+    const setPlaying = (p) => { playing = p; play.textContent = p ? 'Pause' : 'Play'; dirty = true; };
+    let dirty = true; // redraw only when something changed
     setPlaying(playing);
+    reduce.addEventListener('change', (e) => { if (e.matches) setPlaying(false); });
     play.addEventListener('click', () => setPlaying(!playing));
     let moved = false;
     controls.addEventListener('start', () => { moved = true; setPlaying(false); });
+    controls.addEventListener('change', () => { dirty = true; });
 
     // Back the camera off in tall frames (phones) so the whole scene fits across, not just top to bottom.
     const resize = () => {
@@ -173,11 +182,13 @@
       home.set(0, 0, r * Math.max(1.6, 1.9 / camera.aspect));
       controls.maxDistance = Math.max(r * 3, home.z * 1.5);
       if (!moved) { camera.position.copy(home); controls.update(); }
+      dirty = true;
     };
     new ResizeObserver(resize).observe(wrap); resize();
 
     let visible = true;
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(wrap);
+    new IntersectionObserver((entries) => { visible = entries[entries.length - 1].isIntersecting; dirty = true; }).observe(wrap);
+    document.addEventListener('visibilitychange', () => { dirty = true; }); // redraw on return, in case the frame was dropped
 
     // 30 fps is plenty for a slow sway and saves phone batteries. OrbitControls ends a drag on pointercancel itself.
     const FRAME_MS = 1000 / 30;
@@ -190,7 +201,9 @@
         const a = Math.sin(phase) * 0.5, d = home.length();
         camera.position.set(Math.sin(a) * d, home.y + Math.sin(phase * 0.7) * r * 0.08, Math.cos(a) * d);
       }
-      controls.update();
+      controls.update(); // fires 'change' while the camera is still moving (sway or damping)
+      if (!dirty) return; // nothing moved: keep the last frame, spare the battery
+      dirty = false;
       renderer.render(scene, camera);
     });
   </script>

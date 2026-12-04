@@ -85,7 +85,7 @@
           <dl class="mt-5 grid gap-3 font-mono text-sm [&>div]:flex [&>div]:justify-between [&>div]:gap-4 [&_dt]:text-mute" data-price-list>
             <div><dt>3D product model</dt><dd>RM 1,200 / product</dd></div>
             <div><dt>3D space you can walk through</dt><dd>RM 3k–5k / space</dd></div>
-            <div><dt>4D motion analysis</dt><dd>RM 5k–15k</dd></div>
+            <div><dt>4D motion analysis</dt><dd>RM 5k–15k + monthly</dd></div>
           </dl>
           <p class="mono-label secondary mt-6">Product models: introductory price · first 3 clients</p>
         </div>
@@ -124,25 +124,25 @@
               <ul class="mt-4 space-y-2 text-sm leading-relaxed">
                 <li><strong>How:</strong> we film the space on site in 1–2 hours, then rebuild it in 3D with Gaussian splatting.</li>
                 <li><strong>You get:</strong> a viewer link and a version to put on your own website. Works on phones. Hosting included for 12 months.</li>
-                <li><strong>Price:</strong> RM 3,000 up to about 100 m², RM 5,000 for larger spaces. Outside the Klang Valley and Penang, plus travel.</li>
+                <li><strong>Price:</strong> RM 3,000 up to about 100 m², RM 5,000 up to about 300 m², bigger spaces quoted. Outside the Klang Valley and Penang, plus travel.</li>
               </ul>
             </details>
             <p class="mono-label secondary mt-auto pt-6">Good for property, hotels and venues</p>
           </article>
           <article class="flex flex-col border border-ink p-6" data-offer>
-            <p class="font-mono text-lg">RM 5k–15k</p>
+            <p class="font-mono text-lg">RM 5k–15k <span class="text-sm">+ monthly</span></p>
             <h3 class="headline mt-4 text-xl">4D motion analysis</h3>
             <p class="secondary mt-3 leading-relaxed">Movement measured in 3D over time, from one ordinary camera: a swing, a stroke, a machine.</p>
             <details class="mt-5 border-t border-ink pt-4">
               <summary class="mono-label cursor-pointer">Details</summary>
               <ul class="mt-4 space-y-2 text-sm leading-relaxed">
                 <li><strong>How:</strong> one camera, no suits and no markers. Our 4D research (below) rebuilds the motion in 3D.</li>
-                <li><strong>You get:</strong> the motion to replay from any angle, and the numbers that matter (angles, speeds, timing).</li>
+                <li><strong>You get:</strong> the motion to replay from new angles, and the numbers that matter (angles, speeds, timing).</li>
                 <li><strong>Start small:</strong> a fixed-price pilot on a few clips first.</li>
                 <li><strong>Ongoing use:</strong> a monthly plan for hosting and new clips, priced with the project.</li>
               </ul>
             </details>
-            <p class="mono-label secondary mt-auto pt-6">Good for coaches, clinics and factories</p>
+            <p class="mono-label secondary mt-auto pt-6">Good for coaches, gyms and factories</p>
           </article>
         </div>
         <p class="secondary mt-10 max-w-2xl leading-relaxed lg:ml-[calc(13rem+3rem)]">
@@ -165,7 +165,10 @@
             </p>
           </div>
         </div>
-        <div class="mt-16 grid items-start gap-10 md:grid-cols-2 lg:ml-[calc(13rem+3rem)]" data-reveal>
+        <div class="mt-12 lg:ml-[calc(13rem+3rem)]" data-clip-controls hidden>
+          <button type="button" class="btn btn-ghost">Play clips</button>
+        </div>
+        <div class="mt-6 grid items-start gap-10 md:grid-cols-2 lg:ml-[calc(13rem+3rem)]" data-reveal>
           <figure>
             <div class="viewfinder aspect-[8/9] w-full overflow-hidden border border-line bg-ink-2">
               <video class="block h-full w-full object-cover" muted loop playsinline preload="none" poster="assets/4d/mobags-bell.webp" aria-label="Top: a camera video of a hand ringing a bell in front of a striped cloth. Bottom: the same moment rendered from our 4D reconstruction." data-clip>
@@ -183,20 +186,18 @@
             <figcaption class="secondary mt-4 text-sm leading-relaxed">MoBa-GS (ECCV 2026). A plate turned by hand, rebuilt in 4D: shape and motion together.</figcaption>
           </figure>
         </div>
-        <div class="mt-4 lg:ml-[calc(13rem+3rem)]" data-clip-controls hidden>
-          <button type="button" class="btn btn-ghost">Pause clips</button>
-        </div>
         <figure class="mt-16 lg:ml-[calc(13rem+3rem)]" data-reveal>
           <div class="viewfinder aspect-square w-full overflow-hidden border border-line bg-ink-2 sm:aspect-[4/3] md:aspect-[16/9]">
             <iframe src="assets/flag4d-demo.html" title="FLAG-4D reconstruction of the bell scene in 3D: drag to turn it" loading="lazy" class="block h-full w-full" style="border: 0;"></iframe>
           </div>
-          <figcaption class="secondary mt-4 text-sm leading-relaxed">FLAG-4D (AAAI 2026): one moment of the bell scene as 3D points you can turn. Drag it.</figcaption>
+          <figcaption class="secondary mt-4 text-sm leading-relaxed">FLAG-4D (AAAI 2026): the bell scene&rsquo;s 3D shape, rebuilt from one video, as points you can turn. Drag it sideways.</figcaption>
         </figure>
         <div class="mt-10 lg:ml-[calc(13rem+3rem)]">
-          <p class="mono-label secondary">Scenes from the public NeRF-DS research dataset, shown as published. Not client work.</p>
+          <p class="mono-label secondary">Scenes from the public NeRF-DS research dataset (Yan et al., CVPR 2023), shown as published. Not client work.</p>
           <p class="mono-label mt-5 flex flex-wrap gap-x-6 gap-y-2">
             <a href="https://tgy1221.github.io/mobags/" target="_blank" rel="noopener noreferrer" class="text-ember hover:text-bone">MoBa-GS project page ↗</a>
             <a href="https://tgy1221.github.io/flag4d/" target="_blank" rel="noopener noreferrer" class="text-ember hover:text-bone">FLAG-4D project page ↗</a>
+            <a href="https://github.com/JokerYan/NeRF-DS" target="_blank" rel="noopener noreferrer" class="text-ember hover:text-bone">NeRF-DS dataset ↗</a>
           </p>
           <details class="mt-8 max-w-2xl border-t border-line pt-4">
             <summary class="mono-label cursor-pointer">What does "4D" mean?</summary>
@@ -261,7 +262,7 @@
             <p class="secondary mt-8 text-sm">Or write to us directly:</p>
             <p class="mt-2 select-all font-mono text-lg">tguanyuan@gmail.com</p>
             <p class="secondary mt-8 text-sm">Prefer to talk first?</p>
-            <a href="https://cal.com/tgy1221/discovery" target="_blank" rel="noopener noreferrer" class="mono-label mt-2 inline-block text-ember hover:text-ink">Book a 30-minute call →</a>
+            <a href="https://cal.com/tgy1221/discovery" target="_blank" rel="noopener noreferrer" class="mono-label mt-2 inline-block underline decoration-ember decoration-2 underline-offset-4 hover:decoration-ink">Book a 30-minute call →</a>
           </div>
         </div>
       </div>
@@ -282,30 +283,26 @@
 
   <script type="module" src="assets/site.js"></script>
   <script type="module">
-    // The two research clips play, muted, only while on screen and only for visitors who have not asked for
-    // reduced motion; preload="none" keeps them off mobile data until then. Otherwise the posters stay.
-    import { shouldAutoplay } from './demos/ads/ads.js';
-
+    // The two research clips play muted, only while on screen. They start by themselves only for visitors who
+    // have not asked for reduced motion; everyone else (and browsers that refuse autoplay) gets a Play button.
+    // preload="none" keeps them off mobile data until they play.
     const clips = [...document.querySelectorAll('[data-clip]')];
     const controls = document.querySelector('[data-clip-controls]');
-    if (clips.length && controls && shouldAutoplay(window.matchMedia.bind(window))) {
+    if (clips.length && controls) {
       const toggle = controls.querySelector('button');
-      let stopped = false;
-      const seen = new Set();
-      const play = (v) => v.play().catch(() => {});
-      clips.forEach((v) => v.addEventListener('playing', () => { controls.hidden = false; }, { once: true }));
-      toggle.addEventListener('click', () => {
-        stopped = !stopped;
-        toggle.textContent = stopped ? 'Play clips' : 'Pause clips';
-        clips.forEach((v) => (stopped ? v.pause() : seen.has(v) && play(v)));
-      });
+      let want = matchMedia('(prefers-reduced-motion: no-preference)').matches;
+      const onScreen = new Set();
+      const label = () => { toggle.textContent = want ? 'Pause clips' : 'Play clips'; };
+      const play = (v) => v.play().catch((err) => { if (err.name === 'NotAllowedError') { want = false; label(); } });
+      const apply = () => clips.forEach((v) => (want && onScreen.has(v) ? play(v) : v.pause()));
+      toggle.addEventListener('click', () => { want = !want; label(); apply(); });
       const io = new IntersectionObserver((entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) { seen.add(e.target); if (!stopped) play(e.target); }
-          else { seen.delete(e.target); e.target.pause(); }
-        }
+        for (const e of entries) (e.isIntersecting ? onScreen.add(e.target) : onScreen.delete(e.target));
+        apply();
       }, { threshold: 0.25 });
       clips.forEach((v) => io.observe(v));
+      label();
+      controls.hidden = false;
     }
   </script>
 </body>
