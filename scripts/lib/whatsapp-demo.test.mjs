@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fmtTime, fmtDay, isoDay, openDays, slots, taken } from '../../demos/whatsapp/calendar.js';
+import {
+  money, rm, norm, matchIntent, start, step, chatTag, takeOver, staffReply, handBack,
+} from '../../demos/whatsapp/engine.js';
+import { BUSINESSES } from '../../demos/whatsapp/businesses.js';
 
 // ---- Calendar ----
 const CAFE_HOURS = [[480, 1200], [450, 1080], null, [450, 1080], [450, 1080], [450, 1080], [480, 1200]];
@@ -52,4 +56,146 @@ test('openDays returns midnight dates and honours n', () => {
 test('taken: a fixed rule from the date and the hour', () => {
   assert.equal(taken(new Date(2026, 11, 9), 600), false);
   assert.equal(taken(new Date(2026, 11, 9), 720), true);
+});
+
+// ---- Engine helpers for tests ----
+const cafe = BUSINESSES.cafe;
+const idOf = (chat, label) => {
+  const c = chat.choices.find((x) => x.label === label) ?? chat.choices.find((x) => x.label.startsWith(label));
+  if (!c) throw new Error(`no choice "${label}" in: ${chat.choices.map((x) => x.label).join(' | ')}`);
+  return c.id;
+};
+/** Apply inputs in order: a string presses the button with that label, an object is passed as is. */
+function go(biz, chat, inputs, now) {
+  let said = [];
+  for (const input of inputs) {
+    ({ chat, said } = step(biz, chat, typeof input === 'string' ? { choice: idOf(chat, input) } : input, now));
+  }
+  return { chat, said };
+}
+const botTexts = (chat) => chat.log.filter((m) => m.from === 'bot').map((m) => m.text);
+const lastBot = (chat) => botTexts(chat).at(-1);
+const SAT_10AM = new Date(2026, 11, 5, 10, 0);
+
+// ---- Engine and café ----
+test('money and rm format prices', () => {
+  assert.equal(money(350), 'RM 3.50');
+  assert.equal(money(23600), 'RM 236.00');
+  assert.equal(rm(150), 'RM 150');
+  assert.equal(rm(1120), 'RM 1,120');
+});
+test('norm pads, lowercases and strips punctuation', () => assert.equal(norm('Buka pukul berapa?!'), ' buka pukul berapa '));
+test('start greets and offers the menu', () => {
+  const chat = start(cafe, SAT_10AM);
+  assert.match(lastBot(chat), /Kopi Contoh/);
+  const ids = chat.choices.map((c) => c.id);
+  for (const id of ['menu', 'order', 'table', 'hamper', 'person']) assert.ok(ids.includes(id), id);
+  assert.equal(chatTag(chat), null);
+});
+test('typed questions in English and Malay find the right intent', () => {
+  const cases = {
+    'what time do you open': 'hours', 'buka pukul berapa': 'hours', 'berapa harga kopi o': 'menu',
+    'nak order': 'order', 'tapau 2 kopi': 'order', 'book a table for 4': 'table', 'cny hamper': 'hamper',
+    'where are you': 'where', 'can I talk to a person': 'person', 'sometimes': null,
+  };
+  for (const [q, want] of Object.entries(cases)) assert.equal(matchIntent(cafe, q), want, q);
+});
+test('a typed question gets its answer and the menu again', () => {
+  const { chat, said } = go(cafe, start(cafe, SAT_10AM), [{ text: 'buka pukul berapa?' }], SAT_10AM);
+  assert.equal(said.length, 1);
+  assert.match(said[0].text, /Tuesday/);
+  assert.ok(chat.choices.some((c) => c.id === 'order'));
+  assert.equal(chatTag(chat), 'question');
+});
+test('unknown questions go to a person and invent nothing', () => {
+  const { chat, said } = go(cafe, start(cafe, SAT_10AM), [{ text: 'do you sell durian' }], SAT_10AM);
+  assert.equal(said.length, 1);
+  assert.match(said[0].text, /passed your message/);
+  assert.doesNotMatch(said[0].text, /RM/);
+  assert.equal(chatTag(chat), 'person');
+});
+test('pickup order: cart, time, confirm, done', () => {
+  const { chat } = go(cafe, start(cafe, SAT_10AM), [
+    'Order for pickup', 'Kopi O', '2', 'Kaya butter toast', '1', "That's all",
+  ], SAT_10AM);
+  assert.equal(chat.choices[0].label, '10:30am');
+  const done = go(cafe, chat, ['10:30am', 'Yes, confirm'], SAT_10AM).chat;
+  assert.match(lastBot(done), /K-1043/);
+  assert.match(lastBot(done), /RM 13\.00/);
+  assert.equal(done.records.length, 1);
+  assert.equal(done.records[0].kind, 'order');
+  assert.equal(chatTag(done), 'order');
+  assert.equal(done.flow, null);
+});
+test('pickup on a closed day offers the next open day', () => {
+  const tue8pm = new Date(2026, 11, 8, 20, 0);
+  const { chat } = go(cafe, start(cafe, tue8pm), ['Order for pickup', 'Kopi O', '1', "That's all"], tue8pm);
+  assert.equal(chat.choices[0].label, 'Wed 9 Dec, 7:30am');
+});
+test('table booking never offers Tuesday and ends in a booking', () => {
+  const mon530 = new Date(2026, 11, 7, 17, 30);
+  const { chat } = go(cafe, start(cafe, mon530), ['Book a table', '4'], mon530);
+  assert.deepEqual(chat.choices.filter((c) => c.id !== 'back').map((c) => c.label), [
+    'Wed 9 Dec', 'Thu 10 Dec', 'Fri 11 Dec', 'Sat 12 Dec', 'Sun 13 Dec',
+  ]);
+  const done = go(cafe, chat, ['Sat 12 Dec', '7pm', 'Yes, confirm'], mon530).chat;
+  assert.match(lastBot(done), /table for 4 on Sat 12 Dec at 7pm/);
+  assert.equal(chatTag(done), 'booking');
+});
+test('seven or more people go to a person', () => {
+  const { chat } = go(cafe, start(cafe, SAT_10AM), ['Book a table', '7 or more'], SAT_10AM);
+  assert.equal(chatTag(chat), 'person');
+  assert.equal(chat.flow, null);
+});
+test('hamper pre-order links to the shop', () => {
+  const { chat } = go(cafe, start(cafe, SAT_10AM), ['CNY hamper', '2', 'Yes, confirm'], SAT_10AM);
+  const texts = botTexts(chat).join(' ');
+  assert.match(texts, /RM 236\.00/);
+  assert.match(texts, /12 Jan/);
+  const link = chat.log.find((m) => m.kind === 'link');
+  assert.equal(link.href, '../shop/#/p/cny-hamper');
+  assert.equal(chat.records[0].kind, 'order');
+});
+test('mid-flow nonsense re-asks with the same options', () => {
+  const { chat: before } = go(cafe, start(cafe, SAT_10AM), ['Book a table'], SAT_10AM);
+  const { chat, said } = step(cafe, before, { text: 'blah blah' }, SAT_10AM);
+  assert.match(said[0].text, /pick one of the options/);
+  assert.deepEqual(chat.choices, before.choices);
+  assert.equal(chat.flow.id, 'table');
+});
+test('typing an option, its number or a new question works mid-flow', () => {
+  const { chat: inFlow } = go(cafe, start(cafe, SAT_10AM), ['Book a table'], SAT_10AM);
+  assert.equal(step(cafe, inFlow, { text: '4' }, SAT_10AM).chat.flow.ctx.party, '4');
+  const left = step(cafe, inFlow, { text: 'where are you?' }, SAT_10AM);
+  assert.equal(left.chat.flow, null);
+  assert.match(left.said[0].text, /Taman Contoh/);
+});
+test('stale or disabled choices do nothing', () => {
+  const chat = start(cafe, SAT_10AM);
+  const stale = step(cafe, chat, { choice: 'not-a-choice' }, SAT_10AM);
+  assert.equal(stale.chat, chat);
+  assert.deepEqual(stale.said, []);
+  const off = { ...chat, choices: [{ id: 'x', label: 'X', disabled: true }] };
+  assert.deepEqual(step(cafe, off, { choice: 'x' }, SAT_10AM).said, []);
+});
+test('Change restarts the flow; Back to start returns to the menu', () => {
+  const { chat } = go(cafe, start(cafe, SAT_10AM), ['CNY hamper', '2', 'Change'], SAT_10AM);
+  assert.deepEqual(chat.flow.ctx, {});
+  assert.ok(chat.choices.some((c) => c.label === '3'));
+  const back = go(cafe, chat, ['Back to start'], SAT_10AM).chat;
+  assert.equal(back.flow, null);
+  assert.ok(back.choices.some((c) => c.id === 'order'));
+});
+test('take over silences the bot; hand back clears needs-a-person', () => {
+  let { chat } = go(cafe, start(cafe, SAT_10AM), [{ text: 'do you sell durian' }], SAT_10AM);
+  chat = takeOver(chat);
+  const quiet = step(cafe, chat, { text: 'hello?' }, SAT_10AM);
+  assert.deepEqual(quiet.said, []);
+  assert.equal(quiet.chat.log.at(-1).from, 'customer');
+  chat = staffReply(cafe, quiet.chat, 'Sorry, no durian today!', SAT_10AM);
+  assert.deepEqual([chat.log.at(-1).from, chat.log.at(-1).who], ['staff', cafe.staff]);
+  chat = handBack(cafe, chat, SAT_10AM);
+  assert.equal(chat.botOn, true);
+  assert.equal(chatTag(chat), 'question');
+  assert.ok(chat.choices.some((c) => c.id === 'order'));
 });
