@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'node-html-parser';
 import { CAFE, MENU, HOURS, START_STAMPS, REWARD, PROMOS, CODE, money } from '../../apps/kopi-app/lib/cafe.js';
 import { fmtTime, fmtDay, isoDay, pickupOptions, malaysiaNow } from '../../apps/kopi-app/lib/time.js';
+import { initialState, reduce, cartTotal, myOrder, myNotes, canRedeem } from '../../apps/kopi-app/lib/state.js';
+import { findPhoneNumbers } from './contact-rules.mjs';
 import * as wa from '../../demos/whatsapp/calendar.js';
 import { BUSINESSES } from '../../demos/whatsapp/businesses.js';
 
@@ -81,4 +83,127 @@ test('malaysiaNow reads Malaysia wall-clock time with local getters', () => {
   const now = malaysiaNow(ms, new Date(ms).getTimezoneOffset());
   assert.equal(now.getHours(), 10);
   assert.equal(now.getDate(), 7);
+});
+
+// ---- Shared state ----
+const T0 = new Date(2026, 11, 7, 10, 0).getTime(); // Mon 7 Dec 2026, 10am
+const PICK = { id: '2026-12-07T10:45', label: '10:45am' };
+const run = (state, actions) => actions.reduce(reduce, state);
+const signedIn = () => run(initialState(T0), [{ type: 'sendCode', email: 'you@example.com' }, { type: 'signIn', code: '2468' }]);
+const ordered = () => run(signedIn(), [
+  { type: 'addItem', id: 'kopi-o' }, { type: 'addItem', id: 'kopi-o' }, { type: 'addItem', id: 'kaya-toast' },
+  { type: 'placeOrder', pickup: PICK, at: T0 },
+]);
+const allStrings = (x) => (typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.values(x).flatMap(allStrings) : []);
+
+test('the visitor starts with 4 stamps, an empty cart and two orders from other customers', () => {
+  const s = initialState(T0);
+  assert.equal(s.v, 0);
+  assert.equal(s.stamps, 4);
+  assert.deepEqual(s.cart, []);
+  assert.deepEqual(s.orders.map((o) => [o.no, o.who, o.status]), [['K-1041', 'Siti Contoh', 'received'], ['K-1042', 'Wei Jie Contoh', 'preparing']]);
+  assert.equal(s.nextNo, 1043);
+  assert.equal(s.signIn.done, false);
+});
+test('sign in: an email needs an @, the code must be 2468', () => {
+  const s0 = initialState(T0);
+  assert.equal(reduce(s0, { type: 'sendCode', email: 'not-an-email' }), s0);
+  assert.equal(reduce(s0, { type: 'signIn', code: '2468' }), s0, 'no code sent yet');
+  const sent = reduce(s0, { type: 'sendCode', email: '  you@example.com ' });
+  assert.deepEqual(sent.signIn, { email: 'you@example.com', codeSent: true, error: false, done: false });
+  assert.equal(sent.v, 1);
+  const wrong = reduce(sent, { type: 'signIn', code: '1111' });
+  assert.equal(wrong.signIn.error, true);
+  assert.equal(reduce(wrong, { type: 'signIn', code: ' 2468 ' }).signIn.done, true);
+});
+test('cart: quantities stay between 0 and 9 and empty lines go', () => {
+  let s = signedIn();
+  for (let i = 0; i < 12; i++) s = reduce(s, { type: 'addItem', id: 'eggs' });
+  assert.deepEqual(s.cart, [{ id: 'eggs', qty: 9 }]);
+  assert.equal(reduce(s, { type: 'addItem', id: 'durian' }), s);
+  for (let i = 0; i < 9; i++) s = reduce(s, { type: 'removeItem', id: 'eggs' });
+  assert.deepEqual(s.cart, []);
+  assert.equal(reduce(s, { type: 'removeItem', id: 'eggs' }), s);
+});
+test('placing an order: K-1043, the right total, an empty cart; an empty cart or no sign-in places nothing', () => {
+  const s = ordered();
+  const o = s.orders.at(-1);
+  assert.deepEqual([o.no, o.who, o.status, o.total, o.reward], ['K-1043', 'You', 'received', 1300, false]);
+  assert.deepEqual(o.items, [{ id: 'kopi-o', qty: 2 }, { id: 'kaya-toast', qty: 1 }]);
+  assert.deepEqual(o.pickup, PICK);
+  assert.deepEqual(s.cart, []);
+  assert.equal(myOrder(s).no, 'K-1043');
+  assert.equal(reduce(s, { type: 'placeOrder', pickup: PICK, at: T0 }), s, 'double tap: the cart is already empty');
+  const notIn = run(initialState(T0), [{ type: 'addItem', id: 'kopi-o' }]);
+  assert.equal(reduce(notIn, { type: 'placeOrder', pickup: PICK, at: T0 }), notIn);
+  assert.equal(cartTotal([{ id: 'flat-white', qty: 2 }, { id: 'teh-tarik', qty: 1 }]), 2700);
+});
+test('an order only moves to its next step; Ready twice makes one notification', () => {
+  let s = ordered();
+  assert.equal(reduce(s, { type: 'advance', no: 'K-1043', to: 'ready', at: T0 }), s, 'cannot skip preparing');
+  s = run(s, [{ type: 'advance', no: 'K-1043', to: 'preparing', at: T0 }, { type: 'advance', no: 'K-1043', to: 'ready', at: T0 + 60000 }]);
+  assert.equal(reduce(s, { type: 'advance', no: 'K-1043', to: 'ready', at: T0 }), s);
+  assert.equal(reduce(s, { type: 'advance', no: 'K-9999', to: 'collected', at: T0 }), s);
+  const notes = myNotes(s);
+  assert.equal(notes.length, 1);
+  assert.equal(notes[0].kind, 'ready');
+  assert.equal(notes[0].text, 'Order K-1043 is ready. Show this screen at the counter.');
+  assert.equal(notes[0].seen, false);
+  const seen = reduce(s, { type: 'seen', id: notes[0].id });
+  assert.equal(myNotes(seen)[0].seen, true);
+  assert.equal(reduce(seen, { type: 'seen', id: notes[0].id }), seen);
+});
+test("other customers' ready orders never notify the visitor", () => {
+  const s = run(initialState(T0), [{ type: 'advance', no: 'K-1042', to: 'ready', at: T0 }]);
+  assert.equal(s.orders[1].status, 'ready');
+  assert.deepEqual(myNotes(s), []);
+  assert.equal(s.notes.at(-1).to, 'Wei Jie Contoh');
+});
+test('stamps: a collected order adds one, a walk-in visit adds one, 10 unlock a free drink', () => {
+  let s = run(ordered(), ['preparing', 'ready', 'collected'].map((to) => ({ type: 'advance', no: 'K-1043', to, at: T0 })));
+  assert.equal(s.stamps, 5);
+  assert.equal(myOrder(s), null);
+  s = reduce(s, { type: 'stampVisit', at: T0 });
+  assert.equal(s.stamps, 6);
+  assert.equal(myNotes(s)[0].kind, 'stamp');
+  assert.equal(canRedeem(s), false);
+  for (let i = 0; i < 4; i++) s = reduce(s, { type: 'stampVisit', at: T0 });
+  assert.equal(canRedeem(s), true);
+});
+test('redeeming takes 10 stamps once, makes a free order, and earns no stamp when collected', () => {
+  let s = signedIn();
+  for (let i = 0; i < 6; i++) s = reduce(s, { type: 'stampVisit', at: T0 });
+  assert.equal(reduce(s, { type: 'redeem', id: 'flat-white', at: T0 }), s, 'only Kopi O or Iced teh tarik');
+  s = reduce(s, { type: 'redeem', id: 'teh-tarik', at: T0 });
+  assert.equal(s.stamps, 0);
+  const o = s.orders.at(-1);
+  assert.deepEqual([o.no, o.reward, o.total, o.items], ['K-1043', true, 0, [{ id: 'teh-tarik', qty: 1 }]]);
+  assert.equal(reduce(s, { type: 'redeem', id: 'teh-tarik', at: T0 }), s, 'double tap');
+  s = run(s, ['preparing', 'ready', 'collected'].map((to) => ({ type: 'advance', no: 'K-1043', to, at: T0 })));
+  assert.equal(s.stamps, 0);
+});
+test('promos: trimmed, never empty, at most 120 characters, sent to the visitor', () => {
+  const s0 = initialState(T0);
+  assert.equal(reduce(s0, { type: 'promo', text: '   ', at: T0 }), s0);
+  const s = reduce(s0, { type: 'promo', text: `  ${'x'.repeat(200)} `, at: T0 });
+  assert.equal(myNotes(s)[0].text.length, 120);
+  assert.equal(myNotes(s)[0].kind, 'promo');
+});
+test('reset brings back the start, one version higher; unknown actions change nothing', () => {
+  const s = ordered();
+  const r = reduce(s, { type: 'reset', at: T0 });
+  assert.equal(r.v, s.v + 1);
+  assert.deepEqual({ ...r, v: 0 }, initialState(T0));
+  assert.equal(reduce(s, { type: 'nope' }), s);
+  assert.equal(reduce(s, null), s);
+});
+test('no phone numbers, and every other customer is a Contoh', () => {
+  let s = run(ordered(), [
+    { type: 'advance', no: 'K-1043', to: 'preparing', at: T0 }, { type: 'advance', no: 'K-1043', to: 'ready', at: T0 },
+    { type: 'stampVisit', at: T0 }, { type: 'advance', no: 'K-1041', to: 'preparing', at: T0 },
+    { type: 'advance', no: 'K-1041', to: 'ready', at: T0 }, ...PROMOS.map((text) => ({ type: 'promo', text, at: T0 })),
+  ]);
+  const strings = [...allStrings(s), ...allStrings(MENU), ...allStrings(CAFE)];
+  for (const str of strings) assert.deepEqual(findPhoneNumbers(str), [], str);
+  for (const o of s.orders) assert.ok(o.who === 'You' || o.who.endsWith(' Contoh'), o.who);
 });
