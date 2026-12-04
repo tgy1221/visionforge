@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Kopi Contoh (demo)",
+    "slug": "kopi-contoh-demo",
+    "version": "1.0.0",
+    "scheme": "kopicontoh",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F6EFE4",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png",
+      "lang": "en"
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "baseUrl": "/visionforge/demos/app/expo"
+    }
+  }
+}

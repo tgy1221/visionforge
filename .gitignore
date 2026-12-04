@@ -10,3 +10,6 @@ _site/
 assets/tailwind.css
 .cache/
 .forbidden-terms
+
+# The app demo's web export keeps Expo Router's icons in a folder named node_modules.
+!/demos/app/expo/assets/node_modules/
