@@ -199,3 +199,76 @@ test('take over silences the bot; hand back clears needs-a-person', () => {
   assert.equal(chatTag(chat), 'question');
   assert.ok(chat.choices.some((c) => c.id === 'order'));
 });
+
+// ---- Clinic and workshop ----
+const clinic = BUSINESSES.clinic;
+const workshop = BUSINESSES.workshop;
+const MON_9AM = new Date(2026, 11, 7, 9, 0);
+
+test('pain beats opening hours, in English and Malay', () => {
+  for (const q of ['toothache, are you open now?', 'sakit gigi, buka tak hari ini?']) {
+    assert.equal(matchIntent(clinic, q), 'pain', q);
+    const { chat, said } = step(clinic, start(clinic, MON_9AM), { text: q }, MON_9AM);
+    assert.match(said[0].text, /nearest hospital/);
+    assert.equal(chatTag(chat), 'person');
+  }
+});
+test('clinic answers services and hours from its facts', () => {
+  assert.match(step(clinic, start(clinic, MON_9AM), { text: 'how much is whitening' }, MON_9AM).said[0].text, /RM 600/);
+  assert.match(step(clinic, start(clinic, MON_9AM), { text: 'are you open on sunday' }, MON_9AM).said[0].text, /closed on Sundays/);
+});
+test('clinic booking skips Sundays and public holidays and shows taken slots', () => {
+  const xmasEve = new Date(2026, 11, 24, 8, 0);
+  const { chat } = go(clinic, start(clinic, xmasEve), ['Book a visit', 'Fillings', 'Dr. Ravi'], xmasEve);
+  assert.deepEqual(chat.choices.filter((c) => c.id !== 'back').map((c) => c.label), [
+    'Thu 24 Dec', 'Sat 26 Dec', 'Mon 28 Dec', 'Tue 29 Dec', 'Wed 30 Dec',
+  ]);
+  const { chat: slotsChat } = go(clinic, chat, ['Sat 26 Dec'], xmasEve);
+  const nine = slotsChat.choices.find((c) => c.label.startsWith('9am'));
+  const ten = slotsChat.choices.find((c) => c.label.startsWith('10am'));
+  assert.equal(nine.disabled, undefined);
+  assert.equal(ten.disabled, true);
+  assert.equal(ten.label, '10am · taken');
+  const done = go(clinic, slotsChat, ['9am', 'Yes, confirm'], xmasEve).chat;
+  assert.match(botTexts(done).at(-2), /Booked: Fillings with Dr\. Ravi on Sat 26 Dec at 9am/);
+  const preview = done.log.at(-1);
+  assert.equal(preview.kind, 'preview');
+  assert.match(preview.text, /tomorrow, Sat 26 Dec, at 9am/);
+  assert.equal(chatTag(done), 'booking');
+});
+test('workshop quotes come from the price table', () => {
+  const quote = (inputs) => lastBot(go(workshop, start(workshop, MON_9AM), ['Get a price', ...inputs], MON_9AM).chat);
+  assert.match(quote(['Minor service', 'Sedan']), /Minor service for a sedan: RM 170–210/);
+  assert.match(quote(['Tyre change', 'SUV', '4']), /4 × RM 280–380 = RM 1,120–1,520/);
+  const aircond = quote(['Aircond check', 'MPV']);
+  assert.match(aircond, /RM 60\b/);
+  assert.doesNotMatch(aircond, /–/);
+});
+test('tyres ask how many; other services do not', () => {
+  const tyres = go(workshop, start(workshop, MON_9AM), ['Get a price', 'Tyre change', 'Sedan'], MON_9AM).chat;
+  assert.deepEqual(tyres.choices.filter((c) => c.id !== 'back').map((c) => c.label), ['1', '2', '4']);
+  const minor = go(workshop, start(workshop, MON_9AM), ['Get a price', 'Minor service', 'Sedan'], MON_9AM).chat;
+  assert.equal(minor.flow, null);
+});
+test('is my car ready, by button or typed number', () => {
+  const typed = step(workshop, start(workshop, MON_9AM), { text: 'bila siap J-2041?' }, MON_9AM);
+  assert.match(typed.said.map((m) => m.text).join(' '), /Ready to collect/);
+  assert.equal(typed.chat.flow, null);
+  const { chat: asking } = go(workshop, start(workshop, MON_9AM), ['Is my car ready?'], MON_9AM);
+  assert.match(step(workshop, asking, { text: 'j2043' }, MON_9AM).said.at(-1).text, /Waiting for parts/);
+  assert.match(lastBot(go(workshop, asking, ['J-2045'], MON_9AM).chat), /Being washed/);
+  const unknown = step(workshop, asking, { text: 'J-9999' }, MON_9AM).chat;
+  assert.equal(chatTag(unknown), 'person');
+});
+test('workshop booking reaches a booking record with its price range', () => {
+  const { chat } = go(workshop, start(workshop, MON_9AM), ['Book a service', 'Minor service', 'Sedan'], MON_9AM);
+  const day = chat.choices[0].label;
+  const free = go(workshop, chat, [day], MON_9AM).chat.choices.find((c) => !c.disabled && c.id !== 'back');
+  const done = go(workshop, go(workshop, chat, [day], MON_9AM).chat, [free.label, 'Yes, confirm'], MON_9AM).chat;
+  assert.match(lastBot(done), /Booked: Minor service for a sedan on .* Price range RM 170–210/);
+  assert.equal(chatTag(done), 'booking');
+});
+test('no real car brands or models anywhere', () => {
+  const all = JSON.stringify(workshop, (k, v) => (typeof v === 'function' ? undefined : v));
+  assert.doesNotMatch(all, /myvi|axia|bezza|saga|proton|perodua|honda|toyota|nissan/i);
+});

@@ -1,7 +1,7 @@
 // The made-up businesses in the WhatsApp demo. Every fact a bot states is listed in that business's `facts`
 // (shown on the page as "What the assistant knows"); the café's and the clinic's match their own demo pages.
 import { fmtDay, fmtTime, isoDay, openDays, slots, taken } from './calendar.js';
-import { money, cartText, cartTotal } from './engine.js';
+import { money, rm, cartText, cartTotal } from './engine.js';
 
 const H60 = { every: 60, lead: 60, lastGap: 60 };
 const P15 = { every: 15, lead: 30, lastGap: 15 };
@@ -160,8 +160,247 @@ const cafe = {
   examples: [],
 };
 
+// ---------------------------------------------------------------- shared by the clinic and the workshop
+const MON_SAT_9_6 = [null, [540, 1080], [540, 1080], [540, 1080], [540, 1080], [540, 1080], [540, 1080]];
+const HOURS_KEYS = ['hour', 'open', 'close', 'buka', 'tutup', 'pukul', 'what time', 'jam', 'sunday', 'ahad', 'holiday', 'cuti'];
+const WHERE_KEYS = ['where', 'address', 'location', 'alamat', 'mana', 'direction', 'map'];
+const PERSON_KEYS = ['person', 'human', 'staff', 'manager', 'boss', 'complain', 'orang'];
+const GREET_KEYS = ['hi', 'hello', 'hai', 'helo', 'hey', 'salam', 'good morning', 'selamat'];
+const WHERE_TEXT = "We're in Taman Contoh, Selangor (a made-up place for this demo).";
+const pick = (key, ask, options, when) => ({ key, kind: 'pick', ask, options, ...(when ? { when } : {}) });
+
+// ---------------------------------------------------------------- Klinik Gigi Contoh (dental clinic)
+const CLINIC_SERVICES = [
+  { id: 'checkup', name: 'Check-up & cleaning', from: 120 },
+  { id: 'fillings', name: 'Fillings', from: 150 },
+  { id: 'whitening', name: 'Whitening', from: 600 },
+];
+const DENTISTS = [
+  { id: 'aina', name: 'Dr. Aina', does: 'family dentistry' },
+  { id: 'weiling', name: 'Dr. Wei Ling', does: "children's dentistry" },
+  { id: 'ravi', name: 'Dr. Ravi', does: 'fillings and whitening' },
+];
+const CLINIC_HOLIDAYS = ['2026-12-25', '2027-01-01', '2027-02-06', '2027-02-07', '2027-02-08'];
+const withWhom = (ctx) => (ctx.dentist === 'any' ? 'the first free dentist' : ctx.dentistLabel);
+
+const clinic = {
+  id: 'clinic',
+  name: 'Klinik Gigi Contoh',
+  kind: 'Dental clinic',
+  staff: 'Farah, front desk',
+  greeting: 'Hi! This is the Klinik Gigi Contoh assistant. Ask me anything, or pick an option below.',
+  hours: MON_SAT_9_6,
+  holidays: CLINIC_HOLIDAYS,
+  facts: [
+    { label: 'Services', lines: CLINIC_SERVICES.map((x) => `${x.name} — from ${rm(x.from)}`) },
+    { label: 'Dentists', lines: DENTISTS.map((d) => `${d.name} — ${d.does}`) },
+    { label: 'Hours', lines: ['Monday – Saturday 9am – 6pm', 'Sunday & public holidays closed', 'Public holidays in this demo: 25 Dec, 1 Jan, 6–8 Feb'] },
+    { label: 'Where', lines: ['Taman Contoh, Selangor (a made-up place)'] },
+    { label: 'Note', lines: ['Example prices for this demo.'] },
+  ],
+  menu: [
+    { id: 'services', label: 'Services & prices' },
+    { id: 'book', label: 'Book a visit' },
+    { id: 'hours', label: 'Opening hours' },
+  ],
+  intents: [
+    { id: 'pain', keys: ['pain', 'toothache', 'sakit', 'emergency', 'urgent', 'bleed', 'berdarah', 'swollen', 'bengkak', 'hurt'] },
+    { id: 'person', keys: PERSON_KEYS },
+    { id: 'book', keys: ['book', 'appointment', 'temujanji', 'slot', 'reserve', 'schedule', 'tempah', 'visit'] },
+    { id: 'hours', keys: HOURS_KEYS },
+    { id: 'where', keys: WHERE_KEYS },
+    {
+      id: 'services',
+      keys: ['service', 'price', 'cost', 'how much', 'berapa', 'harga', 'fee', 'check', 'clean', 'scaling', 'filling',
+        'tampal', 'whiten', 'putih', 'child', 'kid', 'anak', 'dentist', 'doktor', 'doctor'],
+    },
+    { id: 'greet', keys: GREET_KEYS },
+  ],
+  answers: {
+    pain: {
+      text: "Sorry you're in pain. I've told the team and someone will reply here soon. For a medical emergency, go to the nearest hospital.",
+      person: true,
+    },
+    services: `${CLINIC_SERVICES.map((x) => `${x.name} from ${rm(x.from)}`).join(' · ')}. Our dentists: ${DENTISTS.map((d) => `${d.name} (${d.does})`).join(', ')}.`,
+    hours: "We're open Monday to Saturday, 9am to 6pm, and closed on Sundays and public holidays.",
+    where: WHERE_TEXT,
+    greet: 'Hi! Ask me about our services and prices, opening hours or where we are, or book a visit.',
+  },
+  flows: {
+    book: {
+      steps: [
+        pick('service', 'What would you like to come in for?', () => CLINIC_SERVICES.map((x) => ({ id: x.id, label: x.name }))),
+        pick('dentist', 'Any dentist you prefer?', () => [...DENTISTS.map((d) => ({ id: d.id, label: d.name })), { id: 'any', label: 'Any dentist' }]),
+        pick('day', 'Which day?', (ctx, now) => dayOptions(MON_SAT_9_6, CLINIC_HOLIDAYS, now)),
+        pick('time', 'What time?', (ctx, now) => timeOptions(MON_SAT_9_6, ctx.day, now, true)),
+        { key: 'ok', kind: 'confirm', ask: (ctx) => `${ctx.serviceLabel} with ${withWhom(ctx)} on ${ctx.dayLabel} at ${ctx.timeLabel}. Book it?` },
+      ],
+      done: (ctx) => ({
+        say: [
+          `Booked: ${ctx.serviceLabel} with ${withWhom(ctx)} on ${ctx.dayLabel} at ${ctx.timeLabel}. We'll remind you the day before.`,
+          {
+            kind: 'preview',
+            text: `Reminder: you have a visit at Klinik Gigi Contoh tomorrow, ${ctx.dayLabel}, at ${ctx.timeLabel} with ${withWhom(ctx)}. Reply here if you need to change it.`,
+          },
+        ],
+        record: { kind: 'booking', summary: `${ctx.serviceLabel} · ${withWhom(ctx)} · ${ctx.dayLabel}, ${ctx.timeLabel}` },
+      }),
+    },
+  },
+  examples: [],
+};
+
+// ---------------------------------------------------------------- Bengkel Contoh (car workshop)
+const WORKSHOP_SERVICES = [
+  { id: 'minor', name: 'Minor service' },
+  { id: 'major', name: 'Major service' },
+  { id: 'tyres', name: 'Tyre change', unit: 'a tyre' },
+  { id: 'brakes', name: 'Brake pads (front)' },
+  { id: 'aircond', name: 'Aircond check' },
+];
+const SIZES = [
+  { id: 'small', label: 'Small car', noun: 'a small car' },
+  { id: 'sedan', label: 'Sedan', noun: 'a sedan' },
+  { id: 'suv', label: 'SUV', noun: 'an SUV' },
+  { id: 'mpv', label: 'MPV', noun: 'an MPV' },
+];
+/** Example price ranges in whole ringgit, [low, high] per car size. */
+export const WORKSHOP_PRICES = {
+  minor: { small: [150, 180], sedan: [170, 210], suv: [190, 240], mpv: [190, 240] },
+  major: { small: [450, 550], sedan: [500, 620], suv: [580, 720], mpv: [580, 720] },
+  tyres: { small: [180, 220], sedan: [220, 280], suv: [280, 380], mpv: [260, 340] },
+  brakes: { small: [160, 200], sedan: [180, 240], suv: [220, 300], mpv: [220, 300] },
+  aircond: { small: [60, 60], sedan: [60, 60], suv: [60, 60], mpv: [60, 60] },
+};
+export const JOBS = {
+  'J-2041': 'Ready to collect. Minor service, small car: RM 150 to pay at the counter.',
+  'J-2043': "Waiting for parts (brake pads). We'll message you here when they arrive.",
+  'J-2045': 'Being washed now, ready in about 30 minutes.',
+};
+/** "RM 170–210", "RM 1,120–1,520" or "RM 60". */
+const priceRange = ([lo, hi]) => (lo === hi ? rm(lo) : `${rm(lo)}–${hi.toLocaleString('en-US')}`);
+const lowest = (id) => Math.min(...Object.values(WORKSHOP_PRICES[id]).map(([lo]) => lo));
+const serviceName = (id) => WORKSHOP_SERVICES.find((x) => x.id === id).name;
+const sizeOf = (id) => SIZES.find((x) => x.id === id);
+/** The quote line for a service, car size and (for tyres) count. */
+function quoteText(ctx) {
+  const unit = WORKSHOP_PRICES[ctx.service][ctx.size];
+  const what = `${serviceName(ctx.service)}${ctx.tyres ? ` × ${ctx.tyres}` : ''} for ${sizeOf(ctx.size).noun}`;
+  if (ctx.tyres) {
+    const n = Number(ctx.tyres);
+    return `${what}: ${n} × ${priceRange(unit)} = ${priceRange([unit[0] * n, unit[1] * n])}`;
+  }
+  return `${what}: ${priceRange(unit)}`;
+}
+const quoteRange = (ctx) => {
+  const [lo, hi] = WORKSHOP_PRICES[ctx.service][ctx.size];
+  const n = Number(ctx.tyres ?? 1);
+  return priceRange([lo * n, hi * n]);
+};
+const fixed = (ctx) => ctx.service === 'aircond';
+const carSteps = [
+  pick('service', 'Which service?', () => WORKSHOP_SERVICES.map((x) => ({ id: x.id, label: x.name }))),
+  pick('size', 'What size is your car?', () => SIZES.map((x) => ({ id: x.id, label: x.label }))),
+  pick('tyres', 'How many tyres?', () => ['1', '2', '4'].map((n) => ({ id: n, label: n })), (ctx) => ctx.service === 'tyres'),
+];
+const jobOf = (text) => {
+  const m = String(text).match(/\bj?\s*-?\s*(\d{4})\b/i);
+  if (!m) return null;
+  const id = `J-${m[1]}`;
+  return JOBS[id] ? id : 'other';
+};
+
+const workshop = {
+  id: 'workshop',
+  name: 'Bengkel Contoh',
+  kind: 'Car workshop',
+  staff: 'Kumar, service advisor',
+  greeting: 'Hi! This is the Bengkel Contoh assistant. Ask me anything, or pick an option below.',
+  hours: MON_SAT_9_6,
+  holidays: [],
+  facts: [
+    {
+      label: 'Services',
+      lines: WORKSHOP_SERVICES.map((x) => (x.id === 'aircond' ? `${x.name} — ${rm(lowest(x.id))}` : `${x.name} — from ${rm(lowest(x.id))}${x.unit ? ` ${x.unit}` : ''}`)),
+    },
+    {
+      label: 'Price ranges by car size',
+      lines: WORKSHOP_SERVICES.map((x) => `${x.name}: ${SIZES.map((z) => `${z.label} ${priceRange(WORKSHOP_PRICES[x.id][z.id])}`).join(' · ')}`),
+    },
+    { label: 'Jobs in today', lines: ['J-2041 ready to collect (RM 150 to pay)', 'J-2043 waiting for parts', 'J-2045 being washed'] },
+    { label: 'Hours', lines: ['Monday – Saturday 9am – 6pm', 'Sunday closed'] },
+    { label: 'Where', lines: ['Taman Contoh, Selangor (a made-up place)'] },
+    { label: 'Note', lines: ['Example prices for this demo. Final price after we inspect the car.'] },
+  ],
+  menu: [
+    { id: 'quote', label: 'Get a price' },
+    { id: 'book', label: 'Book a service' },
+    { id: 'ready', label: 'Is my car ready?' },
+    { id: 'hours', label: 'Opening hours' },
+  ],
+  intents: [
+    { id: 'person', keys: [...PERSON_KEYS, 'mechanic', 'mekanik', 'foreman'] },
+    { id: 'ready', keys: ['ready', 'siap', 'collect', 'ambil', 'status'], re: /\bj\s*-?\s*\d{4}\b/ },
+    { id: 'book', keys: ['book', 'appointment', 'tempah', 'hantar', 'send my car', 'slot'] },
+    {
+      id: 'quote',
+      keys: ['quote', 'price', 'how much', 'berapa', 'harga', 'cost', 'kos', 'service', 'tyre', 'tayar', 'brake', 'brek',
+        'aircond', 'oil', 'minyak'],
+    },
+    { id: 'hours', keys: HOURS_KEYS },
+    { id: 'where', keys: WHERE_KEYS },
+    { id: 'greet', keys: GREET_KEYS },
+  ],
+  answers: {
+    hours: "We're open Monday to Saturday, 9am to 6pm, and closed on Sundays.",
+    where: WHERE_TEXT,
+    greet: 'Hi! Ask me for a price, book a service, or check if your car is ready.',
+  },
+  flows: {
+    quote: {
+      steps: carSteps,
+      done: (ctx) => ({ say: [`${quoteText(ctx)}.${fixed(ctx) ? '' : ' Final price after we inspect the car.'}`] }),
+    },
+    book: {
+      steps: [
+        ...carSteps,
+        pick('day', 'Which day?', (ctx, now) => dayOptions(MON_SAT_9_6, [], now)),
+        pick('time', 'What time?', (ctx, now) => timeOptions(MON_SAT_9_6, ctx.day, now, true)),
+        {
+          key: 'ok',
+          kind: 'confirm',
+          ask: (ctx) => `${serviceName(ctx.service)}${ctx.tyres ? ` × ${ctx.tyres}` : ''} for ${sizeOf(ctx.size).noun} on ${ctx.dayLabel} at ${ctx.timeLabel}. Book it?`,
+        },
+      ],
+      done: (ctx) => {
+        const what = `${serviceName(ctx.service)}${ctx.tyres ? ` × ${ctx.tyres}` : ''} for ${sizeOf(ctx.size).noun}`;
+        const price = fixed(ctx) ? `Price ${quoteRange(ctx)}.` : `Price range ${quoteRange(ctx)}; final price after we inspect the car.`;
+        return {
+          say: [`Booked: ${what} on ${ctx.dayLabel} at ${ctx.timeLabel}. ${price}`],
+          record: { kind: 'booking', summary: `${what} · ${ctx.dayLabel}, ${ctx.timeLabel} · ${quoteRange(ctx)}` },
+        };
+      },
+    },
+    ready: {
+      steps: [
+        {
+          key: 'job',
+          kind: 'pick',
+          ask: "What's your job number? It's on your receipt, like J-2041.",
+          options: () => [...Object.keys(JOBS).map((id) => ({ id, label: id })), { id: 'other', label: 'Another number' }],
+          freeText: (text) => jobOf(text),
+        },
+      ],
+      done: (ctx) => (ctx.job === 'other'
+        ? { say: ["I can't find that job number. I've passed it to the team."], person: true }
+        : { say: [`${ctx.job}: ${JOBS[ctx.job]}`] }),
+    },
+  },
+  examples: [],
+};
+
 /** "today at 10:30am", or "Wed 9 Dec, 7:30am" when the pickup is on another day (its label then has a date). */
 const when = (ctx) => (ctx.timeLabel.includes(',') ? ctx.timeLabel : `today at ${ctx.timeLabel}`);
 
-export const BUSINESSES = { cafe };
+export const BUSINESSES = { cafe, clinic, workshop };
 export const BIZ_IDS = Object.keys(BUSINESSES);
