@@ -35,10 +35,13 @@ export function clampQty(v) {
 }
 
 // What may be printed: letters in any script, digits, single spaces and . ' & - ! — nothing that could be read as
-// markup. Control and invisible characters go first (so a line break doesn't become a space), then at most 12.
+// markup. Control and invisible characters go first (so a line break doesn't become a space), curly apostrophes
+// (what a phone keyboard types) become straight ones and any kind of space becomes a space, then at most 12.
 export function cleanName(s) {
   const kept = String(s ?? '')
     .replace(/[\p{Cc}\p{Cf}]/gu, '')
+    .replace(/[\u2018\u2019\u02bc]/g, "'")
+    .replace(/\p{Zs}/gu, ' ')
     .replace(/[^\p{L}\p{M}\p{N} .'&!-]/gu, '')
     .replace(/\s+/g, ' ')
     .trim();

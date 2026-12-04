@@ -53,6 +53,20 @@ test('the RM 2,500 viewer says plainly, on the card itself, that making the 3D m
   assert.match(line, /\b(we make|we build|includes|including)\b/i, 'and says we make it as part of the price');
 });
 
+test('no visible card line promises "see it in your room" on every phone', () => {
+  for (const card of root().querySelectorAll('#offers article[data-offer]')) {
+    const line = clean(card.querySelectorAll(':scope > p')[1].text);
+    if (/\bin (their|your) room\b/i.test(line)) assert.match(line, /on phones that support it/i, line);
+  }
+});
+
+test('the "something else" card offers email first, like the AI ads page', () => {
+  const other = root().querySelectorAll('#offers .hairline-grid > div');
+  assert.equal(other.length, 1);
+  const links = other[0].querySelectorAll('a');
+  assert.match(links[0].getAttribute('href'), /^mailto:tguanyuan@gmail\.com/, 'the first action is an email');
+});
+
 test('the demo gallery links all five demos with light, described posters', () => {
   const links = root().querySelectorAll('#demos li a');
   assert.deepEqual(links.map((a) => a.getAttribute('href')),

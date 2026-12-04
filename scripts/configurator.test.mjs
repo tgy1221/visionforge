@@ -103,6 +103,37 @@ test('the print stays readable on every body colour: dark ink on light enamel, c
   assert.notEqual(inkFor('#efe4cc'), inkFor('#26365a'), 'light and dark mugs get different ink');
 });
 
+test('names typed on a phone keep their apostrophes and spaces: curly quotes and non-breaking spaces are normalised', async () => {
+  const { cleanName } = await price();
+  assert.equal(cleanName('O’Brien'), "O'Brien", 'the iPhone keyboard types a curly apostrophe');
+  assert.equal(cleanName('Ma‘arof'), "Ma'arof");
+  assert.equal(cleanName('Mei Ling'), 'Mei Ling', 'a non-breaking space is still a space');
+});
+
+const css = () => readFileSync(`${dir}/index.html`, 'utf8').match(/<style>([\s\S]*?)<\/style>/)[1];
+const rule = (block, sel) => (block.match(new RegExp(`(?:^|[}\\s])${sel.replace(/[.*+?^${}()|[\]\\#]/g, '\\$&')}\\s*\\{([^}]*)\\}`)) ?? [])[1] ?? '';
+const beforeMedia = () => css().split('@media')[0];
+
+test('on phones the mug stays in view while you choose, and the bars leave room for the form', () => {
+  assert.match(rule(beforeMedia(), '#view'), /position:\s*sticky/, 'the 3D view sticks at the top on every width');
+  assert.match(rule(beforeMedia(), '#view'), /height:\s*min\(\s*3\d(\.\d+)?vh/, 'and is about a third of a phone screen high');
+  assert.doesNotMatch(rule(beforeMedia(), '.demo-banner'), /sticky/, 'on phones the banner scrolls away instead of covering the screen');
+  assert.match(css(), /@media \(max-width: 879px\) \{[^@]*#price-parts \{ display: none/, 'the price breakdown line is dropped on phones');
+  assert.match(css(), /@media \(max-height: 500px\)[^{]*\{[^@]*#view \{[^}]*position:\s*relative/, 'a phone on its side is too short for a sticky view');
+});
+
+test('after Done the summary title lands below whatever sticks at the top, and keyboard focus is visible on the stepper', () => {
+  assert.match(rule(beforeMedia(), '#summary'), /scroll-margin-top:/);
+  const ui = readFileSync(`${dir}/ui.js`, 'utf8');
+  assert.match(ui, /summary\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(ui, /summary\.scrollIntoView\(/, 'scrolling honours the scroll margin');
+  assert.match(css(), /\.stepper button:focus-visible,\s*#qty:focus-visible \{ outline-offset: -\d+px/, 'the stepper clips outlines drawn outside it');
+});
+
+test('Enter in the name box only closes the keyboard when it is not confirming a Chinese or other input-method character', () => {
+  assert.match(readFileSync(`${dir}/ui.js`, 'utf8'), /e\.key === 'Enter' && !e\.isComposing/);
+});
+
 test('the page carries the demo rules, says no money is taken, pins every script, and works without 3D', () => {
   const html = readFileSync(`${dir}/index.html`, 'utf8');
   assert.match(html, /<meta name="robots" content="noindex"/);

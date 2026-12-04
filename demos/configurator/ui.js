@@ -81,9 +81,10 @@ export function createForm({ onChange = () => {} } = {}) {
     nameNote.textContent = typed && cleaned !== typed ? (cleaned ? `Prints as: ${cleaned}` : 'Nothing printable yet.') : '';
     render();
   });
-  // Enter in the name box closes the phone keyboard instead of jumping to the summary
+  // Enter in the name box closes the phone keyboard instead of jumping to the summary (but not while it is
+  // confirming a character in a Chinese or other input method)
   nameInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); nameInput.blur(); }
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); nameInput.blur(); }
   });
 
   const setQty = (v) => { state.qty = clampQty(v); qtyInput.value = String(state.qty); render(); };
@@ -109,7 +110,9 @@ export function createForm({ onChange = () => {} } = {}) {
     }));
     form.hidden = true;
     summary.hidden = false;
-    summary.focus();
+    // focus without the browser's own scroll, then scroll so the title clears the sticky mug (scroll-margin-top)
+    summary.focus({ preventScroll: true });
+    summary.scrollIntoView({ block: 'start' });
   });
   $('#change').addEventListener('click', () => {
     summary.hidden = true;

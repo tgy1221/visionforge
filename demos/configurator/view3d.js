@@ -154,7 +154,7 @@ export function createMugView({ canvas, gpu, reduceMotion, quality, onFirstFrame
   controls.addEventListener('start', () => { interacted = true; controls.autoRotate = false; });
 
   const home = (aspect) => {
-    const d = Math.min(4.5, Math.max(2.1, 2.5 / aspect));
+    const d = Math.min(4.5, Math.max(2.6, 2.5 / aspect)); // short, wide views (the phone strip) keep room for the hint
     const az = 24 * DEG, pol = 72 * DEG, t = controls.target;
     camera.position.set(t.x + d * Math.sin(pol) * Math.sin(az), t.y + d * Math.cos(pol), t.z + d * Math.sin(pol) * Math.cos(az));
   };
