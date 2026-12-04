@@ -10,7 +10,8 @@ const fromIso = (iso) => {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d);
 };
-const dayOptions = (hours, holidays, now) => openDays(hours, holidays, now, H60).map((d) => ({ id: isoDay(d), label: fmtDay(d) }));
+const dayOptions = (hours, holidays, now, skipTaken = false) =>
+  openDays(hours, holidays, now, { ...H60, skipTaken }).map((d) => ({ id: isoDay(d), label: fmtDay(d) }));
 const timeOptions = (hours, iso, now, withTaken) => {
   const day = fromIso(iso);
   return slots(hours, day, now, H60).map((m) => {
@@ -23,12 +24,12 @@ const range = (n) => Array.from({ length: n }, (_, i) => ({ id: String(i + 1), l
 // ---------------------------------------------------------------- Kopi Contoh (café)
 const CAFE_HOURS = [[480, 1200], [450, 1080], null, [450, 1080], [450, 1080], [450, 1080], [480, 1200]];
 const CAFE_ITEMS = [
-  { id: 'kopi-o', name: 'Kopi O', price: 350 },
-  { id: 'kaya-toast', name: 'Kaya butter toast', price: 600 },
-  { id: 'flat-white', name: 'Flat white', price: 1100 },
-  { id: 'eggs', name: 'Half-boiled eggs', price: 450 },
-  { id: 'chiffon', name: 'Pandan chiffon', price: 750 },
-  { id: 'teh-tarik', name: 'Iced teh tarik', price: 500 },
+  { id: 'kopi-o', name: 'Kopi O', price: 350, keys: ['kopi o', 'kopi'] },
+  { id: 'kaya-toast', name: 'Kaya butter toast', price: 600, keys: ['kaya toast', 'kaya', 'toast', 'roti'] },
+  { id: 'flat-white', name: 'Flat white', price: 1100, keys: ['flat white'] },
+  { id: 'eggs', name: 'Half-boiled eggs', price: 450, keys: ['half boiled', 'egg', 'telur'] },
+  { id: 'chiffon', name: 'Pandan chiffon', price: 750, keys: ['chiffon', 'pandan', 'kek', 'cake'] },
+  { id: 'teh-tarik', name: 'Iced teh tarik', price: 500, keys: ['teh tarik', 'teh'] },
 ];
 const HAMPER = { name: 'CNY Kopi Hamper', price: 11800, ships: '12 Jan' };
 const CAFE_HOURS_TEXT = [
@@ -244,18 +245,20 @@ const clinic = {
       steps: [
         pick('service', 'What would you like to come in for?', () => CLINIC_SERVICES.map((x) => ({ id: x.id, label: x.name }))),
         pick('dentist', 'Any dentist you prefer?', () => [...DENTISTS.map((d) => ({ id: d.id, label: d.name })), { id: 'any', label: 'Any dentist' }]),
-        pick('day', 'Which day?', (ctx, now) => dayOptions(MON_SAT_9_6, CLINIC_HOLIDAYS, now)),
+        pick('day', 'Which day?', (ctx, now) => dayOptions(MON_SAT_9_6, CLINIC_HOLIDAYS, now, true)),
         pick('time', 'What time?', (ctx, now) => timeOptions(MON_SAT_9_6, ctx.day, now, true)),
         { key: 'ok', kind: 'confirm', ask: (ctx) => `${ctx.serviceLabel} with ${withWhom(ctx)} on ${ctx.dayLabel} at ${ctx.timeLabel}. Book it?` },
       ],
-      done: (ctx) => ({
-        say: [
-          `Booked: ${ctx.serviceLabel} with ${withWhom(ctx)} on ${ctx.dayLabel} at ${ctx.timeLabel}. We'll remind you the day before.`,
-          {
-            kind: 'preview',
-            text: `Reminder: you have a visit at Klinik Gigi Contoh tomorrow, ${ctx.dayLabel}, at ${ctx.timeLabel} with ${withWhom(ctx)}. Reply here if you need to change it.`,
-          },
-        ],
+      done: (ctx, now) => ({
+        say: ctx.day === isoDay(now)
+          ? [`Booked: ${ctx.serviceLabel} with ${withWhom(ctx)} today (${ctx.dayLabel}) at ${ctx.timeLabel}. See you later today!`]
+          : [
+            `Booked: ${ctx.serviceLabel} with ${withWhom(ctx)} on ${ctx.dayLabel} at ${ctx.timeLabel}. We'll remind you the day before.`,
+            {
+              kind: 'preview',
+              text: `Reminder: you have a visit at Klinik Gigi Contoh tomorrow, ${ctx.dayLabel}, at ${ctx.timeLabel} with ${withWhom(ctx)}. Reply here if you need to change it.`,
+            },
+          ],
         record: { kind: 'booking', summary: `${ctx.serviceLabel} · ${withWhom(ctx)} · ${ctx.dayLabel}, ${ctx.timeLabel}` },
       }),
     },
@@ -354,7 +357,7 @@ const workshop = {
       label: 'Price ranges by car size',
       lines: WORKSHOP_SERVICES.map((x) => `${x.name}: ${SIZES.map((z) => `${z.label} ${priceRange(WORKSHOP_PRICES[x.id][z.id])}`).join(' · ')}`),
     },
-    { label: 'Jobs in today', lines: ['J-2041 ready to collect (RM 150 to pay)', 'J-2043 waiting for parts', 'J-2045 being washed'] },
+    { label: 'Jobs in today', lines: Object.entries(JOBS).map(([id, status]) => `${id}: ${status}`) },
     { label: 'Hours', lines: ['Monday – Saturday 9am – 6pm', 'Sunday closed'] },
     { label: 'Where', lines: ['Taman Contoh, Selangor (a made-up place)'] },
     { label: 'Note', lines: ['Example prices for this demo. Final price after we inspect the car.'] },
@@ -369,12 +372,12 @@ const workshop = {
     { id: 'person', keys: [...PERSON_KEYS, 'mechanic', 'mekanik', 'foreman'] },
     { id: 'ready', keys: ['ready', 'siap', 'collect', 'ambil', 'status'], re: /\bj\s*-?\s*\d{4}\b/ },
     { id: 'book', keys: ['book', 'appointment', 'tempah', 'hantar', 'send my car', 'slot'] },
+    { id: 'hours', keys: HOURS_KEYS },
     {
       id: 'quote',
       keys: ['quote', 'price', 'how much', 'berapa', 'harga', 'cost', 'kos', 'service', 'tyre', 'tayar', 'brake', 'brek',
         'aircond', 'oil', 'minyak'],
     },
-    { id: 'hours', keys: HOURS_KEYS },
     { id: 'where', keys: WHERE_KEYS },
     { id: 'greet', keys: GREET_KEYS },
   ],
@@ -391,7 +394,7 @@ const workshop = {
     book: {
       steps: [
         ...carSteps,
-        pick('day', 'Which day?', (ctx, now) => dayOptions(MON_SAT_9_6, [], now)),
+        pick('day', 'Which day?', (ctx, now) => dayOptions(MON_SAT_9_6, [], now, true)),
         pick('time', 'What time?', (ctx, now) => timeOptions(MON_SAT_9_6, ctx.day, now, true)),
         {
           key: 'ok',

@@ -170,9 +170,10 @@ test('mid-flow nonsense re-asks with the same options', () => {
 test('typing an option, its number or a new question works mid-flow', () => {
   const { chat: inFlow } = go(cafe, start(cafe, SAT_10AM), ['Book a table'], SAT_10AM);
   assert.equal(step(cafe, inFlow, { text: '4' }, SAT_10AM).chat.flow.ctx.party, '4');
-  const left = step(cafe, inFlow, { text: 'where are you?' }, SAT_10AM);
-  assert.equal(left.chat.flow, null);
-  assert.match(left.said[0].text, /Taman Contoh/);
+  const asked = step(cafe, inFlow, { text: 'where are you?' }, SAT_10AM);
+  assert.match(asked.said[0].text, /Taman Contoh/);
+  assert.equal(asked.chat.flow.id, 'table');
+  assert.deepEqual(asked.chat.choices, inFlow.choices);
 });
 test('stale or disabled choices do nothing', () => {
   const chat = start(cafe, SAT_10AM);
@@ -375,5 +376,54 @@ test('café and clinic prices match their own demo pages', () => {
 test('examples use Contoh names', () => {
   for (const biz of Object.values(BUSINESSES)) {
     for (const x of exampleChats(biz, SAT_10AM)) assert.match(x.name, / Contoh$/);
+  }
+});
+
+// ---- Review fixes ----
+test('"buka pukul berapa" asks for opening hours at all three businesses', () => {
+  for (const biz of Object.values(BUSINESSES)) {
+    for (const q of ['buka pukul berapa', 'pukul berapa buka?', 'jam berapa tutup']) assert.equal(matchIntent(biz, q), 'hours', `${biz.id}: ${q}`);
+  }
+});
+test('typing item names or a price question mid-order keeps the cart', () => {
+  let { chat } = go(cafe, start(cafe, SAT_10AM), ['Order for pickup', 'Kopi O', '2'], SAT_10AM);
+  ({ chat } = step(cafe, chat, { text: 'teh tarik' }, SAT_10AM));
+  assert.equal(chat.flow.ctx.item, 'teh-tarik');
+  ({ chat } = step(cafe, chat, { text: '1' }, SAT_10AM));
+  ({ chat } = step(cafe, chat, { text: 'how much is a flat white?' }, SAT_10AM));
+  assert.equal(chat.flow.id, 'order');
+  assert.deepEqual(chat.flow.ctx.cart, [{ id: 'kopi-o', qty: 2 }, { id: 'teh-tarik', qty: 1 }]);
+  ({ chat } = step(cafe, chat, { text: 'kaya toast please' }, SAT_10AM));
+  assert.equal(chat.flow.ctx.item, 'kaya-toast');
+});
+test('confirm steps accept yes, ok, ya and no', () => {
+  const atConfirm = go(cafe, start(cafe, SAT_10AM), ['CNY hamper', '1'], SAT_10AM).chat;
+  for (const yes of ['yes', 'ok', 'Ya', 'confirm', 'boleh']) assert.equal(step(cafe, atConfirm, { text: yes }, SAT_10AM).chat.records.length, 1, yes);
+  for (const no of ['no', 'tak', 'change']) assert.deepEqual(step(cafe, atConfirm, { text: no }, SAT_10AM).chat.flow.ctx, {}, no);
+});
+test('a day whose only free-looking slot is taken is not offered', () => {
+  const tue330 = new Date(2026, 11, 1, 15, 30); // only 5pm left today, and (1 + 17) % 3 === 0: taken
+  for (const biz of [clinic, workshop]) {
+    const first = biz.id === 'clinic' ? ['Book a visit', 'Fillings', 'Dr. Ravi'] : ['Book a service', 'Minor service', 'Sedan'];
+    const { chat } = go(biz, start(biz, tue330), first, tue330);
+    assert.notEqual(chat.choices[0].label, 'Tue 1 Dec', biz.id);
+    const day = chat.choices[0].label;
+    assert.ok(go(biz, chat, [day], tue330).chat.choices.some((c) => c.id !== 'back' && !c.disabled), `${biz.id} ${day}`);
+  }
+});
+test('a same-day clinic visit is not "reminded the day before"', () => {
+  const mon9 = new Date(2026, 11, 7, 9, 0);
+  const { chat } = go(clinic, start(clinic, mon9), ['Book a visit', 'Fillings', 'Dr. Ravi', 'Mon 7 Dec'], mon9);
+  const free = chat.choices.find((c) => c.id !== 'back' && !c.disabled);
+  const done = go(clinic, chat, [free.label, 'Yes, confirm'], mon9).chat;
+  const text = botTexts(done).slice(-2).join(' ');
+  assert.doesNotMatch(text, /day before|tomorrow/);
+  assert.match(text, /today/);
+});
+test('everything the bot says about a job is in the facts panel', () => {
+  const jobs = workshop.facts.find((f) => f.label === 'Jobs in today').lines.join(' | ');
+  for (const id of ['J-2041', 'J-2043', 'J-2045']) {
+    const said = step(workshop, start(workshop, MON_9AM), { text: id }, MON_9AM).said.at(-1).text;
+    assert.ok(jobs.includes(said), said);
   }
 });

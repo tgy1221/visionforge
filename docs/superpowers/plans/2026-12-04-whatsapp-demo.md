@@ -325,5 +325,4 @@ Values (decided here):
 - Whole-branch review by a fresh reviewer (opus) against the spec and this plan; fix every Important finding.
 - Browser check in the built-in pane (`npm run preview`, `.claude/launch.json` "preview") at desktop, 375 and
   320 px: each business's main flow, take-over, console errors.
-- Update `~/visionforge-private/DEMO_PLAYBOOK.md` (table: WhatsApp demo built), the STATE log, and ask Yuan
-  "go live?".
+- Update the private notes and ask Yuan "go live?".

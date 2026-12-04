@@ -111,6 +111,8 @@
       #view-switch { display: flex; }
       .stage[data-view='customer'] #owner, .stage[data-view='owner'] #customer { display: none; }
       .phone { height: min(620px, 74vh); border-width: 6px; border-radius: 22px; }
+      /* A link to #clinic or #workshop keeps the heading and the other businesses in view. */
+      #biz-switch button { scroll-margin-top: 180px; }
     }
     @media (prefers-reduced-motion: no-preference) {
       #log .msg.new { animation: pop 0.18s ease-out both; }
@@ -164,7 +166,7 @@
         <h2 id="owner-h">Your inbox <span>· what the owner sees</span></h2>
         <div class="owner-grid">
           <ul id="inbox" class="panel" aria-label="Chats"></ul>
-          <div id="detail" class="panel" aria-live="polite">
+          <div id="detail" class="panel">
             <h3 id="d-name"></h3>
             <p class="meta"><span id="d-tag" class="chip"></span><span id="d-history"></span></p>
             <ul id="d-records"></ul>

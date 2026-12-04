@@ -13,16 +13,21 @@ export const BACK = { id: 'back', label: 'Back to start' };
 const PERSON_TEXT = "I've let the team know. Someone will reply here soon.";
 export const FALLBACK_TEXT = "I'm a demo with a short script, so I don't know that one. I've passed your message to the team.";
 const REASK_TEXT = 'Please pick one of the options below.';
+const RESUME_TEXT = 'Back to where we were: pick one of the options below.';
+const YES_WORDS = ['yes', 'ok', 'okay', 'ya', 'yup', 'sure', 'confirm', 'boleh', 'betul'];
+const NO_WORDS = ['no', 'tak', 'tidak', 'change', 'tukar', 'ubah'];
 const HANDBACK_TEXT = "Thanks for waiting. I'm back if you need anything else.";
 
 const menuChoices = (biz) => [...biz.menu, PERSON];
 
 /** The first intent whose keyword starts a word in the text (or whose pattern matches).
  *  Keywords of one or two letters ("hi") must be whole words, so "highway" is not a greeting. */
+const hits = (q, k) => q.includes(k.length <= 2 ? ` ${k} ` : ` ${k}`);
+
 export function matchIntent(biz, text) {
   const q = norm(text);
   if (!q.trim()) return null;
-  const hit = (k) => q.includes(k.length <= 2 ? ` ${k} ` : ` ${k}`);
+  const hit = (k) => hits(q, k);
   for (const intent of biz.intents) {
     if (intent.keys.some(hit)) return intent.id;
     if (intent.re?.test(String(text).toLowerCase())) return intent.id;
@@ -87,10 +92,15 @@ export function step(biz, chat, input, now) {
   } else {
     const text = String(input.text);
     if (c.flow) {
-      const typed = typedChoice(biz, c, text);
+      const typed = typedChoice(biz, c, text) ?? stepWords(biz, c, text);
       const intent = typed ? null : matchIntent(biz, text);
+      const info = intent && intent !== PERSON.id && !biz.flows[intent] ? biz.answers[intent] : undefined;
       if (typed) applyFlowChoice(biz, c, typed, now, bot);
-      else if (intent) {
+      else if (typeof info === 'string') {
+        // A side question ("where are you?") gets its answer; the flow and its buttons stay.
+        bot(info);
+        bot(RESUME_TEXT);
+      } else if (intent) {
         c.flow = null;
         handleIntent(biz, c, intent, now, bot, text);
       } else bot(REASK_TEXT);
@@ -163,6 +173,23 @@ function typedChoice(biz, c, text) {
   return id ? enabled.find((x) => x.id === id) ?? null : null;
 }
 
+/** Words the current step understands beyond its buttons: an item's name in a cart
+ *  (also while asking how many, to switch item), yes or no at a confirm. */
+function stepWords(biz, c, text) {
+  const s = currentStep(biz, c.flow);
+  const q = norm(text);
+  const said = (words) => words.some((w) => q.includes(` ${w} `));
+  if (s.kind === 'cart') {
+    const item = s.items.find((x) => (x.keys ?? [x.name.toLowerCase()]).some((k) => hits(q, k)));
+    return item ? { id: item.id } : null;
+  }
+  if (s.kind === 'confirm') {
+    if (said(NO_WORDS)) return { id: 'change' };
+    if (said(YES_WORDS)) return { id: 'yes' };
+  }
+  return null;
+}
+
 /** Ask the current step (skipping steps whose `when` says no), or finish the flow. */
 function present(biz, c, now, bot) {
   const flow = biz.flows[c.flow.id];
@@ -175,7 +202,7 @@ function present(biz, c, now, bot) {
   if (s.kind === 'cart') {
     const item = s.items.find((x) => x.id === ctx.item);
     if (c.flow.sub === 'qty') {
-      ask = `How many ${item.name}?`;
+      ask = `How many ${item.name} (${money(item.price)} each)?`;
       options = QTY;
     } else {
       const cart = ctx.cart ?? [];
@@ -202,7 +229,11 @@ function applyFlowChoice(biz, c, choice, now, bot) {
   const s = currentStep(biz, c.flow);
   const ctx = c.flow.ctx;
   if (s.kind === 'cart') {
-    if (c.flow.sub === 'qty') {
+    if (choice.id === 'done') c.flow.i++;
+    else if (s.items.some((x) => x.id === choice.id)) {
+      ctx.item = choice.id;
+      c.flow.sub = 'qty';
+    } else {
       const cart = ctx.cart ?? [];
       const line = cart.find((l) => l.id === ctx.item);
       if (line) line.qty += Number(choice.id);
@@ -210,10 +241,6 @@ function applyFlowChoice(biz, c, choice, now, bot) {
       ctx.cart = cart;
       delete ctx.item;
       c.flow.sub = null;
-    } else if (choice.id === 'done') c.flow.i++;
-    else {
-      ctx.item = choice.id;
-      c.flow.sub = 'qty';
     }
   } else if (s.kind === 'confirm') {
     if (choice.id === 'change') c.flow = { id: c.flow.id, i: 0, ctx: {}, sub: null };

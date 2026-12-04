@@ -34,13 +34,15 @@ export function slots(hours, day, now, { every, lead, lastGap }) {
   return out;
 }
 
-/** The next `n` days from today that are open, not a listed holiday, and still have a slot. */
+/** The next `n` days from today that are open, not a listed holiday, and still have a slot
+ *  (a free one, when `opts.skipTaken` is set). */
 export function openDays(hours, holidays, now, opts, n = 5) {
   const out = [];
   for (let i = 0; out.length < n && i < 60; i++) {
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
     if (holidays.includes(isoDay(day))) continue;
-    if (slots(hours, day, now, opts).length) out.push(midnight(day));
+    const s = slots(hours, day, now, opts);
+    if (opts.skipTaken ? s.some((m) => !taken(day, m)) : s.length) out.push(midnight(day));
   }
   return out;
 }

@@ -35,15 +35,23 @@ function fresh(id) {
 }
 let bizId = BIZ_IDS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'cafe';
 let busy = false;
+let typingTimer = null;
+/** Drop a pending "typing…" reply (switching business or starting over mid-reply). */
+function stopTyping() {
+  clearTimeout(typingTimer);
+  typingTimer = null;
+  busy = false;
+}
 const board = () => (boards[bizId] ??= fresh(bizId));
 const biz = () => BUSINESSES[bizId];
 const allChats = () => [board().visitor, ...board().examples];
 
 // ---------------------------------------------------------------- messages
-function messageNode(m, { compact = false } = {}) {
+function messageNode(m, { compact = false, customer = 'You' } = {}) {
   const cls = ['msg', m.from, m.kind === 'preview' ? 'preview' : ''].filter(Boolean).join(' ');
   const p = el('p', { className: cls });
-  if (m.from === 'staff') p.append(el('span', { className: 'who', textContent: m.who }));
+  if (m.from === 'staff') p.append(el('span', { className: 'who', textContent: m.who }), el('span', { className: 'sr-only', textContent: ': ' }));
+  else p.append(el('span', { className: 'sr-only', textContent: `${m.from === 'customer' ? customer : biz().name}: ` }));
   if (m.kind === 'preview') p.append(el('span', { className: 'tag-preview', textContent: 'Preview: the reminder sent the day before' }));
   if (m.kind === 'link') p.append(el('a', { href: m.href, textContent: `${m.text} →` }));
   else p.append(document.createTextNode(m.text));
@@ -51,29 +59,33 @@ function messageNode(m, { compact = false } = {}) {
   return p;
 }
 
-// Only messages added since the last render of the same chat get the "new" (animated) class.
+// The log is a live region: new messages are appended (and animated), so screen readers
+// announce only those. A different chat (switch, start over) replaces the log quietly.
 let lastShown = { visitor: null, n: 0 };
 function renderLog(upto) {
   const { visitor } = board();
   const { log } = visitor.chat;
   const shown = upto ?? log.length;
-  const from = lastShown.visitor === visitor ? lastShown.n : shown;
-  $('log').replaceChildren(...log.slice(0, shown).map((m, i) => {
-    const node = messageNode(m);
-    if (i >= from) node.classList.add('new');
-    return node;
-  }));
+  const box = $('log');
+  box.querySelector('.typing')?.remove();
+  if (lastShown.visitor === visitor && lastShown.n <= shown && box.childElementCount === lastShown.n) {
+    box.append(...log.slice(lastShown.n, shown).map((m) => {
+      const node = messageNode(m);
+      node.classList.add('new');
+      return node;
+    }));
+  } else box.replaceChildren(...log.slice(0, shown).map((m) => messageNode(m)));
   lastShown = { visitor, n: shown };
-  $('log').scrollTop = $('log').scrollHeight;
+  box.scrollTop = box.scrollHeight;
 }
 
 function renderChoices({ focus = false } = {}) {
   const { chat } = board().visitor;
   $('choices').replaceChildren(
-    ...chat.choices.map((c) => el('button', {
+    ...(busy ? [] : chat.choices).map((c) => el('button', {
       type: 'button',
       textContent: c.label,
-      disabled: Boolean(c.disabled) || busy,
+      disabled: Boolean(c.disabled),
       onclick: () => send({ choice: c.id }),
     })),
   );
@@ -100,8 +112,8 @@ function send(input) {
   renderChoices();
   $('log').append(el('p', { className: 'typing', textContent: 'typing…', ariaHidden: 'true' }));
   $('log').scrollTop = $('log').scrollHeight;
-  setTimeout(() => {
-    busy = false;
+  typingTimer = setTimeout(() => {
+    stopTyping();
     renderLog();
     renderChoices({ focus: input.choice !== undefined });
   }, TYPING_MS);
@@ -117,7 +129,7 @@ $('send').addEventListener('submit', (e) => {
 
 $('restart').addEventListener('click', () => {
   boards[bizId] = fresh(bizId);
-  busy = false;
+  stopTyping();
   renderAll();
 });
 
@@ -127,6 +139,7 @@ const agoText = (min) => (min <= 0 ? 'just now' : min < 60 ? `${min} min ago` : 
 function renderOwner() {
   const b = board();
   const list = inbox(b.visitor, b.examples);
+  const focused = $('inbox').contains(document.activeElement) ? document.activeElement.dataset.id : null;
   $('inbox').replaceChildren(...list.map((x) => {
     const tag = chatTag(x.chat);
     const last = x.chat.log.at(-1);
@@ -135,9 +148,11 @@ function renderOwner() {
       el('span', { className: 'ago', textContent: agoText(x.ago) }),
       tag ? el('span', { className: `chip ${tag}`, textContent: TAGS[tag] }) : null,
       el('span', { className: 'last', textContent: last ? last.text : '' }));
+    btn.dataset.id = x.id;
     btn.setAttribute('aria-current', String(x.id === b.selected));
     return el('li', {}, btn);
   }));
+  if (focused) [...$('inbox').querySelectorAll('button')].find((btn) => btn.dataset.id === focused)?.focus();
 
   const x = allChats().find((c) => c.id === b.selected) ?? b.visitor;
   const tag = chatTag(x.chat);
@@ -146,7 +161,8 @@ function renderOwner() {
   $('d-tag').className = `chip ${tag ?? ''}`;
   $('d-history').textContent = historyText(x.history);
   $('d-records').replaceChildren(...x.chat.records.map((r) => el('li', { textContent: `${r.kind === 'order' ? 'Order' : 'Booking'}: ${r.summary}` })));
-  $('d-log').replaceChildren(...x.chat.log.map((m) => messageNode(m, { compact: true })));
+  const customer = x === b.visitor ? 'You' : x.name;
+  $('d-log').replaceChildren(...x.chat.log.map((m) => messageNode(m, { compact: true, customer })));
   $('d-log').scrollTop = $('d-log').scrollHeight;
   $('takeover').hidden = !x.chat.botOn;
   $('handback').hidden = x.chat.botOn;
@@ -209,7 +225,7 @@ for (const btn of document.querySelectorAll('#biz-switch button')) {
   btn.addEventListener('click', () => {
     if (btn.dataset.biz === bizId) return;
     bizId = btn.dataset.biz;
-    busy = false;
+    stopTyping();
     history.replaceState(null, '', `#${bizId}`);
     renderAll();
   });
@@ -218,7 +234,7 @@ addEventListener('hashchange', () => {
   const id = location.hash.slice(1);
   if (BIZ_IDS.includes(id) && id !== bizId) {
     bizId = id;
-    busy = false;
+    stopTyping();
     renderAll();
   }
 });
