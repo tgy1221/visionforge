@@ -46,3 +46,24 @@ test('the demo scripts stay in the browser: local imports only, no network or st
     for (const [, from] of src.matchAll(/from '([^']+)'/g)) assert.match(from, /^\.\/[a-z]+\.js$/, `${f} imports ${from}`);
   }
 });
+
+// ---- Site wiring ----
+test('small-business shows a fourth demo card for the WhatsApp assistant', () => {
+  const demos = parse(read('small-business.html')).querySelector('#demos');
+  const card = demos.querySelectorAll('article').find((a) => a.querySelector('a[href="demos/whatsapp/"]'));
+  assert.ok(card, 'card linking demos/whatsapp/');
+  assert.match(card.text, /Matches: WhatsApp AI Assistant/);
+  assert.equal(card.querySelector('iframe')?.getAttribute('title'), 'Preview of the WhatsApp assistant demo');
+  assert.equal(demos.querySelectorAll('article').length, 4);
+});
+test('the four demo cards sit two by two', () => {
+  const grid = parse(read('small-business.html')).querySelector('#demos .hairline-grid');
+  const cls = grid.getAttribute('class');
+  assert.match(cls, /md:grid-cols-2/);
+  assert.doesNotMatch(cls, /xl:grid-cols-3/);
+  for (const a of grid.querySelectorAll('article')) assert.doesNotMatch(a.getAttribute('class'), /col-span/);
+});
+test('the café and the clinic link to their WhatsApp versions', () => {
+  assert.ok(parse(read('demos/cafe/index.html')).querySelector('a[href="../whatsapp/#cafe"]'));
+  assert.ok(parse(read('demos/clinic/index.html')).querySelector('a[href="../whatsapp/#clinic"]'));
+});
