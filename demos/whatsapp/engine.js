@@ -11,18 +11,20 @@ export const norm = (text) => ` ${String(text).toLowerCase().replace(/[^a-z0-9]+
 export const PERSON = { id: 'person', label: 'Talk to a person' };
 export const BACK = { id: 'back', label: 'Back to start' };
 const PERSON_TEXT = "I've let the team know. Someone will reply here soon.";
-const FALLBACK_TEXT = "I'm a demo with a short script, so I don't know that one. I've passed your message to the team.";
+export const FALLBACK_TEXT = "I'm a demo with a short script, so I don't know that one. I've passed your message to the team.";
 const REASK_TEXT = 'Please pick one of the options below.';
 const HANDBACK_TEXT = "Thanks for waiting. I'm back if you need anything else.";
 
 const menuChoices = (biz) => [...biz.menu, PERSON];
 
-/** The first intent whose keyword starts a word in the text (or whose pattern matches). */
+/** The first intent whose keyword starts a word in the text (or whose pattern matches).
+ *  Keywords of one or two letters ("hi") must be whole words, so "highway" is not a greeting. */
 export function matchIntent(biz, text) {
   const q = norm(text);
   if (!q.trim()) return null;
+  const hit = (k) => q.includes(k.length <= 2 ? ` ${k} ` : ` ${k}`);
   for (const intent of biz.intents) {
-    if (intent.keys.some((k) => q.includes(` ${k}`))) return intent.id;
+    if (intent.keys.some(hit)) return intent.id;
     if (intent.re?.test(String(text).toLowerCase())) return intent.id;
   }
   return null;
@@ -238,3 +240,49 @@ export const cartText = (items, cart) =>
 
 /** Cart total in sen. */
 export const cartTotal = (items, cart) => cart.reduce((sum, l) => sum + l.qty * items.find((x) => x.id === l.id).price, 0);
+
+// ---- Owner's inbox ----
+
+/** null → "New customer"; { count: 3, noun: 'order', daysAgo: 21 } → "3 past orders, last one 3 weeks ago". */
+export function historyText(h) {
+  if (!h) return 'New customer';
+  const when = h.daysAgo < 14 ? [h.daysAgo, 'day'] : h.daysAgo < 60 ? [Math.floor(h.daysAgo / 7), 'week'] : [Math.floor(h.daysAgo / 30), 'month'];
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  return `${plural(h.count, `past ${h.noun}`)}, last one ${plural(...when)} ago`;
+}
+
+/** The business's seeded chats as inbox entries: { id, name, ago (minutes), history, chat }. */
+export function exampleChats(biz, now) {
+  return biz.examples.map((x, i) => {
+    const at = new Date(now.getTime() - x.ago * 60000);
+    return {
+      id: `${biz.id}-${i}`,
+      name: x.name,
+      ago: x.ago,
+      history: x.history ?? null,
+      chat: {
+        biz: biz.id,
+        log: x.log.map(([from, text]) => ({ from, text, at })),
+        choices: [],
+        flow: null,
+        botOn: true,
+        person: Boolean(x.person),
+        records: x.record ? [{ ...x.record, at }] : [],
+      },
+    };
+  });
+}
+
+/** Needs-a-person chats first (the visitor first among them), then the visitor, then the newest. */
+export function inbox(visitor, examples) {
+  const rank = (x) => [chatTag(x.chat) === 'person' ? 0 : 1, x === visitor ? 0 : 1, x.ago];
+  return [visitor, ...examples].sort((a, b) => {
+    const [ra, rb] = [rank(a), rank(b)];
+    return ra[0] - rb[0] || ra[1] - rb[1] || ra[2] - rb[2];
+  });
+}
+
+/** Every order and booking across the chats, newest first, with the customer's name. */
+export function today(chats) {
+  return chats.flatMap((x) => x.chat.records.map((r) => ({ ...r, name: x.name }))).sort((a, b) => b.at - a.at);
+}

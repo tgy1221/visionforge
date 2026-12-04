@@ -1,7 +1,7 @@
 // The made-up businesses in the WhatsApp demo. Every fact a bot states is listed in that business's `facts`
 // (shown on the page as "What the assistant knows"); the café's and the clinic's match their own demo pages.
 import { fmtDay, fmtTime, isoDay, openDays, slots, taken } from './calendar.js';
-import { money, rm, cartText, cartTotal } from './engine.js';
+import { money, rm, cartText, cartTotal, FALLBACK_TEXT } from './engine.js';
 
 const H60 = { every: 60, lead: 60, lastGap: 60 };
 const P15 = { every: 15, lead: 30, lastGap: 15 };
@@ -157,7 +157,22 @@ const cafe = {
       },
     },
   },
-  examples: [],
+  examples: [
+    {
+      name: 'Siti Contoh', ago: 12, history: { count: 3, noun: 'order', daysAgo: 21 },
+      log: [['customer', 'Nak tapau 2 kopi o dengan 1 kaya toast'], ['bot', 'Done! Order K-1041: 2 × Kopi O, 1 × Kaya butter toast for pickup. Pay at the counter when you collect.']],
+      record: { kind: 'order', ref: 'K-1041', summary: 'K-1041 · Pickup · 2 × Kopi O, 1 × Kaya butter toast' },
+    },
+    {
+      name: 'Wei Jie Contoh', ago: 40, history: { count: 1, noun: 'order', daysAgo: 60 },
+      log: [['customer', 'Table for 6 this Saturday evening?'], ['bot', 'Booked: a table for 6 on Saturday at 7pm. See you then!']],
+      record: { kind: 'booking', summary: 'Table for 6 · Saturday, 7pm' },
+    },
+    {
+      name: 'Priya Contoh', ago: 75, person: true,
+      log: [['customer', 'Do you cater for an office party of 30?'], ['bot', FALLBACK_TEXT]],
+    },
+  ],
 };
 
 // ---------------------------------------------------------------- shared by the clinic and the workshop
@@ -181,6 +196,7 @@ const DENTISTS = [
   { id: 'ravi', name: 'Dr. Ravi', does: 'fillings and whitening' },
 ];
 const CLINIC_HOLIDAYS = ['2026-12-25', '2027-01-01', '2027-02-06', '2027-02-07', '2027-02-08'];
+const PAIN_TEXT = "Sorry you're in pain. I've told the team and someone will reply here soon. For a medical emergency, go to the nearest hospital.";
 const withWhom = (ctx) => (ctx.dentist === 'any' ? 'the first free dentist' : ctx.dentistLabel);
 
 const clinic = {
@@ -217,10 +233,7 @@ const clinic = {
     { id: 'greet', keys: GREET_KEYS },
   ],
   answers: {
-    pain: {
-      text: "Sorry you're in pain. I've told the team and someone will reply here soon. For a medical emergency, go to the nearest hospital.",
-      person: true,
-    },
+    pain: { text: PAIN_TEXT, person: true },
     services: `${CLINIC_SERVICES.map((x) => `${x.name} from ${rm(x.from)}`).join(' · ')}. Our dentists: ${DENTISTS.map((d) => `${d.name} (${d.does})`).join(', ')}.`,
     hours: "We're open Monday to Saturday, 9am to 6pm, and closed on Sundays and public holidays.",
     where: WHERE_TEXT,
@@ -247,7 +260,21 @@ const clinic = {
       }),
     },
   },
-  examples: [],
+  examples: [
+    {
+      name: 'Jenny Contoh', ago: 8, history: { count: 2, noun: 'visit', daysAgo: 180 },
+      log: [['customer', 'Can I book a check-up for my son?'], ['bot', "Booked: Check-up & cleaning with Dr. Wei Ling. We'll remind you the day before."]],
+      record: { kind: 'booking', summary: 'Check-up & cleaning · Dr. Wei Ling' },
+    },
+    {
+      name: 'Rahman Contoh', ago: 25, history: { count: 1, noun: 'visit', daysAgo: 400 }, person: true,
+      log: [['customer', 'Sakit gigi teruk sejak semalam'], ['bot', PAIN_TEXT]],
+    },
+    {
+      name: 'Grace Contoh', ago: 120,
+      log: [['customer', 'Do you do whitening? How much?'], ['bot', 'Whitening is from RM 600.']],
+    },
+  ],
 };
 
 // ---------------------------------------------------------------- Bengkel Contoh (car workshop)
@@ -396,7 +423,21 @@ const workshop = {
         : { say: [`${ctx.job}: ${JOBS[ctx.job]}`] }),
     },
   },
-  examples: [],
+  examples: [
+    {
+      name: 'Hafiz Contoh', ago: 5, history: { count: 4, noun: 'service', daysAgo: 150 },
+      log: [['customer', 'J-2041 siap?'], ['bot', `J-2041: ${JOBS['J-2041']}`]],
+    },
+    {
+      name: 'Ah Seng Contoh', ago: 30, history: { count: 2, noun: 'service', daysAgo: 200 },
+      log: [['customer', 'Nak book minor service for my sedan'], ['bot', 'Booked: Minor service for a sedan on Thursday at 10am. Price range RM 170–210; final price after we inspect the car.']],
+      record: { kind: 'booking', summary: 'Minor service for a sedan · Thursday, 10am · RM 170–210' },
+    },
+    {
+      name: 'Divya Contoh', ago: 90, person: true,
+      log: [['customer', 'My car makes a strange noise on the highway'], ['bot', FALLBACK_TEXT]],
+    },
+  ],
 };
 
 /** "today at 10:30am", or "Wed 9 Dec, 7:30am" when the pickup is on another day (its label then has a date). */

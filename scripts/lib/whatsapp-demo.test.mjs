@@ -1,8 +1,11 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { findPhoneNumbers } from './contact-rules.mjs';
 import assert from 'node:assert/strict';
 import { fmtTime, fmtDay, isoDay, openDays, slots, taken } from '../../demos/whatsapp/calendar.js';
 import {
   money, rm, norm, matchIntent, start, step, chatTag, takeOver, staffReply, handBack,
+  historyText, exampleChats, inbox, today,
 } from '../../demos/whatsapp/engine.js';
 import { BUSINESSES } from '../../demos/whatsapp/businesses.js';
 
@@ -96,7 +99,8 @@ test('typed questions in English and Malay find the right intent', () => {
   const cases = {
     'what time do you open': 'hours', 'buka pukul berapa': 'hours', 'berapa harga kopi o': 'menu',
     'nak order': 'order', 'tapau 2 kopi': 'order', 'book a table for 4': 'table', 'cny hamper': 'hamper',
-    'where are you': 'where', 'can I talk to a person': 'person', 'sometimes': null,
+    'where are you': 'where', 'can I talk to a person': 'person', 'sometimes': null, 'hi there': 'greet',
+    'is the highway exit near': null,
   };
   for (const [q, want] of Object.entries(cases)) assert.equal(matchIntent(cafe, q), want, q);
 });
@@ -271,4 +275,104 @@ test('workshop booking reaches a booking record with its price range', () => {
 test('no real car brands or models anywhere', () => {
   const all = JSON.stringify(workshop, (k, v) => (typeof v === 'function' ? undefined : v));
   assert.doesNotMatch(all, /myvi|axia|bezza|saga|proton|perodua|honda|toyota|nissan/i);
+});
+
+// ---- Example chats, inbox and data guards ----
+test('historyText wording', () => {
+  assert.equal(historyText(null), 'New customer');
+  assert.equal(historyText({ count: 3, noun: 'order', daysAgo: 21 }), '3 past orders, last one 3 weeks ago');
+  assert.equal(historyText({ count: 1, noun: 'visit', daysAgo: 9 }), '1 past visit, last one 9 days ago');
+  assert.equal(historyText({ count: 4, noun: 'service', daysAgo: 150 }), '4 past services, last one 5 months ago');
+});
+test('every business has example chats with an order or booking, a question or a person', () => {
+  for (const biz of Object.values(BUSINESSES)) {
+    const tags = exampleChats(biz, SAT_10AM).map((x) => chatTag(x.chat));
+    assert.ok(tags.length >= 3, biz.id);
+    assert.ok(tags.includes('person'), biz.id);
+    assert.ok(tags.some((t) => t === 'order' || t === 'booking'), biz.id);
+  }
+});
+test('inbox puts needs-a-person first (the visitor first among them), then the visitor, then the newest', () => {
+  const ex = exampleChats(cafe, SAT_10AM);
+  const calm = { id: 'you', name: 'You', ago: 0, history: null, chat: start(cafe, SAT_10AM) };
+  const order = inbox(calm, ex).map((x) => chatTag(x.chat) === 'person' ? `!${x.id}` : x.id);
+  assert.ok(order[0].startsWith('!'));
+  assert.equal(order.indexOf('you'), order.filter((x) => x.startsWith('!')).length);
+  const rest = inbox(calm, ex).slice(order.indexOf('you') + 1).map((x) => x.ago);
+  assert.deepEqual(rest, [...rest].sort((a, b) => a - b));
+  const upset = { ...calm, chat: step(cafe, calm.chat, { text: 'do you sell durian' }, SAT_10AM).chat };
+  assert.equal(inbox(upset, ex)[0].id, 'you');
+});
+test('today lists every record, newest first, with the customer name', () => {
+  const visitor = { id: 'you', name: 'You', ago: 0, history: null, chat: go(cafe, start(cafe, SAT_10AM), ['CNY hamper', '1', 'Yes, confirm'], SAT_10AM).chat };
+  const list = today([visitor, ...exampleChats(cafe, SAT_10AM)]);
+  assert.equal(list[0].name, 'You');
+  assert.ok(list.length >= 3);
+  for (let i = 1; i < list.length; i++) assert.ok(list[i - 1].at >= list[i].at);
+});
+test('example chats that need a person really would, if typed now', () => {
+  for (const biz of Object.values(BUSINESSES)) {
+    for (const x of exampleChats(biz, SAT_10AM)) {
+      if (chatTag(x.chat) !== 'person') continue;
+      const first = x.chat.log.find((m) => m.from === 'customer').text;
+      assert.equal(chatTag(step(biz, start(biz, SAT_10AM), { text: first }, SAT_10AM).chat), 'person', first);
+    }
+  }
+});
+
+/** Every string reachable from a value, functions skipped. */
+const strings = (v, out = []) => {
+  if (typeof v === 'string') out.push(v);
+  else if (Array.isArray(v)) v.forEach((x) => strings(x, out));
+  else if (v && typeof v === 'object' && !(v instanceof Date)) Object.values(v).forEach((x) => strings(x, out));
+  return out;
+};
+/** Bot texts from one full run of every flow. */
+function flowOutputs() {
+  const runs = [
+    [cafe, ['Order for pickup', 'Kopi O', '2', "That's all", '10:30am', 'Yes, confirm']],
+    [cafe, ['Book a table', '4', 'Wed 9 Dec', '10:30am', 'Yes, confirm']],
+    [cafe, ['CNY hamper', '3', 'Yes, confirm']],
+    [clinic, ['Book a visit', 'Whitening', 'Any dentist', 'Mon 7 Dec', '9am', 'Yes, confirm']],
+    [workshop, ['Book a service', 'Tyre change', 'MPV', '2', 'Mon 7 Dec', '10am', 'Yes, confirm']],
+    [workshop, ['Is my car ready?', 'J-2043']],
+  ];
+  return runs.flatMap(([biz, inputs]) => {
+    const { chat } = go(biz, start(biz, SAT_10AM), inputs, SAT_10AM);
+    assert.equal(chat.flow, null, `${biz.id}: ${inputs[0]} did not finish`);
+    return chat.log.map((m) => m.text);
+  });
+}
+test('no phone numbers or call links in any business string or bot message', () => {
+  const all = [...strings(BUSINESSES), ...flowOutputs(),
+    ...Object.values(BUSINESSES).flatMap((b) => strings(exampleChats(b, SAT_10AM)))];
+  for (const s of all) {
+    assert.deepEqual(findPhoneNumbers(`<p>${s}</p>`), [], s);
+    assert.doesNotMatch(s, /wa\.me|api\.whatsapp|tel:|sms:/i, s);
+  }
+});
+test('every price in answers, examples and records is one of that business\'s facts', () => {
+  const PRICE = /RM [\d,]+(?:\.\d{2})?(?:–[\d,]+)?/g;
+  for (const biz of Object.values(BUSINESSES)) {
+    const facts = biz.facts.flatMap((f) => f.lines).join(' | ');
+    const said = [...strings(biz.answers), ...strings(exampleChats(biz, SAT_10AM))];
+    for (const s of said) for (const p of s.match(PRICE) ?? []) assert.ok(facts.includes(p), `${biz.id}: ${p} in "${s}"`);
+  }
+});
+test('café and clinic prices match their own demo pages', () => {
+  const cafePage = readFileSync(new URL('../../demos/cafe/index.html', import.meta.url), 'utf8');
+  for (const line of cafe.facts.find((f) => f.label === 'Menu').lines) {
+    const [name, price] = line.split(' — ');
+    assert.ok(cafePage.includes(name) && cafePage.includes(price), line);
+  }
+  const clinicPage = readFileSync(new URL('../../demos/clinic/index.html', import.meta.url), 'utf8');
+  for (const line of clinic.facts.find((f) => f.label === 'Services').lines) {
+    assert.ok(clinicPage.includes(line.split(' — from ')[1]), line);
+  }
+  for (const d of ['Dr. Aina', 'Dr. Wei Ling', 'Dr. Ravi']) assert.ok(clinicPage.includes(d), d);
+});
+test('examples use Contoh names', () => {
+  for (const biz of Object.values(BUSINESSES)) {
+    for (const x of exampleChats(biz, SAT_10AM)) assert.match(x.name, / Contoh$/);
+  }
 });
