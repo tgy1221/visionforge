@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kopi Contoh app (demo) — a mobile app for a made-up café by Vision Forge</title>
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="Demo of Vision Forge's Mobile App MVP package: a loyalty and order-ahead app for a made-up café, with the customer's phone and the café's phone side by side." />
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <style>
+    :root { --ink: #14110f; --mute: #5f5a54; --paper: #f7f5f1; --line: #e2ddd5; --white: #ffffff;
+      --brown: #3b2418; --amber: #8a5a12; --cream: #f6efe4; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--paper); color: var(--ink); line-height: 1.55; }
+    a { color: inherit; }
+    button { font: inherit; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .demo-banner { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; padding: 8px 16px;
+      background: #0b0b0c; color: #f2f0eb; font: 500 12px/1.5 ui-monospace, 'JetBrains Mono', monospace; text-align: center; }
+    .demo-banner a { color: #ff5b1f; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+    .intro { padding-top: 36px; padding-bottom: 20px; }
+    .kicker { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
+    h1 { margin-top: 10px; font-size: clamp(1.8rem, 4.6vw, 3rem); line-height: 1.08; letter-spacing: -0.02em; font-weight: 800; max-width: 22ch; }
+    .lede { margin-top: 12px; font-size: 17px; color: var(--mute); max-width: 62ch; }
+    #view-switch { display: none; gap: 6px; margin: 4px 0 14px; }
+    #view-switch button { position: relative; flex: 1; padding: 10px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--white); color: var(--ink); cursor: pointer; font-weight: 700; }
+    #view-switch button[aria-pressed='true'] { background: var(--brown); color: var(--white); border-color: var(--brown); }
+    .dot { position: absolute; top: 8px; right: 12px; width: 9px; height: 9px; border-radius: 50%; background: #ff5b1f; }
+    .dot[hidden] { display: none; }
+    #stage { display: grid; gap: 28px; grid-template-columns: repeat(2, minmax(0, 400px)); justify-content: center; align-items: start; }
+    #stage h2 { font-size: 15px; font-weight: 800; margin-bottom: 10px; }
+    #stage h2 span { font-weight: 500; color: var(--mute); }
+    .phone { height: min(720px, 80vh); border-radius: 34px; border: 10px solid #0b0b0c; background: var(--cream); overflow: hidden;
+      box-shadow: 0 18px 40px rgba(20, 17, 15, 0.16); }
+    .phone iframe { display: block; width: 100%; height: 100%; border: 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: center; margin: 18px 0 8px; }
+    #restart { padding: 8px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--white); cursor: pointer; font-weight: 700; font-size: 14px; color: var(--ink); }
+    .controls p { font-size: 14px; color: var(--mute); max-width: 70ch; }
+    .panel { background: var(--white); border: 1px solid var(--line); border-radius: 18px; }
+    #package { margin: 28px auto 0; padding: 20px 22px; max-width: 828px; }
+    #package h2 { font-size: 18px; font-weight: 800; }
+    #package ul { list-style: none; display: grid; gap: 10px; margin-top: 12px; }
+    #package li { padding-left: 16px; border-left: 3px solid var(--amber); font-size: 15px; }
+    #package li b { font-weight: 700; }
+    .code-link { display: inline-block; margin-top: 16px; font-weight: 700; color: var(--brown); }
+    footer.note { padding: 24px 20px 48px; font-size: 14px; color: var(--mute); }
+    footer.note p { max-width: 80ch; margin: 0 auto; }
+    button:focus-visible, a:focus-visible { outline: 3px solid var(--brown); outline-offset: 2px; }
+    .demo-banner a:focus-visible { outline-color: #ff5b1f; }
+
+    @media (max-width: 899px) {
+      #view-switch { display: flex; }
+      #stage { grid-template-columns: minmax(0, 420px); }
+      #stage[data-view='customer'] #staff, #stage[data-view='staff'] #customer { display: none; }
+      .phone { height: min(680px, 76vh); border-width: 6px; border-radius: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-banner" role="note">
+    <span>Demo by Vision Forge — a made-up business, not a real one. A demo app: nothing leaves your browser.</span>
+    <a href="../../small-business.html">Back to Vision Forge →</a>
+  </div>
+
+  <header class="intro wrap">
+    <p class="kicker">Mobile app · demo</p>
+    <h1>Order ahead, collect stamps, hear when it's ready.</h1>
+    <p class="lede">Kopi Contoh's app for iPhone and Android, running here as its web build. Order on the customer's phone,
+      then move the order along on the café's phone and watch the notification arrive.</p>
+  </header>
+
+  <main id="main" class="wrap">
+    <div id="view-switch" role="group" aria-label="Show">
+      <button type="button" data-view="customer" aria-pressed="true">Customer's phone <span id="customer-dot" class="dot" hidden><span class="sr-only">(something new)</span></span></button>
+      <button type="button" data-view="staff" aria-pressed="false">Café's phone <span id="staff-dot" class="dot" hidden><span class="sr-only">(something new)</span></span></button>
+    </div>
+    <div id="stage" data-view="customer">
+      <section id="customer" aria-labelledby="customer-h">
+        <h2 id="customer-h">Customer's phone <span>· the Kopi Contoh app</span></h2>
+        <div class="phone"><iframe id="customer-frame" title="Kopi Contoh app, customer side (demo app)"></iframe></div>
+      </section>
+      <section id="staff" aria-labelledby="staff-h">
+        <h2 id="staff-h">Café's phone (staff) <span>· the same app, staff side</span></h2>
+        <div class="phone"><iframe id="staff-frame" title="Kopi Contoh app, staff side (demo app)"></iframe></div>
+      </section>
+    </div>
+    <div class="controls">
+      <button type="button" id="restart">Start over</button>
+      <p>Try it: sign in (the code is on screen), order, then on the café's phone tap Start preparing and Mark ready.
+        The customer gets a notification. Tap Collected and 4 stamps become 5.</p>
+    </div>
+
+    <section id="package" class="panel" aria-labelledby="package-h">
+      <h2 id="package-h">What the package includes, and what this demo shows</h2>
+      <ul>
+        <li><b>One codebase for iPhone and Android.</b> This page runs its web build, and the same code runs on phones in Expo Go.</li>
+        <li><b>Up to 8 screens.</b> All 8 are here: 6 for the customer and 2 for the café.</li>
+        <li><b>Sign-in and push notifications.</b> Shown, not real: the code is on screen and no email is sent. In a real build the
+          notifications are push notifications to iPhone and Android, sent through Expo's push service.</li>
+        <li><b>A backend.</b> In a real build Firebase or our own; here it lives in your browser.</li>
+        <li><b>App Store and Google Play submission.</b> Done for you in the package, not shown here.</li>
+      </ul>
+      <a class="code-link" href="https://github.com/tgy1221/visionforge/tree/main/apps/kopi-app">See the app's code on GitHub →</a>
+    </section>
+  </main>
+
+  <footer class="note wrap">
+    <p>Kopi Contoh is a made-up café, and this is a demo app for Vision Forge's Mobile App MVP package. Orders, stamps and
+      promos stay in this browser tab and are gone when you close it. A client gets the app's full source code.
+      <a href="../../small-business.html#packages">See the packages</a>.</p>
+  </footer>
+  <script src="page.js"></script>
+</body>
+</html>

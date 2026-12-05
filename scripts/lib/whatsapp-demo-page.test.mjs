@@ -54,14 +54,17 @@ test('small-business shows a fourth demo card for the WhatsApp assistant', () =>
   assert.ok(card, 'card linking demos/whatsapp/');
   assert.match(card.text, /Matches: WhatsApp AI Assistant/);
   assert.equal(card.querySelector('iframe')?.getAttribute('title'), 'Preview of the WhatsApp assistant demo');
-  assert.equal(demos.querySelectorAll('article').length, 4);
+  assert.equal(demos.querySelectorAll('article').length, 5);
 });
-test('the four demo cards sit two by two', () => {
+test('the demo cards sit two by two; only the fifth (mobile app) spans the row', () => {
   const grid = parse(read('small-business.html')).querySelector('#demos .hairline-grid');
   const cls = grid.getAttribute('class');
   assert.match(cls, /md:grid-cols-2/);
   assert.doesNotMatch(cls, /xl:grid-cols-3/);
-  for (const a of grid.querySelectorAll('article')) assert.doesNotMatch(a.getAttribute('class'), /col-span/);
+  for (const a of grid.querySelectorAll('article')) {
+    if (a.querySelector('a[href="demos/app/"]')) continue;
+    assert.doesNotMatch(a.getAttribute('class'), /col-span/);
+  }
 });
 test('the café and the clinic link to their WhatsApp versions', () => {
   assert.ok(parse(read('demos/cafe/index.html')).querySelector('a[href="../whatsapp/#cafe"]'));

@@ -69,7 +69,7 @@ test('the page promises code ownership, not "everything"', () => {
 
 test('demo previews are inert, so keyboard focus cannot enter them', () => {
   const frames = parse(page).querySelectorAll('iframe');
-  assert.equal(frames.length, 4); // café, clinic, shop, WhatsApp
+  assert.equal(frames.length, 5); // café, clinic, shop, WhatsApp, mobile app
   for (const f of frames) assert.ok(f.parentNode.hasAttribute('inert'), f.getAttribute('src'));
 });
 
