@@ -3,6 +3,7 @@
 
 const MASK = '#1f6b3a', TRACE = '#2f8a50', TIN = '#a9adb3', SOLDER = '#eceef1', EDGE = '#0e3b20';
 const SILK = '#f2f0eb', PASTE = '#8d9096', FIBRE = '#c8bfa8', AOI = '#ffb020';
+const ZOOM = 1.75;
 const BODIES = ['#1b1b1f', '#4a3426', '#2a3a52'];
 
 function rng(seed) { // mulberry32
@@ -49,24 +50,31 @@ function chip(b, rand, tint) {
   if (k === 'missing') {
     for (const [x, y] of PADS) o.push(rect(x + 4, y + 7, 16, 18, PASTE, 'rx="4" stroke="#5b5e63"') + oval(x + 10, y + 13, 4, 3, '#c4c6ca'));
   } else if (k === 'tombstone') {
-    const lift = b.id === 'B21' ? 5 : 12, len = b.id === 'B21' ? 38 : 16, x0 = 102 - len;
     o.push(rect(90, 51, 14, 18, SOLDER, 'opacity="0.9"'), rect(54, 51, 14, 18, PASTE, 'rx="4"'));
-    o.push(rect(x0 - lift, 50 + lift, len + lift, 20, '#000', 'opacity="0.5"'));
-    o.push(rect(x0, 50 - lift / 2, len, 20, tint, `stroke="${EDGE}"`) + rect(x0 - 2, 50 - lift / 2, 6, 20, SOLDER, `stroke="${EDGE}" stroke-width="0.8"`));
+    if (b.id === 'B21') { // nearly flat: tilted a few degrees about its right end, left end raised over a dark shadow
+      o.push(rect(56, 58, 46, 20, '#000', 'opacity="0.6"'));
+      o.push(`<g transform="rotate(-5 102 60)">` + rect(58, 48, 44, 20, tint, `stroke="${EDGE}"`) + rect(56, 48, 7, 20, SOLDER, `stroke="${EDGE}" stroke-width="0.8"`) + rect(97, 48, 7, 20, SOLDER, `stroke="${EDGE}" stroke-width="0.8"`) + '</g>');
+    } else { // standing on its end: a short square post with a long shadow thrown across the left pad
+      o.push(`<path d="M96 46L58 56V84L96 74Z" fill="#000" opacity="0.65"/>`);
+      o.push(rect(88, 46, 18, 28, tint, `stroke="${EDGE}"`), rect(91, 50, 12, 14, SOLDER, `stroke="${EDGE}" stroke-width="0.8"`));
+    }
   } else if (k === 'shift') {
     const dx = (rand() < 0.5 ? -1 : 1) * 5, dy = (rand() < 0.5 ? -1 : 1) * 3;
     o.push(joints, part(dx, dy));
   } else {
     o.push(joints, part(0, 0));
-    if (k === 'dust') { const x = 62 + rand() * 36, y = 26 + rand() * 6; o.push(speck(x, y, 3), speck(x + 6, y + 3, 2), speck(x - 5, y + 2, 1.5)); focus = [x - 14, y - 14, 28, 28]; }
+    if (k === 'dust') { const x = 62 + rand() * 36, y = 30 + rand() * 6; o.push(speck(x, y, 4), speck(x + 7, y + 4, 2.8), speck(x - 6, y + 3, 2.2)); focus = [x - 14, y - 12, 28, 28]; }
     if (k === 'glare') { const x = 100 + rand() * 6, y = 54 + rand() * 6; o.push(glare(x, y, 13, 9)); focus = [x - 14, y - 12, 28, 24]; }
     if (k === 'ink') {
       const x = 40 + rand() * 6, y = 36 + rand() * 4;
-      o.push(oval(x, y, 8, 5, SILK, 'transform="rotate(-20 ' + f(x) + ' ' + f(y) + ')"'), oval(x + 7, y + 3, 4, 3, SILK), `<circle cx="${f(x - 6)}" cy="${f(y + 6)}" r="1.8" fill="${SILK}"/>`);
+      o.push(oval(x, y, 10, 6, SILK, 'transform="rotate(-20 ' + f(x) + ' ' + f(y) + ')"'), oval(x + 9, y + 4, 5, 3.5, SILK), `<circle cx="${f(x - 6)}" cy="${f(y + 6)}" r="2.4" fill="${SILK}"/>`);
       focus = [x - 14, y - 12, 28, 26];
     }
   }
-  return { svg: o.join(''), focus, turns: rand() < 0.5 };
+  // close-up: zoom about the centre so the pads and part fill about two thirds of the frame
+  const z = (v, c) => c + (v - c) * ZOOM;
+  focus = [z(focus[0], 80), z(focus[1], 60), focus[2] * ZOOM, focus[3] * ZOOM];
+  return { svg: `<g transform="translate(80 60) scale(${ZOOM}) translate(-80 -60)">${o.join('')}</g>`, focus, turns: rand() < 0.5 };
 }
 
 // Leads scene: body edge at the top, five leads on pads. A pair (i, i+1) holds the flagged spot.
