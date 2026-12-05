@@ -26,7 +26,7 @@ const speck = (x, y, r) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="
 const WHAT = {
   bridge: (b) => `${b.glare ? 'a small blob of solder joins two leads, half hidden by glare' : 'a big blob of solder joins two leads'}`,
   missing: () => 'two bare pads with a little paste and no part on them',
-  tombstone: (b) => (b.id === 'B21' ? 'the left end of the part is lifted off its pad, barely tipped up on its end, with bare paste showing on that pad' : 'the part stands up on its end on one pad'),
+  tombstone: (b) => (b.id === 'B21' ? 'the left end of the part is lifted off its pad, barely tipped up on its end, with a dark shadow wedge and a gap under it and bare paste on that pad' : 'the part stands up on its end on one pad'),
   dust: (b) => (b.id === 'B07' ? 'a loose fibre lies across two leads' : b.scene === 'leads' ? 'a speck of dust beside the leads' : 'a speck of dust near the part'),
   glare: (b) => `a soft white glare ${b.scene === 'leads' ? 'between two leads' : 'on a shiny joint'}`,
   shift: () => 'the part is shifted a little to one side but still sits on both pads',
@@ -50,12 +50,13 @@ function chip(b, rand, tint) {
   if (k === 'missing') {
     for (const [x, y] of PADS) o.push(rect(x + 4, y + 7, 16, 18, PASTE, 'rx="4" stroke="#5b5e63"') + oval(x + 10, y + 13, 4, 3, '#c4c6ca'));
   } else if (k === 'tombstone') {
-    o.push(rect(90, 51, 14, 18, SOLDER, 'opacity="0.9"'), rect(54, 51, 14, 18, PASTE, 'rx="4"'));
-    if (b.id === 'B21') { // nearly flat: the left end is raised off its pad (brighter, shorter terminal, dark gap, bare paste, soft shadow)
-      o.push(rect(56, 62, 44, 12, '#000', 'opacity="0.35" rx="6"'));
-      o.push(rect(66, 48, 36, 20, tint, `stroke="${EDGE}"`) + rect(64, 48, 6, 18, '#fff', `stroke="${EDGE}" stroke-width="0.8"`) + rect(97, 48, 7, 20, SOLDER, `stroke="${EDGE}" stroke-width="0.8"`));
-      o.push(rect(60, 67, 12, 3, '#000', 'opacity="0.85"'));
+    if (b.id === 'B21') { // centred part, left end lifted: wedge shadow thick at the left, bare paste and a gap at the left pad, a normal joint at the right
+      o.push(`<polygon points="56,70 102,70 102,71 56,86" fill="#000" opacity="0.65"/>`);
+      o.push(rect(51, 49, 5, 22, PASTE, 'rx="2" stroke="#5b5e63"'), rect(102, 48, 6, 24, SOLDER, 'opacity="0.9"'));
+      o.push(rect(58, 50, 44, 20, tint, `stroke="${EDGE}"`) + rect(56, 46, 11, 26, '#fff', `stroke="${EDGE}" stroke-width="0.8"`) + rect(97, 50, 7, 20, SOLDER, `stroke="${EDGE}" stroke-width="0.8"`));
+      focus = [48, 42, 44, 46];
     } else { // standing on its end: a short square post with a long shadow thrown across the left pad
+      o.push(rect(90, 51, 14, 18, SOLDER, 'opacity="0.9"'), rect(54, 51, 14, 18, PASTE, 'rx="4"'));
       o.push(`<path d="M96 46L58 56V84L96 74Z" fill="#000" opacity="0.65"/>`);
       o.push(rect(88, 46, 18, 28, tint, `stroke="${EDGE}"`), rect(91, 50, 12, 14, SOLDER, `stroke="${EDGE}" stroke-width="0.8"`));
     }

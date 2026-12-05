@@ -164,3 +164,17 @@ test('review finding 3: B21 is lifted at one end, not rotated in the plane', () 
 test('review finding 4: no board note blames the lens', () => {
   for (const b of BOARDS) assert.ok(!/lens/i.test(b.note), b.id);
 });
+test('B21 lifted end: the part is centred between its pads and a wedge shadow lies under it', () => {
+  const s = boardSvg(byId('B21'));
+  const body = [...s.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"[^>]*stroke="#0e3b20"\s*\/>/g)]
+    .map((m) => ({ cx: +m[1] + +m[2] / 2, w: +m[2] })).find((r) => r.w >= 40);
+  assert.ok(body, 'part body');
+  assert.equal(body.cx, 80);
+  for (const id of ['B12', 'B17']) {
+    const t = boardSvg(byId(id)).match(/<rect x="([\d.]+)" y="[\d.]+" width="44"/);
+    assert.notEqual(+t[1] + 22, 80, `${id} is shifted`);
+  }
+  assert.match(s, /<polygon [^>]*opacity="0\.[67]/);
+  assert.match(describeBoard(byId('B21')), /shadow/);
+  assert.match(describeBoard(byId('B21')), /gap/);
+});
