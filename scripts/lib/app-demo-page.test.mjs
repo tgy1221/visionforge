@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'node-html-parser';
 import { findPhoneNumbers } from './contact-rules.mjs';
 import { site } from '../../site.config.mjs';
+import { newsFor } from '../../demos/app/news.js';
+import { initialState, reduce } from '../../apps/kopi-app/lib/state.js';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const PAGE = 'demos/app/index.html';
@@ -35,6 +37,7 @@ test('page.js is the only script, and it is local', () => {
   const scripts = root.querySelectorAll('script');
   assert.equal(scripts.length, 1);
   assert.equal(scripts[0].getAttribute('src'), 'page.js');
+  assert.equal(scripts[0].getAttribute('type'), 'module');
 });
 
 test('page.js makes a room, sets both sides and stays in the browser', () => {
@@ -43,7 +46,8 @@ test('page.js makes a room, sets both sides and stays in the browser', () => {
   assert.match(js, /expo\/\?side=customer&room=/);
   assert.match(js, /expo\/\?side=staff&room=/);
   assert.match(js, /BroadcastChannel\(`kopi-\$\{room\}`\)/);
-  assert.doesNotMatch(js, /fetch\(|XMLHttpRequest|localStorage|sessionStorage|WebSocket|import /);
+  assert.doesNotMatch(js, /fetch\(|XMLHttpRequest|localStorage|sessionStorage|WebSocket/);
+  for (const [, from] of js.matchAll(/from '([^']+)'/g)) assert.equal(from, './news.js');
 });
 
 test('the page has the parts page.js wires up', () => {
@@ -93,4 +97,36 @@ test('small-business shows a fifth, full-width demo card for the mobile app', ()
 test('the café demo links to its app', () => {
   const link = parse(read('demos/cafe/index.html')).querySelector('a[href="../app/"]');
   assert.match(link.text, /Get the Kopi Contoh app \(demo\)/);
+});
+
+// ---- Fixes from the whole-branch review ----
+test('Start over swaps the phones without adding browser history', () => {
+  const js = read('demos/app/page.js');
+  assert.match(js, /contentWindow\.location\.replace\(/);
+  assert.match(js, /new URL\(path, document\.baseURI\)/, 'resolved against the page, not the phone\'s current screen');
+  assert.doesNotMatch(js, /\.src = /);
+});
+
+test('the narrow-screen dot means news for that phone, not for other customers', () => {
+  const T = new Date(2026, 11, 7, 10, 0).getTime();
+  const run = (st, acts) => acts.reduce(reduce, st);
+  const s0 = initialState(T);
+  const siti = run(s0, [{ type: 'advance', no: 'K-1041', to: 'preparing', at: T }, { type: 'advance', no: 'K-1041', to: 'ready', at: T }]);
+  assert.equal(newsFor('customer', s0, siti), false, "Siti's ready note is not news for the visitor");
+  assert.equal(newsFor('staff', s0, siti), false);
+  const signed = run(s0, [{ type: 'sendCode', email: 'you@example.com' }, { type: 'signIn', code: '2468' }]);
+  assert.equal(newsFor('staff', s0, signed), false);
+  assert.equal(newsFor('customer', s0, signed), false);
+  const placed = run(signed, [{ type: 'addItem', id: 'kopi-o' }, { type: 'placeOrder', pickup: { id: 'x', label: '10:45am' }, at: T }]);
+  assert.equal(newsFor('staff', signed, placed), true, 'a new order is news for the café');
+  const started = run(placed, [{ type: 'advance', no: 'K-1043', to: 'preparing', at: T }]);
+  assert.equal(newsFor('customer', placed, started), true, "a change to the visitor's own order");
+  assert.equal(newsFor('customer', s0, run(s0, [{ type: 'stampVisit', at: T }])), true, 'a stamp note');
+  assert.equal(newsFor('customer', s0, run(s0, [{ type: 'promo', text: 'Hi', at: T }])), true, 'a promo');
+});
+
+test('the demo page states the made-up loyalty rule', () => {
+  assert.match(text, /made up/i);
+  assert.match(text, /1 stamp for every collected order/);
+  assert.match(text, /10 stamps = a free Kopi O or Iced teh tarik/);
 });

@@ -140,3 +140,12 @@ export const myOrder = (state) => state.orders.findLast((o) => o.who === 'You' &
 export const myNotes = (state) => state.notes.filter((n) => n.to === 'You').reverse();
 
 export const canRedeem = (state) => state.stamps >= REWARD.stamps;
+
+/** The visitor's orders that are not collected yet, oldest first. */
+export const myOpenOrders = (state) => state.orders.filter((o) => o.who === 'You' && o.status !== 'collected');
+
+/** The visitor's order with this number; else the newest open one; else the last one; else null. */
+export function findMyOrder(state, no) {
+  const mine = state.orders.filter((o) => o.who === 'You');
+  return mine.find((o) => o.no === no) ?? myOrder(state) ?? mine.at(-1) ?? null;
+}

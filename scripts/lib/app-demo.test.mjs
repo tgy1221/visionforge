@@ -5,8 +5,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'node-html-parser';
 import { CAFE, MENU, HOURS, START_STAMPS, REWARD, PROMOS, CODE, money } from '../../apps/kopi-app/lib/cafe.js';
 import { fmtTime, fmtDay, isoDay, pickupOptions, malaysiaNow } from '../../apps/kopi-app/lib/time.js';
-import { initialState, reduce, cartTotal, myOrder, myNotes, canRedeem } from '../../apps/kopi-app/lib/state.js';
-import { createStore, channelTransport, localTransport, pickMode } from '../../apps/kopi-app/lib/sync.js';
+import { initialState, reduce, cartTotal, myOrder, myNotes, canRedeem, myOpenOrders, findMyOrder } from '../../apps/kopi-app/lib/state.js';
+import { createStore, channelTransport, localTransport, pickMode, flattenHistory } from '../../apps/kopi-app/lib/sync.js';
+import { createGuard } from '../../apps/kopi-app/lib/guard.js';
 import { findPhoneNumbers } from './contact-rules.mjs';
 import * as wa from '../../demos/whatsapp/calendar.js';
 import { BUSINESSES } from '../../demos/whatsapp/businesses.js';
@@ -311,4 +312,63 @@ test('the app makes no network calls, stores nothing and links to no phone', () 
     for (const word of banned) assert.ok(!src.includes(word), `${f}: ${word}`);
     assert.deepEqual(findPhoneNumbers(src), [], f);
   }
+});
+
+// ---- Fixes from the whole-branch review ----
+test('a phone inside the demo page adds no browser history and keeps its starting address', () => {
+  const calls = [];
+  const h = {
+    pushState: (...a) => calls.push(['push', ...a]),
+    replaceState: (...a) => calls.push(['replace', ...a]),
+    go: (n) => calls.push(['go', n]),
+  };
+  flattenHistory(h);
+  h.pushState({ id: 'a' }, '', '/x');
+  h.go(-1);
+  h.replaceState({ id: 'b' }, '', '/y');
+  // No URL: the iframe keeps ?side=…&room=…, so a browser that restores the frame on Back reloads a page that exists.
+  assert.deepEqual(calls, [['replace', { id: 'a' }, ''], ['replace', { id: 'b' }, '']]);
+});
+test('the store flattens history only for a phone in a room (the two iframes share the page\'s history)', () => {
+  const src = readFileSync(`${APP}/components/store.js`, 'utf8');
+  assert.match(src, /if \(mode\.room[^\n]*\) flattenHistory\(window\.history\);/);
+});
+
+test('with two open orders, the ready note opens its own order', () => {
+  let s = run(ordered(), [{ type: 'addItem', id: 'eggs' }, { type: 'placeOrder', pickup: PICK, at: T0 }]);
+  s = run(s, [{ type: 'advance', no: 'K-1043', to: 'preparing', at: T0 }, { type: 'advance', no: 'K-1043', to: 'ready', at: T0 }]);
+  assert.deepEqual(myOpenOrders(s).map((o) => o.no), ['K-1043', 'K-1044']);
+  const note = myNotes(s)[0];
+  assert.equal(note.no, 'K-1043');
+  assert.equal(findMyOrder(s, note.no).no, 'K-1043');
+  assert.equal(findMyOrder(s, undefined).no, 'K-1044', 'no number: the newest open order');
+  assert.equal(findMyOrder(s, 'K-1041').no, 'K-1044', 'another customer\'s number is never shown');
+  const done = run(s, ['K-1043', 'K-1044'].flatMap((no) => ['preparing', 'ready', 'collected'].map((to) => ({ type: 'advance', no, to, at: T0 }))));
+  assert.equal(findMyOrder(done, undefined).no, 'K-1044', 'all collected: the last one');
+  assert.equal(findMyOrder(initialState(T0), undefined), null);
+});
+test('the banner and Home pass the order number to Order status', () => {
+  const banner = readFileSync(`${APP}/components/Banner.js`, 'utf8');
+  assert.match(banner, /params: \{ no: note\.no \}/);
+  const order = readFileSync(`${APP}/app/order.js`, 'utf8');
+  assert.match(order, /useLocalSearchParams\(\)/);
+  assert.match(order, /findMyOrder\(state, no\)/);
+  assert.match(readFileSync(`${APP}/app/(customer)/home.js`, 'utf8'), /myOpenOrders\(state\)/);
+});
+
+test('one tap guard for the whole app: a second guarded tap within 0.8 s is ignored wherever it lands', () => {
+  let t = 1000;
+  const allow = createGuard(800, () => t);
+  assert.equal(allow(), true);
+  t += 500;
+  assert.equal(allow(), false);
+  t += 400;
+  assert.equal(allow(), true, 'only allowed taps restart the window');
+  const ui = readFileSync(`${APP}/components/ui.js`, 'utf8');
+  assert.match(ui, /^const tapGuard = createGuard\(800\);$/m);
+  assert.doesNotMatch(ui, /useRef/, 'no per-button guard: a card that moves under the pointer must not get a fresh one');
+});
+
+test('the banner is announced on iPhone too, where VoiceOver ignores aria-live', () => {
+  assert.match(readFileSync(`${APP}/components/Banner.js`, 'utf8'), /AccessibilityInfo\.announceForAccessibility\(/);
 });

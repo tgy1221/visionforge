@@ -4,7 +4,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import { initialState } from '../lib/state.js';
-import { channelTransport, createStore, localTransport, pickMode } from '../lib/sync.js';
+import { channelTransport, createStore, flattenHistory, localTransport, pickMode } from '../lib/sync.js';
 import { malaysiaNow } from '../lib/time.js';
 
 /** Malaysia wall-clock time now, in milliseconds (what the reducer and pickup slots expect). */
@@ -17,6 +17,7 @@ function startApp() {
   if (app) return app;
   const search = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.search : '';
   const mode = pickMode({ platform: Platform.OS, search });
+  if (mode.room && typeof window !== 'undefined') flattenHistory(window.history);
   const canShare = mode.room && typeof globalThis.BroadcastChannel === 'function';
   const transport = canShare ? channelTransport(`kopi-${mode.room}`) : localTransport();
   const phoneId = Math.random().toString(36).slice(2, 10);

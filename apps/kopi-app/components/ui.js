@@ -1,7 +1,9 @@
 // Shared look for every screen: café colours, buttons, cards, text and the stamp dots.
-import { useRef } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { REWARD } from '../lib/cafe.js';
+import { createGuard } from '../lib/guard.js';
+
+const tapGuard = createGuard(800);
 
 export const C = {
   brown: '#3b2418',
@@ -55,15 +57,11 @@ export const P = ({ children, style }) => <Text style={[s.p, style]}>{children}<
 export const Small = ({ children, style }) => <Text style={[s.small, style]}>{children}</Text>;
 export const Row = ({ children, style }) => <View style={[s.row, style]}>{children}</View>;
 
-/** A button. `guard` ignores a second press within a moment, for actions a double tap must not repeat. */
+/** A button. `guard` ignores a second guarded press anywhere in the app within 0.8 s, for actions a double tap
+ *  must not repeat. */
 export function Button({ label, onPress, kind = 'primary', disabled = false, small = false, guard = false, pressed, expanded, a11yLabel }) {
-  const last = useRef(0);
   const press = () => {
-    if (guard) {
-      const t = Date.now();
-      if (t - last.current < 800) return;
-      last.current = t;
-    }
+    if (guard && !tapGuard()) return;
     onPress?.();
   };
   const toggle = pressed === undefined ? {}

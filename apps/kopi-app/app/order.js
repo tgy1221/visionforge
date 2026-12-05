@@ -1,8 +1,8 @@
 // Screen 5, Order status: number, items, pickup and the four steps. Nothing moves until the café taps.
 import { StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { MENU, money } from '../lib/cafe.js';
-import { myOrder } from '../lib/state.js';
+import { findMyOrder } from '../lib/state.js';
 import { useApp } from '../components/store.js';
 import { Button, C, Card, H, P, Screen, Small, STATUS } from '../components/ui.js';
 
@@ -11,7 +11,8 @@ const STEPS = ['received', 'preparing', 'ready', 'collected'];
 export default function Order() {
   const { state } = useApp();
   const router = useRouter();
-  const order = myOrder(state) ?? state.orders.findLast((o) => o.who === 'You') ?? null;
+  const { no } = useLocalSearchParams();
+  const order = findMyOrder(state, no);
 
   if (!order) {
     return (

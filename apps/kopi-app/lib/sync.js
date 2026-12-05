@@ -55,6 +55,17 @@ export function channelTransport(name, BC = globalThis.BroadcastChannel) {
   };
 }
 
+/** On the demo page the two iframes share the page's browser history, so one phone stepping back could move the
+ *  other, and Back would walk through both phones. A phone inside the page writes over its one entry instead, and
+ *  keeps its starting address (?side=…&room=…): a browser that restores the frame on Back then reloads a real page. */
+export function flattenHistory(h) {
+  const replace = h.replaceState.bind(h);
+  h.pushState = (state, title) => replace(state, title);
+  h.replaceState = (state, title) => replace(state, title);
+  h.go = () => {};
+  return h;
+}
+
 /** A phone on its own: nothing to send, nothing to hear. */
 export const localTransport = () => ({ send() {}, onMessage() {}, close() {} });
 

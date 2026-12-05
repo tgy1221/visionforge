@@ -27,9 +27,14 @@ export function Banner() {
     Animated.timing(drop, { toValue: 1, duration: 280, useNativeDriver: Platform.OS !== 'web' }).start();
   }, [note?.id, still]);
 
+  // VoiceOver on iPhone ignores live regions, so say it out loud there.
+  useEffect(() => {
+    if (note && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(`${CAFE.name}: ${note.text}`);
+  }, [note?.id]);
+
   const open = () => {
     dispatch({ type: 'seen', id: note.id });
-    router.push(note.kind === 'ready' ? '/order' : '/home');
+    router.push(note.kind === 'ready' ? { pathname: '/order', params: { no: note.no } } : '/home');
   };
 
   const slide = { transform: [{ translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-90, 0] }) }], opacity: drop };
