@@ -1,0 +1,88 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { BOARDS, KIND_NAMES, truthLabel } from '../../demos/inspection/boards.js';
+import { review, verdict, summary } from '../../demos/inspection/review.js';
+const at = (t) => review(BOARDS, t);
+const byId = (id) => BOARDS.find((b) => b.id === id);
+const REAL = ['bridge', 'missing', 'tombstone'];
+
+test('24 boards: 6 real defects and 18 false calls of the listed kinds', () => {
+  assert.equal(BOARDS.length, 24);
+  assert.deepEqual(BOARDS.map((b) => b.id), Array.from({ length: 24 }, (_, i) => `B${String(i + 1).padStart(2, '0')}`));
+  const counts = {};
+  for (const b of BOARDS) counts[b.kind] = (counts[b.kind] || 0) + 1;
+  assert.deepEqual(counts, { dust: 5, shift: 5, bridge: 2, glare: 5, ink: 3, missing: 2, tombstone: 2 });
+  for (const b of BOARDS) {
+    assert.ok(b.kind in KIND_NAMES, b.id);
+    assert.equal(b.truth, REAL.includes(b.kind) ? 'real' : 'false-call', b.id);
+    assert.ok(b.aoiCall.length > 0, b.id);
+    assert.ok(b.note.length > 0, b.id);
+    assert.ok(Number.isFinite(b.seed), b.id);
+  }
+  assert.equal(BOARDS.filter((b) => b.truth === 'real').length, 6);
+});
+test('scores are distinct integers 0-99 and follow the score rules', () => {
+  const scores = BOARDS.map((b) => b.score);
+  assert.ok(scores.every((s) => Number.isInteger(s) && s >= 0 && s <= 99));
+  assert.equal(new Set(scores).size, 24);
+  const real = BOARDS.filter((b) => b.truth === 'real').map((b) => b.score);
+  assert.equal(real.filter((s) => s >= 85).length, 4);
+  assert.equal(real.filter((s) => s >= 55 && s <= 64).length, 1);
+  assert.equal(real.filter((s) => s >= 65 && s <= 79).length, 1);
+  const fc = BOARDS.filter((b) => b.truth === 'false-call');
+  assert.deepEqual(fc.filter((b) => b.score >= 50 && b.score <= 59).map((b) => b.kind), ['glare']);
+  assert.equal(fc.filter((b) => b.score >= 30 && b.score <= 49).length, 3);
+  assert.equal(fc.filter((b) => b.score < 30).length, 14);
+});
+test('scenes: bridges on leads; missing, tombstone, shift, ink on a chip; dust and glare on both', () => {
+  const scenes = (kind) => new Set(BOARDS.filter((b) => b.kind === kind).map((b) => b.scene));
+  assert.deepEqual([...scenes('bridge')], ['leads']);
+  for (const k of ['missing', 'tombstone', 'shift', 'ink']) assert.deepEqual([...scenes(k)], ['chip'], k);
+  for (const k of ['dust', 'glare']) assert.deepEqual([...scenes(k)].sort(), ['chip', 'leads'], k);
+});
+test('truth labels', () => {
+  assert.equal(truthLabel(byId('B03')), 'Real: solder bridge');
+  assert.equal(truthLabel(byId('B01')), 'False call: dust');
+  assert.equal(truthLabel(byId('B02')), 'False call: small shift');
+});
+test('the five slider settings give the spec counts', () => {
+  const counts = (t) => { const r = at(t); return [r.toPeople.length, r.cleared.length, r.missed]; };
+  assert.deepEqual(counts(0), [24, 0, 0]);
+  assert.deepEqual(counts(50), [7, 17, 0]);
+  assert.deepEqual(counts(60), [6, 18, 0]);
+  assert.deepEqual(counts(65), [5, 19, 1]);
+  assert.deepEqual(counts(100), [0, 24, 6]);
+  assert.equal(at(50).falseCallsCleared, 17);
+  assert.equal(at(50).falseCallsToPeople, 1);
+});
+test('every setting splits all 24 boards once, sorted high to low', () => {
+  const desc = (l) => l.every((b, i) => i === 0 || l[i - 1].score > b.score);
+  for (let t = 0; t <= 100; t += 5) {
+    const r = at(t);
+    const ids = [...r.toPeople, ...r.cleared].map((b) => b.id).sort();
+    assert.deepEqual(ids, BOARDS.map((b) => b.id), `t=${t}`);
+    assert.ok(r.toPeople.every((b) => b.score >= t), `t=${t}`);
+    assert.ok(r.cleared.every((b) => b.score < t), `t=${t}`);
+    assert.ok(desc(r.toPeople) && desc(r.cleared), `t=${t}`);
+    assert.equal(r.caught + r.missed, 6, `t=${t}`);
+    assert.equal(r.falseCallsCleared + r.falseCallsToPeople, 18, `t=${t}`);
+  }
+});
+test('a threshold given as a string works like the number', () => assert.deepEqual(at('50'), at(50)));
+test('verdicts', () => {
+  assert.equal(verdict(byId('B09'), 50), 'to-people');
+  assert.equal(verdict(byId('B09'), 60), 'cleared');
+  assert.equal(verdict(byId('B15'), 65), 'missed');
+  assert.equal(verdict(byId('B15'), '60'), 'to-people');
+});
+test('summary text, including the ends of the slider and missed defects', () => {
+  assert.deepEqual(summary(at(50)), { withAi: 'With an AI re-check: people check 7',
+    missed: 'Real defects missed: 0 of 6', cleared: 'The AI cleared 17 boards, all false calls' });
+  assert.deepEqual(summary(at(65)), { withAi: 'With an AI re-check: people check 5',
+    missed: 'Real defects missed: 1 of 6', cleared: 'The AI cleared 19 boards: 18 false calls and 1 real defect' });
+  assert.equal(summary(at(0)).withAi, 'With an AI re-check: people check all 24');
+  assert.equal(summary(at(0)).cleared, 'The AI cleared no boards');
+  assert.equal(summary(at(100)).withAi, 'With an AI re-check: people check none');
+  assert.equal(summary(at(100)).cleared, 'The AI cleared 24 boards: 18 false calls and 6 real defects');
+  assert.equal(summary(at(3)).cleared, 'The AI cleared 1 board, a false call');
+});
