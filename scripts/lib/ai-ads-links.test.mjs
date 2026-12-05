@@ -31,13 +31,22 @@ test('home page has three service lines and three ads cards matching the ads pag
   assert.ok(parse(home).querySelectorAll('a').some((a) => a.getAttribute('href') === 'ai-ads.html' && a.text.includes('See the demo and all prices →')));
 });
 
-test('bar-xl hides links below 1280px and the home Process and FAQ links use it', () => {
+test('bar steps: the 3D product pages join the bar at 1280px, Process and FAQ at 1440px; all are in the menu', () => {
   const css = read('src/tailwind.css');
-  assert.match(css, /\.bar-links \.bar-xl \{ display: none/);
-  const m = css.match(/@media \(min-width: 1280px\) \{([^}]*\{[^}]*\}[^}]*)\}/);
-  assert.ok(m && /\.bar-links \.bar-xl/.test(m[1]), 'no 1280px rule showing .bar-xl');
-  const links = parse(read('index.html')).querySelectorAll('.bar-links a');
-  for (const t of ['Process', 'FAQ']) assert.ok(links.find((a) => a.text.trim() === t).classList.contains('bar-xl'), t);
+  assert.match(css, /\.bar-links \.bar-xl,\s*\.bar-links \.bar-2xl \{ display: none; \}/);
+  const at = (px) => css.match(new RegExp(`@media \\(min-width: ${px}px\\) \\{([^}]*\\{[^}]*\\}[^}]*)\\}`))?.[1] ?? '';
+  assert.match(at(1280), /\.bar-links \.bar-xl \{ display: inline; \}/, 'no 1280px rule showing .bar-xl');
+  assert.match(at(1440), /\.bar-links \.bar-2xl \{ display: inline; \}/, 'no 1440px rule showing .bar-2xl');
+  const root = parse(read('index.html'));
+  const bar = root.querySelectorAll('.bar-links a');
+  const cls = (t) => bar.find((a) => a.text.trim() === t).classList;
+  for (const t of ['Interactive 3D', '3D & 4D']) assert.ok(cls(t).contains('bar-xl'), t);
+  for (const t of ['Process', 'FAQ']) assert.ok(cls(t).contains('bar-2xl'), t);
+  const menu = root.querySelectorAll('#site-menu a').map((a) => a.getAttribute('href'));
+  for (const href of ['interactive-3d.html', '3d-4d.html']) {
+    assert.ok(bar.some((a) => a.getAttribute('href') === href), `bar: ${href}`);
+    assert.ok(menu.includes(href), `menu: ${href}`);
+  }
 });
 
 test('small-business page links to AI video ads from the demos section', () => {

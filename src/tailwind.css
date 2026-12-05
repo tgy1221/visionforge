@@ -162,7 +162,8 @@
   .logo-mark::after { content: ''; position: absolute; inset: 3px; background: #ff5b1f; }
   .bar-links { display: none; gap: 1.75rem; }
   .bar-links a { white-space: nowrap; transition: color 0.2s; }
-  .bar-links .bar-xl { display: none; }
+  .bar-links .bar-xl,
+  .bar-links .bar-2xl { display: none; }
   .bar-links a:hover,
   .bar-links a[aria-current='page'] { color: #f2f0eb; }
   .bar-cta { display: none; padding: 0.5rem 0.875rem; }
@@ -215,10 +216,14 @@
     .bar-menu-btn,
     .menu { display: none; }
   }
-  /* Least important in-page links leave the bar below 1280px. Below 1024px they are in the menu; at
-     1024–1279px the menu is hidden too, so they are reached by scrolling the page. */
+  /* Links that do not fit at 1024px join the bar in steps: the 3D product pages from 1280px, then the
+     in-page Process and FAQ links from 1440px. Below 1024px all of them are in the menu; at 1024–1439px the
+     menu is hidden too, so the missing ones are reached from the page (service cards, footer, scrolling). */
   @media (min-width: 1280px) {
     .bar-links .bar-xl { display: inline; }
+  }
+  @media (min-width: 1440px) {
+    .bar-links .bar-2xl { display: inline; }
   }
 
   /* ---- Readouts, grids, frames ---- */
