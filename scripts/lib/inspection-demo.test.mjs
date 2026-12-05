@@ -86,3 +86,51 @@ test('summary text, including the ends of the slider and missed defects', () => 
   assert.equal(summary(at(100)).cleared, 'The AI cleared 24 boards: 18 false calls and 6 real defects');
   assert.equal(summary(at(3)).cleared, 'The AI cleared 1 board, a false call');
 });
+
+import { boardSvg, aoiBox, describe as describeBoard } from '../../demos/inspection/draw.js';
+const WORDS = { bridge: /solder/, missing: /no part/, tombstone: /on its end/, dust: /dust|fibre/,
+  glare: /glare|reflection/, shift: /shifted/, ink: /ink/ };
+
+test('drawing is deterministic and every board looks different', () => {
+  for (const b of BOARDS) assert.equal(boardSvg(b), boardSvg(b), b.id);
+  assert.equal(new Set(BOARDS.map((b) => boardSvg(b))).size, 24);
+});
+test('every board SVG has the viewBox, size, role and its description', () => {
+  for (const b of BOARDS) {
+    const s = boardSvg(b);
+    assert.ok(s.startsWith('<svg'), b.id);
+    for (const part of ['viewBox="0 0 160 120"', 'role="img"', `aria-label="${describeBoard(b)}"`, 'width="96"', 'height="72"']) {
+      assert.ok(s.includes(part), `${b.id} ${part}`);
+    }
+    const big = boardSvg(b, { size: 320 });
+    assert.ok(big.includes('width="320"') && big.includes('height="240"'), b.id);
+  }
+});
+test('board SVGs carry no id attributes and no NaN or undefined', () => {
+  for (const b of BOARDS) {
+    for (const box of [false, true]) {
+      const s = boardSvg(b, { box });
+      assert.ok(!/\sid=/.test(s), b.id);
+      assert.ok(!s.includes('NaN') && !s.includes('undefined'), b.id);
+    }
+  }
+});
+test('the AOI box sits inside the picture and only shows when asked', () => {
+  for (const b of BOARDS) {
+    const [x, y, w, h] = aoiBox(b);
+    assert.ok([x, y, w, h].every(Number.isFinite), b.id);
+    assert.ok(x >= 0 && y >= 0 && x + w <= 160 && y + h <= 120 && w >= 16 && h >= 16, b.id);
+    const s = boardSvg(b, { box: true });
+    assert.ok(s.includes('stroke-dasharray'), b.id);
+    assert.ok(s.includes(`x="${x}"`) && s.includes(`y="${y}"`), b.id);
+    assert.ok(!boardSvg(b).includes('stroke-dasharray'), b.id);
+  }
+});
+test('descriptions name the board and what is drawn', () => {
+  for (const b of BOARDS) {
+    const d = describeBoard(b);
+    assert.ok(d.startsWith(`Board ${b.id}: `), b.id);
+    assert.match(d, WORDS[b.kind], b.id);
+    assert.ok(!d.includes('"') && !d.includes('<') && !d.includes('&'), b.id);
+  }
+});
