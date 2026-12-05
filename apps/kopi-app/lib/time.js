@@ -46,6 +46,18 @@ export function pickupOptions(now, n = 8) {
   return [];
 }
 
+/** Why the first pickup times are on a later day, or null when today still has some. */
+export function laterDayNote(now) {
+  const first = pickupOptions(now)[0];
+  if (!first || first.id.startsWith(isoDay(now))) return null;
+  const open = HOURS[now.getDay()];
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const why = !open ? 'We are closed today'
+    : nowMin < open[1] ? `Too late to order ahead today (we close at ${fmtTime(open[1])})`
+      : 'We are closed for the rest of today';
+  return `${why}, so these times are for the next day we open.`;
+}
+
 /** Malaysia (UTC+8) wall-clock time as a Date to read with local getters. `tzOffsetMin` is
  *  the device's getTimezoneOffset(). */
 export const malaysiaNow = (epochMs, tzOffsetMin) => new Date(epochMs + (480 + tzOffsetMin) * 60000);

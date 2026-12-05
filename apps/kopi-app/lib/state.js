@@ -107,7 +107,7 @@ function apply(c, a) {
     }
     case 'stampVisit': {
       c.stamps += 1;
-      note(c, 'You', 'stamp', `${staffFirstName} gave you a stamp for your visit. You now have ${c.stamps} of ${REWARD.stamps}.`, a.at);
+      note(c, 'You', 'stamp', `${staffFirstName} gave you a stamp for your visit. You now have ${stampProgress(c.stamps)}.`, a.at);
       return true;
     }
     case 'redeem': {
@@ -140,6 +140,19 @@ export const myOrder = (state) => state.orders.findLast((o) => o.who === 'You' &
 export const myNotes = (state) => state.notes.filter((n) => n.to === 'You').reverse();
 
 export const canRedeem = (state) => state.stamps >= REWARD.stamps;
+
+/** "1 stamp", "4 stamps". */
+export const stampCount = (n) => `${n} ${n === 1 ? 'stamp' : 'stamps'}`;
+
+/** What is left before a free drink: "1 more stamp", "6 more stamps". */
+export const stampsToGo = (n) => {
+  const k = REWARD.stamps - n;
+  return `${k} more ${k === 1 ? 'stamp' : 'stamps'}`;
+};
+
+/** "4 of 10 stamps" below the reward; from 10 on "11 stamps, enough for a free drink" (never "11 of 10"). */
+export const stampProgress = (n) =>
+  (n < REWARD.stamps ? `${n} of ${REWARD.stamps} stamps` : `${stampCount(n)}, enough for a free drink`);
 
 /** The visitor's orders that are not collected yet, oldest first. */
 export const myOpenOrders = (state) => state.orders.filter((o) => o.who === 'You' && o.status !== 'collected');

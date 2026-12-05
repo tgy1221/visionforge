@@ -88,6 +88,8 @@ test('small-business shows a fifth, full-width demo card for the mobile app', ()
   assert.match(card.getAttribute('class'), /md:col-span-2/);
   assert.match(card.querySelector('h3').text, /Mobile app/);
   assert.match(card.text, /Matches: Mobile App MVP/);
+  assert.doesNotMatch(card.text, /beside/, 'on a narrow screen the two phones are not side by side');
+  assert.match(card.text, /The café's staff use the same app to move the order along\./);
   const frame = card.querySelector('iframe');
   assert.equal(frame.getAttribute('title'), 'Preview of the mobile app demo');
   assert.equal(frame.getAttribute('src'), 'demos/app/');

@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MENU, money } from '../lib/cafe.js';
 import { cartTotal } from '../lib/state.js';
-import { isoDay, pickupOptions } from '../lib/time.js';
+import { laterDayNote, pickupOptions } from '../lib/time.js';
 import { nowMs, useApp } from '../components/store.js';
 import { Button, C, Card, H, P, Row, Screen, Small } from '../components/ui.js';
 
@@ -15,7 +15,7 @@ export default function Cart() {
   const now = new Date(nowMs());
   const options = pickupOptions(now);
   const pickup = options.find((o) => o.id === picked) ?? options[0] ?? null;
-  const laterDay = pickup && options[0].id.slice(0, 10) !== isoDay(now);
+  const laterDay = laterDayNote(now);
   const signedIn = state.signIn.done;
 
   const place = () => {
@@ -58,7 +58,7 @@ export default function Cart() {
       </Card>
       <Card>
         <H>Pickup time</H>
-        {laterDay && <Small>We are closed for the rest of today, so these times are for the next day we open.</Small>}
+        {laterDay && <Small>{laterDay}</Small>}
         <View role="group" aria-label="Pickup time" style={s.slots}>
           {options.map((o) => (
             <Button key={o.id} small kind={o.id === pickup?.id ? 'chipOn' : 'chip'} label={o.label} pressed={o.id === pickup?.id}

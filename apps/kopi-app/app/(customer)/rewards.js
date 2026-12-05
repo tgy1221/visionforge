@@ -1,7 +1,7 @@
 // Screen 6, Rewards: stamps, the two free drinks, Redeem once there are 10 stamps.
 import { useRouter } from 'expo-router';
 import { MENU, REWARD } from '../../lib/cafe.js';
-import { canRedeem } from '../../lib/state.js';
+import { canRedeem, stampCount, stampsToGo } from '../../lib/state.js';
 import { useApp } from '../../components/store.js';
 import { Button, Card, H, P, Screen, Small, StampDots } from '../../components/ui.js';
 
@@ -19,7 +19,7 @@ export default function Rewards() {
   return (
     <Screen>
       <Card>
-        <H>You have {state.stamps} stamps</H>
+        <H>You have {stampCount(state.stamps)}</H>
         <StampDots stamps={state.stamps} />
         <Small>
           1 stamp for every collected order, plus a stamp the staff can give for a walk-in visit.
@@ -29,7 +29,7 @@ export default function Rewards() {
       {REWARD.items.map((id) => (
         <Card key={id}>
           <H>Free {MENU.find((x) => x.id === id).name}</H>
-          {!ready && <Small>{REWARD.stamps - state.stamps} more stamps to go.</Small>}
+          {!ready && <Small>{stampsToGo(state.stamps)} to go.</Small>}
           <Button guard label="Redeem" disabled={!ready || !signedIn} a11yLabel={`Redeem a free ${MENU.find((x) => x.id === id).name}`}
             onPress={() => redeem(id)} />
         </Card>

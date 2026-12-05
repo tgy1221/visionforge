@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'node-html-parser';
 import { CAFE, MENU, HOURS, START_STAMPS, REWARD, PROMOS, CODE, money } from '../../apps/kopi-app/lib/cafe.js';
-import { fmtTime, fmtDay, isoDay, pickupOptions, malaysiaNow } from '../../apps/kopi-app/lib/time.js';
-import { initialState, reduce, cartTotal, myOrder, myNotes, canRedeem, myOpenOrders, findMyOrder } from '../../apps/kopi-app/lib/state.js';
+import { fmtTime, fmtDay, isoDay, pickupOptions, malaysiaNow, laterDayNote } from '../../apps/kopi-app/lib/time.js';
+import {
+  initialState, reduce, cartTotal, myOrder, myNotes, canRedeem, myOpenOrders, findMyOrder, stampCount, stampsToGo, stampProgress,
+} from '../../apps/kopi-app/lib/state.js';
 import { createStore, channelTransport, localTransport, pickMode, flattenHistory } from '../../apps/kopi-app/lib/sync.js';
 import { createGuard } from '../../apps/kopi-app/lib/guard.js';
 import { findPhoneNumbers } from './contact-rules.mjs';
@@ -72,6 +74,15 @@ test('pickup after the last slot moves to the next open day, never past 15 minut
   const late = pickupOptions(new Date(2026, 11, 7, 16, 50));
   assert.equal(late.at(-1).label, '5:45pm');
   assert.ok(late.length < 8);
+});
+test('the later-day pickup note says why: too late at 5:40pm, closed after 6pm or all Tuesday, none when today has times', () => {
+  const tail = ', so these times are for the next day we open.';
+  assert.equal(laterDayNote(new Date(2026, 11, 7, 17, 40)), `Too late to order ahead today (we close at 6pm)${tail}`);
+  assert.equal(laterDayNote(new Date(2026, 11, 6, 19, 40)), `Too late to order ahead today (we close at 8pm)${tail}`);
+  assert.equal(laterDayNote(new Date(2026, 11, 7, 18, 30)), `We are closed for the rest of today${tail}`);
+  assert.equal(laterDayNote(new Date(2026, 11, 8, 10, 0)), `We are closed today${tail}`);
+  assert.equal(laterDayNote(new Date(2026, 11, 7, 10, 10)), null);
+  assert.equal(laterDayNote(new Date(2026, 11, 7, 6, 0)), null);
 });
 test('pickup times are the ones the WhatsApp demo offers for the café', () => {
   const step = BUSINESSES.cafe.flows.order.steps.find((s) => s.key === 'time');
@@ -171,6 +182,35 @@ test('stamps: a collected order adds one, a walk-in visit adds one, 10 unlock a 
   assert.equal(canRedeem(s), false);
   for (let i = 0; i < 4; i++) s = reduce(s, { type: 'stampVisit', at: T0 });
   assert.equal(canRedeem(s), true);
+});
+test('stamp words: "1 stamp", "1 more stamp", and never "11 of 10"', () => {
+  assert.equal(stampCount(1), '1 stamp');
+  assert.equal(stampCount(4), '4 stamps');
+  assert.equal(stampsToGo(9), '1 more stamp');
+  assert.equal(stampsToGo(4), '6 more stamps');
+  assert.equal(stampProgress(1), '1 of 10 stamps');
+  assert.equal(stampProgress(9), '9 of 10 stamps');
+  assert.equal(stampProgress(10), '10 stamps, enough for a free drink');
+  assert.equal(stampProgress(11), '11 stamps, enough for a free drink');
+});
+test('a walk-in stamp past 10 is told in words, not "11 of 10"', () => {
+  let s = signedIn();
+  for (let i = 0; i < 7; i++) s = reduce(s, { type: 'stampVisit', at: T0 });
+  assert.equal(s.stamps, 11);
+  assert.equal(myNotes(s)[0].text, 'Mei gave you a stamp for your visit. You now have 11 stamps, enough for a free drink.');
+  assert.ok(allStrings(s).every((x) => !/\b(\d+) of 10\b/.test(x) || Number(x.match(/\b(\d+) of 10\b/)[1]) < 10));
+});
+test('the screens build stamp counts and the later-day note from the shared words', () => {
+  const src = (f) => readFileSync(`apps/kopi-app/${f}`, 'utf8');
+  for (const f of ['app/(customer)/rewards.js', 'app/staff/stamps.js', 'components/ui.js']) {
+    assert.doesNotMatch(src(f), /of \{REWARD\.stamps\}|of \$\{REWARD\.stamps\}|more stamps to go/, f);
+  }
+  assert.match(src('app/(customer)/rewards.js'), /stampCount\(state\.stamps\)/);
+  assert.match(src('app/(customer)/rewards.js'), /stampsToGo\(state\.stamps\)/);
+  assert.match(src('app/staff/stamps.js'), /stampProgress\(state\.stamps\)/);
+  assert.match(src('components/ui.js'), /stampProgress\(stamps\)/);
+  assert.doesNotMatch(src('app/cart.js'), /rest of today/);
+  assert.match(src('app/cart.js'), /laterDayNote\(now\)/);
 });
 test('redeeming takes 10 stamps once, makes a free order, and earns no stamp when collected', () => {
   let s = signedIn();

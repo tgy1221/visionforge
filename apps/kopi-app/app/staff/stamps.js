@@ -1,7 +1,8 @@
 // Staff screen 8, Stamps & promos: a stamp for a walk-in visit, and promos sent to the customer's phone.
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput } from 'react-native';
-import { PROMOS, REWARD } from '../../lib/cafe.js';
+import { PROMOS } from '../../lib/cafe.js';
+import { stampProgress } from '../../lib/state.js';
 import { useApp } from '../../components/store.js';
 import { Button, C, Card, H, Screen, Small } from '../../components/ui.js';
 
@@ -26,7 +27,7 @@ export default function Stamps() {
         <H>Walk-in stamp</H>
         <Small>For a customer who visits without ordering in the app.</Small>
         <Button guard label={`+1 stamp for You (${email})`} onPress={() => dispatch({ type: 'stampVisit' })} />
-        <Small>You: {state.stamps} of {REWARD.stamps} stamps.</Small>
+        <Small>You: {stampProgress(state.stamps)}.</Small>
       </Card>
       <Card>
         <H>Send a promo</H>

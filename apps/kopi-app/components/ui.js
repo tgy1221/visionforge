@@ -2,6 +2,7 @@
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { REWARD } from '../lib/cafe.js';
 import { createGuard } from '../lib/guard.js';
+import { stampProgress } from '../lib/state.js';
 
 const tapGuard = createGuard(800);
 
@@ -88,7 +89,7 @@ export function Button({ label, onPress, kind = 'primary', disabled = false, sma
 export function StampDots({ stamps }) {
   const filled = Math.min(stamps, REWARD.stamps);
   return (
-    <View role="img" aria-label={`${stamps} of ${REWARD.stamps} stamps`} style={s.dots}>
+    <View role="img" aria-label={stampProgress(stamps)} style={s.dots}>
       {Array.from({ length: REWARD.stamps }, (_, i) => (
         <View key={i} style={[s.dot, i < filled && s.dotOn]} />
       ))}
