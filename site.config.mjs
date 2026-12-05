@@ -23,7 +23,7 @@ export const site = {
     ['blog/index.html', 'weekly', '0.9'],
     ['blog/*.html', 'monthly', '0.8'],
   ],
-  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/ads/index.html', 'demos/shop/index.html', 'demos/cafe-3d/index.html', 'demos/teh-tarik/index.html', 'demos/rainy-night/index.html', 'demos/configurator/index.html', 'demos/whatsapp/index.html', 'demos/app/index.html', 'demos/app/expo/index.html'],
+  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/ads/index.html', 'demos/shop/index.html', 'demos/cafe-3d/index.html', 'demos/teh-tarik/index.html', 'demos/rainy-night/index.html', 'demos/configurator/index.html', 'demos/whatsapp/index.html', 'demos/app/index.html', 'demos/app/expo/index.html', 'demos/inspection/index.html'],
 
   // Honesty labels: text each page must contain.
   labelled: {
@@ -47,6 +47,8 @@ export const site = {
     // The mobile app demo page and the Kopi Contoh app's web build it shows.
     'demos/app/index.html': ['made-up business', 'demo app'],
     'demos/app/expo/index.html': ['made-up business', 'demo app'],
+    // The AOI inspection demo: a made-up factory, and its AI scores are written into the page, not computed.
+    'demos/inspection/index.html': ['made-up business', 'made-up scores'],
   },
 
   // Overclaims: phrases a page must not use (case-insensitive) — physics

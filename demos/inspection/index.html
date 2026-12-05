@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AOI review (demo) — a made-up factory by Vision Forge</title>
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="Made-up demo: an AI re-check after the AOI machine. Move one slider and see how many flagged boards still go to people, and how many real defects slip through." />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#16181b" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <style>
+    :root { --bg: #16181b; --panel: #1f2226; --panel-2: #262a30; --line: #343940; --text: #eceef1; --mute: #a3a9b1;
+      --green: #62cc86; --amber: #ffb020; --missed-bg: #353025; --mono: ui-monospace, monospace; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; -webkit-text-size-adjust: 100%; }
+    a { color: inherit; text-underline-offset: 3px; }
+    button, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+    .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+    .demo-banner { display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: center; padding: 8px 16px; background: #0f1012;
+      border-bottom: 1px solid var(--line); font-size: 12.5px; line-height: 1.45; text-align: center; }
+    .demo-banner a { color: var(--amber); font-weight: 600; }
+
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+    .intro { padding-top: 24px; padding-bottom: 20px; }
+    .kicker { font-family: var(--mono); font-size: 12.5px; color: var(--mute); }
+    h1 { margin-top: 8px; max-width: 24ch; font-size: clamp(1.45rem, 5vw, 2.4rem); line-height: 1.15; font-weight: 700; }
+    .lede { margin-top: 10px; max-width: 62ch; font-size: 16px; }
+    .honest { margin-top: 8px; max-width: 62ch; font-size: 14px; color: var(--mute); }
+
+    /* The summary and the slider: one compact block, sticky while the list scrolls */
+    .controls { margin: 0 -16px; padding: 10px 16px 12px; background: var(--panel); border-block: 1px solid var(--line); }
+    .summary p { line-height: 1.35; font-variant-numeric: tabular-nums; }
+    .today { font-size: 12.5px; color: var(--mute); }
+    #with-ai { min-height: 2.7em; font-size: 15px; font-weight: 700; } /* room for two lines, so the slider never jumps */
+    #missed { padding-left: 8px; border-left: 3px solid transparent; font-size: 15px; font-weight: 700; }
+    #missed.warn { color: var(--amber); border-left-color: var(--amber); }
+    #cleared { min-height: 2.7em; font-size: 12.5px; color: var(--mute); }
+    .slider { margin-top: 6px; }
+    .slider-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+    .slider-head label { font-size: 12.5px; line-height: 1.35; }
+    #threshold-out { flex: none; font-family: var(--mono); font-size: 19px; font-weight: 700; line-height: 1.2; color: var(--green); }
+    #threshold { display: block; width: 100%; height: 30px; accent-color: var(--green); cursor: pointer; background: transparent; }
+    .hint { font-size: 12px; line-height: 1.4; color: var(--mute); }
+
+    /* The board list */
+    .boards-head { margin-top: 20px; }
+    .boards-head h2 { font-size: 16px; }
+    .boards-head p, .noscript { font-size: 13px; color: var(--mute); }
+    .noscript { margin-top: 10px; }
+    #boards { list-style: none; display: grid; gap: 6px; margin-top: 10px; padding-bottom: 8px; }
+    .row button { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: center; width: 100%; min-height: 44px;
+      padding: 8px; border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 8px; background: var(--panel);
+      text-align: left; cursor: pointer; }
+    .row button:hover { background: var(--panel-2); }
+    .pic svg { display: block; width: 96px; height: 72px; border-radius: 4px; }
+    .info { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'id verdict' 'aoi aoi' 'score score' 'truth truth';
+      gap: 1px 8px; font-size: 13.5px; line-height: 1.3; }
+    .id { grid-area: id; font-size: 12px; color: var(--mute); }
+    .aoi { grid-area: aoi; }
+    .score { grid-area: score; display: flex; align-items: center; gap: 6px; }
+    .score .k { font-size: 12px; color: var(--mute); }
+    .bar { flex: 1; max-width: 160px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+    .bar span { display: block; height: 100%; background: var(--green); }
+    .truth { grid-area: truth; color: var(--mute); }
+    .row[data-real] .truth { color: var(--text); font-weight: 600; }
+    .verdict { grid-area: verdict; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+    .row[data-verdict='to-people'] button { border-left-color: var(--green); }
+    .row[data-verdict='to-people'] .verdict { color: var(--green); }
+    .row[data-verdict='cleared'] button { background: var(--bg); }
+    .row[data-verdict='cleared'] button:hover { background: var(--panel); }
+    .row[data-verdict='cleared'] .verdict { color: var(--mute); }
+    .row[data-verdict='cleared'] .bar span { background: var(--mute); }
+    .row[data-verdict='missed'] button { border-color: var(--amber); background: var(--missed-bg); }
+    .row[data-verdict='missed'] .verdict { color: var(--amber); }
+
+    /* The cut line between the boards sent to people and the boards the AI cleared */
+    .cut { display: flex; align-items: center; gap: 8px; padding: 6px 0; color: var(--amber); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .cut::before, .cut::after { content: ''; flex: 1; min-width: 12px; border-top: 2px dashed var(--amber); }
+    .cut b { font-size: 13px; }
+
+    /* How a real project works */
+    #real-project { margin-top: 28px; padding: 24px 0 48px; border-top: 1px solid var(--line); }
+    #real-project h2 { font-size: 20px; }
+    #real-project ol { display: grid; gap: 8px; max-width: 62ch; margin-top: 12px; padding-left: 1.4em; }
+    .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .links a { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 8px;
+      font-weight: 600; text-decoration: none; }
+    .links a:hover { background: var(--panel-2); }
+    .links a.primary { background: var(--amber); border-color: var(--amber); color: var(--bg); }
+    .links a.primary:hover { background: #ffc24d; }
+
+    /* The close-up */
+    dialog { width: calc(100% - 24px); max-width: 560px; max-height: calc(100% - 24px); margin: auto; padding: 0; overflow: auto;
+      border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); }
+    dialog::backdrop { background: rgb(0 0 0 / 0.72); }
+    .dlg { padding: 12px 16px 18px; }
+    .dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .dlg-head h2 { font-size: 18px; }
+    #detail-close { min-width: 44px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px;
+      background: var(--panel-2); font-weight: 600; cursor: pointer; }
+    #detail-body svg { display: block; width: 100%; height: auto; margin-top: 10px; border-radius: 6px; }
+    .legend { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--mute); }
+    .swatch { flex: none; width: 24px; border-top: 2px dashed var(--amber); }
+    #detail-body dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; margin-top: 12px; font-size: 14.5px; }
+    #detail-body dt { color: var(--mute); }
+    #detail-body dd[data-verdict='to-people'] { color: var(--green); font-weight: 700; }
+    #detail-body dd[data-verdict='missed'] { color: var(--amber); font-weight: 700; }
+    .note { margin-top: 12px; font-size: 15px; }
+
+    /* Phones held upright: the controls stay in view while the list scrolls */
+    @media (max-width: 899px) and (min-height: 480px) {
+      html { scroll-padding-top: 17rem; } /* a row reached with Tab is not hidden under the controls */
+      .controls { position: sticky; top: 0; z-index: 5; }
+    }
+    /* Wide screens: the controls in a sticky side column, the list beside them */
+    @media (min-width: 900px) {
+      .wrap { padding: 0 32px; }
+      .intro { padding-top: 40px; padding-bottom: 28px; }
+      .review { display: grid; grid-template-columns: 330px minmax(0, 680px); gap: 32px; align-items: start; }
+      .controls { margin: 0; padding: 16px 18px 18px; border: 1px solid var(--line); border-radius: 12px; }
+      .boards-head { margin-top: 0; }
+    }
+    @media (min-width: 900px) and (min-height: 560px) {
+      .controls { position: sticky; top: 16px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .row button, .bar span { transition: background-color 0.2s, border-color 0.2s; }
+      .verdict { transition: color 0.2s; }
+      .cut { animation: cut-in 0.25s ease-out; }
+      @keyframes cut-in { from { opacity: 0; transform: scaleX(0.9); } }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-banner" role="note">
+    <span>Demo by Vision Forge — a made-up business, not a real one. Made-up boards and made-up scores: no AI runs in this page.</span>
+    <a href="../../index.html#work">Back to Vision Forge →</a>
+  </div>
+
+  <header class="intro wrap">
+    <p class="kicker">Kilang Contoh · Line 3 · AOI review</p>
+    <h1>24 boards flagged today. Most of them are fine.</h1>
+    <p class="lede">The AOI machine flags anything that looks off, so today people re-check every flagged board by hand. Here each board
+      also has an AI score: how sure the AI is that the defect is real. Move the slider to choose which boards still go to people.</p>
+    <p class="honest">The boards and scores here are made up. In a real project, the scores come from a model trained on that line's own images.</p>
+  </header>
+
+  <main id="main" class="wrap">
+    <div class="review">
+      <section class="controls" aria-label="Review setting">
+        <div class="summary">
+          <p class="today">Today: people re-check all 24</p>
+          <p id="with-ai">With an AI re-check: people check 7</p>
+          <p id="missed">Real defects missed: 0 of 6</p>
+          <p id="cleared">The AI cleared 17 boards, all false calls</p>
+        </div>
+        <div class="slider">
+          <div class="slider-head">
+            <label for="threshold">Send a board to people when its AI score is at least</label>
+            <output id="threshold-out" for="threshold" aria-hidden="true">50%</output>
+          </div>
+          <input type="range" id="threshold" min="0" max="100" step="5" value="50" aria-valuetext="50 percent" />
+          <p class="hint">50 keeps a safety margin. A real line sets it with its quality team, on images held out from training.</p>
+        </div>
+        <p id="announce" class="sr-only" aria-live="polite"></p>
+      </section>
+
+      <section class="boards" aria-labelledby="boards-h">
+        <div class="boards-head">
+          <h2 id="boards-h">Flagged boards, highest AI score first</h2>
+          <p>Tap a board to see it up close.</p>
+        </div>
+        <noscript><p class="noscript">This demo needs JavaScript to show the boards and move the slider.</p></noscript>
+        <ol id="boards"></ol>
+      </section>
+    </div>
+
+    <section id="real-project" aria-labelledby="real-project-h">
+      <h2 id="real-project-h">How a real project works</h2>
+      <ol>
+        <li>We train on your own line's images, passes and fails.</li>
+        <li>Rare defects get synthetic examples, so the model still sees enough of them.</li>
+        <li>The threshold is set with your quality team, on images held out from training, so missed defects stay within your limit.</li>
+        <li>It runs next to your existing AOI, not instead of it.</li>
+      </ol>
+      <p class="links">
+        <a href="../../index.html#work">See the case study</a>
+        <a class="primary" href="../../index.html#contact">Talk about your line</a>
+      </p>
+    </section>
+  </main>
+
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="dlg">
+      <div class="dlg-head">
+        <h2 id="detail-title">Board</h2>
+        <button type="button" id="detail-close">Close</button>
+      </div>
+      <div id="detail-body"></div>
+    </div>
+  </dialog>
+
+  <script type="module" src="ui.js"></script>
+</body>
+</html>
