@@ -20,13 +20,13 @@ const f = (v) => +v.toFixed(1);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const rect = (x, y, w, h, fill, extra = '') => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${fill}" ${extra}/>`;
 const oval = (x, y, rx, ry, fill, extra = '') => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="${fill}" ${extra}/>`;
-const glare = (x, y, rx, ry) => oval(x, y, rx, ry, '#fff', 'opacity="0.28"') + oval(x, y, rx * 0.55, ry * 0.5, '#fff', 'opacity="0.55"');
+const glare = (x, y, rx, ry, core = 0.55, halo = 0.28) => oval(x, y, rx, ry, '#fff', `opacity="${halo}"`) + oval(x, y, rx * 0.55, ry * 0.5, '#fff', `opacity="${core}"`);
 const speck = (x, y, r) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="#bdb8ad" stroke="#6f6b63" stroke-width="0.8"/>`;
 
 const WHAT = {
   bridge: (b) => `${b.glare ? 'a small blob of solder joins two leads, half hidden by glare' : 'a big blob of solder joins two leads'}`,
   missing: () => 'two bare pads with a little paste and no part on them',
-  tombstone: (b) => (b.id === 'B21' ? 'the part is barely tipped up on its end on one pad' : 'the part stands up on its end on one pad'),
+  tombstone: (b) => (b.id === 'B21' ? 'the left end of the part is lifted off its pad, barely tipped up on its end, with bare paste showing on that pad' : 'the part stands up on its end on one pad'),
   dust: (b) => (b.id === 'B07' ? 'a loose fibre lies across two leads' : b.scene === 'leads' ? 'a speck of dust beside the leads' : 'a speck of dust near the part'),
   glare: (b) => `a soft white glare ${b.scene === 'leads' ? 'between two leads' : 'on a shiny joint'}`,
   shift: () => 'the part is shifted a little to one side but still sits on both pads',
@@ -51,9 +51,10 @@ function chip(b, rand, tint) {
     for (const [x, y] of PADS) o.push(rect(x + 4, y + 7, 16, 18, PASTE, 'rx="4" stroke="#5b5e63"') + oval(x + 10, y + 13, 4, 3, '#c4c6ca'));
   } else if (k === 'tombstone') {
     o.push(rect(90, 51, 14, 18, SOLDER, 'opacity="0.9"'), rect(54, 51, 14, 18, PASTE, 'rx="4"'));
-    if (b.id === 'B21') { // nearly flat: tilted a few degrees about its right end, left end raised over a dark shadow
-      o.push(rect(56, 58, 46, 20, '#000', 'opacity="0.6"'));
-      o.push(`<g transform="rotate(-5 102 60)">` + rect(58, 48, 44, 20, tint, `stroke="${EDGE}"`) + rect(56, 48, 7, 20, SOLDER, `stroke="${EDGE}" stroke-width="0.8"`) + rect(97, 48, 7, 20, SOLDER, `stroke="${EDGE}" stroke-width="0.8"`) + '</g>');
+    if (b.id === 'B21') { // nearly flat: the left end is raised off its pad (brighter, shorter terminal, dark gap, bare paste, soft shadow)
+      o.push(rect(56, 62, 44, 12, '#000', 'opacity="0.35" rx="6"'));
+      o.push(rect(66, 48, 36, 20, tint, `stroke="${EDGE}"`) + rect(64, 48, 6, 18, '#fff', `stroke="${EDGE}" stroke-width="0.8"`) + rect(97, 48, 7, 20, SOLDER, `stroke="${EDGE}" stroke-width="0.8"`));
+      o.push(rect(60, 67, 12, 3, '#000', 'opacity="0.85"'));
     } else { // standing on its end: a short square post with a long shadow thrown across the left pad
       o.push(`<path d="M96 46L58 56V84L96 74Z" fill="#000" opacity="0.65"/>`);
       o.push(rect(88, 46, 18, 28, tint, `stroke="${EDGE}"`), rect(91, 50, 12, 14, SOLDER, `stroke="${EDGE}" stroke-width="0.8"`));
@@ -63,7 +64,7 @@ function chip(b, rand, tint) {
     o.push(joints, part(dx, dy));
   } else {
     o.push(joints, part(0, 0));
-    if (k === 'dust') { const x = 62 + rand() * 36, y = 30 + rand() * 6; o.push(speck(x, y, 4), speck(x + 7, y + 4, 2.8), speck(x - 6, y + 3, 2.2)); focus = [x - 14, y - 12, 28, 28]; }
+    if (k === 'dust') { const x = 62 + rand() * 36, y = 30 + rand() * 6; o.push(speck(x, y, 4), speck(x + 7, y + 4, 2.8), speck(x - 6, y + 3, 2.4)); focus = [x - 14, y - 12, 28, 28]; }
     if (k === 'glare') { const x = 100 + rand() * 6, y = 54 + rand() * 6; o.push(glare(x, y, 13, 9)); focus = [x - 14, y - 12, 28, 24]; }
     if (k === 'ink') {
       const x = 40 + rand() * 6, y = 36 + rand() * 4;
@@ -74,7 +75,7 @@ function chip(b, rand, tint) {
   // close-up: zoom about the centre so the pads and part fill about two thirds of the frame
   const z = (v, c) => c + (v - c) * ZOOM;
   focus = [z(focus[0], 80), z(focus[1], 60), focus[2] * ZOOM, focus[3] * ZOOM];
-  return { svg: `<g transform="translate(80 60) scale(${ZOOM}) translate(-80 -60)">${o.join('')}</g>`, focus, turns: rand() < 0.5 };
+  return { svg: `<g transform="translate(80 60) scale(${ZOOM}) translate(-80 -60)">${o.join('')}</g>`, focus, turns: rand() < 0.5 && b.id !== 'B21' }; // B21 stays flat so "left end" is true
 }
 
 // Leads scene: body edge at the top, five leads on pads. A pair (i, i+1) holds the flagged spot.
@@ -84,11 +85,11 @@ function leads(b, rand, tint) {
   for (let i = 0; i < 5; i++) o.push(rect(cx(i) - 6, 48, 12, 44, TIN, `stroke="${EDGE}" rx="2"`), rect(cx(i) - 4, 40, 8, 40, SOLDER, `stroke="${EDGE}" stroke-width="0.8" rx="2"`));
   let focus = [mx - 24, my - 18, 48, 36];
   const k = b.kind;
-  if (k === 'bridge') o.push(oval(mx, my, b.glare ? 13 : 16, b.glare ? 3.5 : 7, '#f7f8fa', 'stroke="#6f737a" stroke-width="1"'));
+  if (k === 'bridge') o.push(oval(mx, my, b.glare ? 13 : 16, b.glare ? 3.5 : 7, b.glare ? '#b8bcc4' : '#f7f8fa', 'stroke="#6f737a" stroke-width="1"'));
   if (k === 'dust' && b.id === 'B07') o.push(`<path d="M${f(mx - 30)} ${my - 8}Q${f(mx)} ${my + 8} ${f(mx + 30)} ${my - 4}" fill="none" stroke="#6f6b63" stroke-width="4" stroke-linecap="round"/><path d="M${f(mx - 30)} ${my - 8}Q${f(mx)} ${my + 8} ${f(mx + 30)} ${my - 4}" fill="none" stroke="${FIBRE}" stroke-width="2.4" stroke-linecap="round"/>`);
-  else if (k === 'dust') { const x = rand() < 0.5 ? 150 - rand() * 3 : 8 + rand() * 3, y = 66 + rand() * 8; o.push(speck(x, y, 3), speck(x + 5, y + 4, 2)); focus = [Math.min(x - 14, 132), y - 14, 28, 28]; }
+  else if (k === 'dust') { const right = rand() < 0.5, d = right ? -1 : 1, x = right ? 146 - rand() * 2 : 14 + rand() * 2, y = 62 + rand() * 8; o.push(speck(x, y, 7), speck(x + d * 10, y + 8, 5), speck(x + d * 3, y - 9, 4)); focus = [Math.min(x - 14, 132), y - 14, 28, 28]; }
   if (k === 'glare') o.push(glare(mx, my - 2, 18, 9));
-  if (b.glare) o.push(glare(mx, my, 16, 8));
+  if (b.glare) o.push(glare(mx + 6, my, 20, 9, 0.85, 0.4));
   return { svg: o.join(''), focus, turns: false };
 }
 

@@ -93,3 +93,15 @@ test('the page and its scripts avoid the overclaims', () => {
     for (const phrase of site.overclaims[PAGE]) assert.ok(!text.includes(phrase), `${f}: ${phrase}`);
   }
 });
+
+test('review finding 6: the real-project points make no promise about limits', () => {
+  assert.ok(!root.text.includes('stay within your limit'));
+  assert.ok(root.querySelector('#real-project').text.includes('checked against your limit'));
+});
+test('review finding 5: the phone intro is one short sentence plus the honesty line', () => {
+  const intro = root.querySelector('.intro');
+  assert.equal(intro.querySelectorAll('p').length, 3); // kicker, lede, honesty line
+  assert.ok(root.querySelector('.lede').text.trim().length <= 80);
+  assert.ok(root.querySelector('.honest').text.includes('made up'));
+  assert.ok(root.querySelector('.honest').text.includes("line's own images"));
+});

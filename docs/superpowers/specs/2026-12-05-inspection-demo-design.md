@@ -4,13 +4,12 @@ Size: a project (one new demo page, pure logic modules with tests, two links on 
 marked "(call)".
 
 ## Why
-Every product line on the site should have something a prospect can click. The last one with nothing is
-**01 Industrial Vision Systems** on the home page (defect classification, AOI optimisation, false-escape reduction).
-Its only evidence is the anonymised case study: an AOI line flagged too many good boards, so people had to
+**01 Industrial Vision Systems** on the home page (defect classification, AOI optimisation, false-escape reduction)
+has no interactive demo yet. Its only evidence is the anonymised case study: an AOI line flagged too many good boards, so people had to
 re-inspect them by hand, and a learned classifier cut those false calls.
 
-The people this is for are process, test and quality engineers at semiconductor and electronics factories, reached
-by LinkedIn messages, opening the link on a phone. In under a minute they should get: "the AOI machine flags lots of
+The people this is for are process, test and quality engineers at semiconductor and electronics factories, opening
+the page on a phone. In under a minute they should get: "the AOI machine flags lots of
 good boards; an AI re-check clears most of them, so people only look at the few that matter, and I decide how much
 risk of a missed defect I accept." Then they should know how to talk to Vision Forge about their own line.
 
@@ -126,8 +125,8 @@ Each board: `id` ("B01"…"B24"), `kind`, `truth` (`real` or `false-call`), `aoi
    around the flagged spot, the AOI call, the AI score, the truth and the note. Esc and a Close button close it;
    focus returns to the row.
 7. **How a real project works** (4 short points): we train on your own line's images, passes and fails; rare defects
-   get synthetic examples; the threshold is set with your quality team on images held out from training, so missed
-   defects stay within your limit; it runs next to your existing AOI, not instead of it. Then two links: "See the
+   get synthetic examples; the threshold is set with your quality team, and checked
+   against your limit on images held out from training; it runs next to your existing AOI, not instead of it. Then two links: "See the
    case study" (`../../index.html#work`) and "Talk about your line" (`../../index.html#contact`). No mailto, no
    phone.
 

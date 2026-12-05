@@ -10,7 +10,7 @@ const REAL_KINDS = ['bridge', 'missing', 'tombstone'];
 
 // id number, kind, scene, score, what the camera called it, what is really there
 const ROWS = [
-  [1, 'dust', 'chip', 9, 'Foreign material', 'A speck of dust on the lens. The joints underneath are fine.'],
+  [1, 'dust', 'chip', 9, 'Foreign material', 'A speck of dust on the board, away from the joints.'],
   [2, 'shift', 'chip', 24, 'Off position', 'The part sits a hair to one side, well within tolerance.'],
   [3, 'bridge', 'leads', 97, 'Possible bridge', 'A clear solder bridge joins two leads.'],
   [4, 'glare', 'chip', 7, 'Excess solder', 'A bright reflection off a smooth joint. The solder amount is normal.'],

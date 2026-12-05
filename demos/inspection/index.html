@@ -25,11 +25,11 @@
     .demo-banner a { color: var(--amber); font-weight: 600; }
 
     .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
-    .intro { padding-top: 24px; padding-bottom: 20px; }
+    .intro { padding-top: 14px; padding-bottom: 14px; }
     .kicker { font-family: var(--mono); font-size: 12.5px; color: var(--mute); }
     h1 { margin-top: 8px; max-width: 24ch; font-size: clamp(1.45rem, 5vw, 2.4rem); line-height: 1.15; font-weight: 700; }
-    .lede { margin-top: 10px; max-width: 62ch; font-size: 16px; }
-    .honest { margin-top: 8px; max-width: 62ch; font-size: 14px; color: var(--mute); }
+    .lede { margin-top: 6px; max-width: 62ch; font-size: 15px; }
+    .honest { margin-top: 4px; max-width: 62ch; font-size: 13px; line-height: 1.4; color: var(--mute); }
 
     /* The summary and the slider: one compact block, sticky while the list scrolls */
     .controls { margin: 0 -16px; padding: 10px 16px 12px; background: var(--panel); border-block: 1px solid var(--line); }
@@ -120,6 +120,8 @@
     @media (min-width: 900px) {
       .wrap { padding: 0 32px; }
       .intro { padding-top: 40px; padding-bottom: 28px; }
+      .lede { font-size: 16px; }
+      .honest { font-size: 14px; }
       .review { display: grid; grid-template-columns: 330px minmax(0, 680px); gap: 32px; align-items: start; }
       .controls { margin: 0; padding: 16px 18px 18px; border: 1px solid var(--line); border-radius: 12px; }
       .boards-head { margin-top: 0; }
@@ -143,10 +145,9 @@
 
   <header class="intro wrap">
     <p class="kicker">Kilang Contoh · Line 3 · AOI review</p>
-    <h1>24 boards flagged today. Most of them are fine.</h1>
-    <p class="lede">The AOI machine flags anything that looks off, so today people re-check every flagged board by hand. Here each board
-      also has an AI score: how sure the AI is that the defect is real. Move the slider to choose which boards still go to people.</p>
-    <p class="honest">The boards and scores here are made up. In a real project, the scores come from a model trained on that line's own images.</p>
+    <h1>24 boards flagged today. Most are fine.</h1>
+    <p class="lede">Move the slider to choose which boards still go to people.</p>
+    <p class="honest">Boards and scores here are made up. A real project scores boards with a model trained on that line's own images.</p>
   </header>
 
   <main id="main" class="wrap">
@@ -184,7 +185,7 @@
       <ol>
         <li>We train on your own line's images, passes and fails.</li>
         <li>Rare defects get synthetic examples, so the model still sees enough of them.</li>
-        <li>The threshold is set with your quality team, on images held out from training, so missed defects stay within your limit.</li>
+        <li>The threshold is set with your quality team, and checked against your limit on images held out from training.</li>
         <li>It runs next to your existing AOI, not instead of it.</li>
       </ol>
       <p class="links">

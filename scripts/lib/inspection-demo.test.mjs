@@ -134,3 +134,33 @@ test('descriptions name the board and what is drawn', () => {
     assert.ok(!d.includes('"') && !d.includes('<') && !d.includes('&'), b.id);
   }
 });
+
+// Fixes from the whole-branch review
+test('review finding 1: B15 shows a small silver bridge half covered by a bright glare', () => {
+  const s = boardSvg(byId('B15'));
+  const opacities = [...s.matchAll(/<ellipse[^>]*fill="#fff"[^>]*opacity="([\d.]+)"/g)].map((m) => +m[1]);
+  assert.ok(opacities.some((o) => o >= 0.7), `glare opacities ${opacities}`);
+  const bridge = s.match(/<ellipse[^>]*fill="(#[0-9a-f]{6})"[^>]*stroke="#6f737a"/);
+  assert.ok(bridge, 'bridge ellipse');
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(bridge[1].slice(i, i + 2), 16));
+  assert.ok(Math.min(r, g, b) < 0xd0, `bridge fill ${bridge[1]} is not near-white`);
+  // B03 stays a plain bridge: no white glare over it
+  assert.ok(!/fill="#fff"/.test(boardSvg(byId('B03'))));
+});
+test('review finding 2: every dust speck is big enough to see at 96 px', () => {
+  for (const b of BOARDS.filter((x) => x.kind === 'dust' && x.id !== 'B07')) {
+    const s = boardSvg(b);
+    const zoom = s.includes('scale(1.75)') ? 1.75 : 1;
+    const rs = [...s.matchAll(/<circle[^>]*r="([\d.]+)"[^>]*fill="#bdb8ad"/g)].map((m) => +m[1] * zoom);
+    assert.ok(rs.length >= 2, b.id);
+    for (const r of rs) assert.ok(r >= 4, `${b.id} speck r ${r}`);
+  }
+});
+test('review finding 3: B21 is lifted at one end, not rotated in the plane', () => {
+  assert.ok(!boardSvg(byId('B21')).includes('rotate('));
+  assert.match(describeBoard(byId('B21')), /lifted/);
+  assert.match(describeBoard(byId('B21')), /off its pad/);
+});
+test('review finding 4: no board note blames the lens', () => {
+  for (const b of BOARDS) assert.ok(!/lens/i.test(b.note), b.id);
+});
