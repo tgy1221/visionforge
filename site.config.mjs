@@ -61,6 +61,8 @@ export const site = {
     '3d-4d.html': ['guaranteed', 'perfect', 'indistinguishable', 'production-ready', 'production ready', 'medical-grade', 'clinically'],
     // 3D runs on most phones, not all, and nothing promises results.
     'interactive-3d.html': ['guaranteed', 'go viral', 'goes viral', 'any phone', 'every phone', 'all phones', 'any device', 'photorealistic'],
+    // The inspection demo is made-up scores, so nothing may sound guaranteed or like the real project's result.
+    'demos/inspection/index.html': ['guaranteed', 'never misses', 'zero escapes', '100% accurate', '+15%', 'production-ready', 'production ready'],
   },
 };
 

@@ -65,3 +65,31 @@ test('site.config lists the page as unlisted and labelled', () => {
   assert.ok(site.unlisted.includes(PAGE));
   assert.deepEqual(site.labelled[PAGE], ['made-up business', 'made-up scores']);
 });
+
+test('the home page links the demo from card 01 and the defect classification package', () => {
+  const home = parse(read('index.html'));
+  const sel = 'a[href="demos/inspection/"]';
+  const card = home.querySelectorAll('article').find((a) => a.querySelector('h3')?.text.trim() === 'Industrial Vision Systems');
+  const pkg = home.querySelectorAll('article').find((a) => a.querySelector('h4')?.text.trim() === 'Defect Classification Improvement');
+  for (const [name, article] of [['card 01', card], ['package', pkg]]) {
+    assert.ok(article, name);
+    const links = article.querySelectorAll(sel);
+    assert.equal(links.length, 1, name);
+    assert.equal(links[0].text.trim(), 'Try the inspection demo →', name);
+    assert.equal(links[0].getAttribute('target'), '_blank', name);
+    assert.equal(links[0].getAttribute('rel'), 'noopener noreferrer', name);
+  }
+  assert.equal(home.querySelectorAll(sel).length, 2);
+  const study = home.querySelectorAll('article').find((a) => a.querySelector('h3')?.text.includes('AOI Defect Classification'));
+  assert.ok(study, 'case study');
+  assert.equal(study.querySelectorAll(sel).length, 0);
+});
+
+test('the page and its scripts avoid the overclaims', () => {
+  assert.deepEqual(site.overclaims[PAGE], ['guaranteed', 'never misses', 'zero escapes', '100% accurate', '+15%',
+    'production-ready', 'production ready']);
+  for (const f of ['index.html', 'boards.js', 'review.js', 'draw.js', 'ui.js']) {
+    const text = read(`demos/inspection/${f}`).toLowerCase();
+    for (const phrase of site.overclaims[PAGE]) assert.ok(!text.includes(phrase), `${f}: ${phrase}`);
+  }
+});
