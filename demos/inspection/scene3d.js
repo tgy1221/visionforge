@@ -1,40 +1,25 @@
 // The 3D sorting scene at the top of the AOI review demo (three.js; start3d.js loads it with a dynamic import, so the
 // page works without it): the AOI machine at the back, its belt, and two trays, "To people" and "Cleared", holding the
-// 24 boards. Each board's top is its own drawing from draw.js, so the scene and the list match. Where everything sits
-// comes from layout.js. There is no render loop: a frame is drawn after setup, a threshold change and a resize.
+// 24 boards (built in scene-parts.js). Where everything sits comes from layout.js.
+// Motion: on load the boards come out of the machine, along the belt and into their slots; on a slider change only the
+// boards whose tray changes fly across; a board that becomes missed has its marker pulse. All of it runs on the scene's
+// own clock, which moves only on drawn frames. Frames are drawn only while something moves, and after a resize, a hover
+// or a pixel-ratio change; never while the tab is hidden or the scene is off screen.
 import * as THREE from 'three';
-import { pickTier, wantsAntialias } from '../cafe-3d/perf.js';
-import { COLS, ROWS, PITCH, BOARD, TRAY_X, TRAY_Z, placement, boardXZ, signText, fitDistance } from './layout.js';
-import { boardSvg } from './draw.js';
+import { pickTier, createGovernor, wantsAntialias } from '../cafe-3d/perf.js';
+import { BOARD, TRAY_X, TRAY_Z, MOVE_MS, INTRO_RIDE_MS, TAP_RADIUS_PX, placement, boardXZ, moves, introSchedule, arcPoint, pickNearest, fitDistance } from './layout.js';
+import { TRAYS, TRAY_W, TRAY_D, RIM, FLOOR_Y, MACHINE, MACHINE_FRONT, BELT, SIGN, SIN, COS, addSet, addBoards, loadAtlas } from './scene-parts.js';
 
 const MAX_DPR = { low: 1.5, mid: 2, high: 2 };
-const SHADOW_SIZE = { mid: 1024, high: 2048 }; // the low tier draws no shadows
-const TRAYS = ['people', 'cleared'];
-const RIM_COLOUR = { people: '#62cc86', cleared: '#5b6068' };
-const SIGN_INK = { people: '#62cc86', cleared: '#d4d8dd' };
-const AMBER = '#ffb020';
-const ATLAS = { cols: 6, rows: 4 }; // one tile per board
 
-// Sizes in tray units: a slot is PITCH.x by PITCH.z, a board BOARD.w by BOARD.d and BOARD.h thick
-const TRAY_W = COLS * PITCH.x, TRAY_D = ROWS * PITCH.z; // inside of a tray
-const RIM = { t: 0.08, h: 0.16 };
-const FLOOR_Y = 0.04; // top of a tray's floor, where the boards lie
-const MACHINE = { w: 3.2, h: 1.4, d: 1.4, z: -3.5 };
-const MACHINE_FRONT = MACHINE.z + MACHINE.d / 2;
-const BELT = { w: 1, h: 0.12, from: MACHINE_FRONT - 0.3, to: 0 }; // from inside the machine to between the trays
-const MARK = { frame: 0.12, stick: 0.7, ball: 0.14 }; // a missed board: frame margin, stick height, ball radius
-
-// The camera is fixed: 45° above the front, looking at TARGET. No orbit, no zoom.
+// The camera is fixed: 45° above the front (ELEV in scene-parts.js), looking at TARGET. No orbit, no zoom.
 const FOV = 35;
-const ELEV = Math.PI / 4, SIN = Math.sin(ELEV), COS = Math.cos(ELEV);
 const TARGET = new THREE.Vector3(0, 0, 0);
 const FIT = 0.94; // every key point stays inside 94% of the view's half width and half height
 
-// A sign stands in front of each tray, square to the camera, far enough forward that it never covers the front row
-const SIGN = { w: 4.4, h: 1.1, z: TRAY_Z + TRAY_D / 2 + 1.14 };
-SIGN.y = 0.03 + (SIGN.h / 2) * COS; // its bottom edge just above the floor
-
-// What must stay in view: each tray's outer corners, each sign's corners and the machine's top corners
+// What must stay in view: each tray's outer corners, each sign's corners and the machine's top corners. A board in the
+// air (an arc, a hover lift, a pulsing marker) stays well inside these at every aspect from 1.3 to 4.5: the arcs peak
+// between the trays, far below the machine's top.
 const KEY_POINTS = [];
 for (const tray of TRAYS) {
   for (const sx of [-1, 1]) {
@@ -60,63 +45,36 @@ function cameraDistance(aspect) {
   return d;
 }
 
-/** A board's top: a plane whose UVs pick tile `i` of the atlas, the drawing's top edge towards the machine. */
-function tileGeometry(i) {
-  const geo = new THREE.PlaneGeometry(BOARD.w, BOARD.d).rotateX(-Math.PI / 2);
-  const col = i % ATLAS.cols, row = Math.floor(i / ATLAS.cols);
-  const inset = 0.01; // a hair inside the tile, so a neighbour never bleeds in at small sizes
-  const u0 = (col + inset) / ATLAS.cols, u1 = (col + 1 - inset) / ATLAS.cols;
-  const v0 = 1 - (row + 1 - inset) / ATLAS.rows, v1 = 1 - (row + inset) / ATLAS.rows; // the canvas's top row is v = 1
-  const uv = geo.attributes.uv;
-  for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) * (u1 - u0), v0 + uv.getY(k) * (v1 - v0));
-  return geo;
-}
+// Motion, in scene seconds
+const MOVE_S = MOVE_MS / 1000, RIDE_S = INTRO_RIDE_MS / 1000;
+const MAX_STEP_S = 1 / 30; // the scene clock never moves more than this in one frame
+const REST_Y = FLOOR_Y + BOARD.h / 2; // a board's centre, lying in a tray
+const BELT_Y = BELT.h + BOARD.h / 2; // a board's centre, on the belt
+const OPENING_Z = MACHINE_FRONT - BOARD.d / 2; // a board just inside the machine, behind its opening
+const BELT_END = { x: 0, y: BELT_Y, z: BELT.to - BOARD.d / 2 };
+const ON_BELT = 0.4; // the share of the intro ride spent sliding along the belt; the rest is the arc into the slot
+const ARC = { intro: 0.9, move: 1.2 }; // how high a board rises above the straight line, mid-way
+const PULSE = { s: 0.8, grow: 0.35 }; // the marker grows to 1.35× and back, twice, in 0.8 s
+const LIFT = BOARD.h * 2; // a board under the mouse rises this much
+const TAP_SLOP_PX = 6; // a pointer that moves this far is a drag or a scroll, not a tap
 
-/** A flat rectangular frame lying on the floor: outer size w × d, hole wi × di. */
-function frameGeometry(w, d, wi, di) {
-  const rect = (path, hw, hd) => path.moveTo(-hw, -hd).lineTo(hw, -hd).lineTo(hw, hd).lineTo(-hw, hd).closePath();
-  const shape = rect(new THREE.Shape(), w / 2, d / 2);
-  shape.holes.push(rect(new THREE.Path(), wi / 2, di / 2));
-  return new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2);
-}
-
-/** One board drawing as a decoded image. */
-async function picture(svg) {
-  const img = new Image();
-  const loaded = new Promise((resolve, reject) => {
-    img.onload = resolve;
-    img.onerror = () => reject(new Error('A board drawing did not load'));
-  });
-  loaded.catch(() => {}); // awaited only if decode() is refused
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  try {
-    await img.decode();
-  } catch {
-    await loaded; // some browsers refuse decode() for SVG; the load event still works there
-  }
-  return img;
-}
-
-const solid = (color, roughness = 0.7) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
-const mesh = (geometry, material, { cast = true, receive = true } = {}) => {
-  const m = new THREE.Mesh(geometry, material);
-  m.castShadow = cast;
-  m.receiveShadow = receive;
-  return m;
-};
-
-// reduceMotion and onPick are part of the signature; the still scene has no motion and no taps.
 export function createSortScene({ canvas, boards, threshold, gpu, quality, reduceMotion, onFirstFrame, onError, onPick }) {
   const isMobile = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
   const tier = pickTier({ isMobile, deviceMemory: navigator.deviceMemory, cores: navigator.hardwareConcurrency, maxTextureSize: gpu?.maxTextureSize, override: quality });
   const shadows = tier !== 'low';
+  const governor = createGovernor({ minDpr: 0.75, maxDpr: Math.min(devicePixelRatio, MAX_DPR[tier]) });
   const ranked = placement(boards, 0).map((p) => p.id); // a board's rank never changes with the threshold
-  const pieces = new Map(); // board id → { group, marks }
-  const signs = {}; // tray → { canvas, texture, n }
+  // Per board id: its meshes; `tray`, where the threshold sends it; `at`, the tray it last landed in (null while still
+  // in the machine); `pos`, where it is (before a hover lift); `flight`, a move under way; `next`, a move waiting for its
+  // start; `pulse`, its marker pulsing.
+  const pieces = new Map();
+  const hits = []; // the board meshes a tap can hit
   const textures = [];
-  let renderer = null, scene = null, camera = null, topMat = null, observer = null;
-  let current = null, ready = false, dead = false, lost = false, queued = false, shownHidden = false, frames = 0;
-  let raf = 0, timer = 0, lostTimer = 0;
+  const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2(), v = new THREE.Vector3();
+  let renderer = null, scene = null, camera = null, topMat = null, signs = null, sizes = null, sight = null;
+  let current = null, intro = !reduceMotion, sceneTime = 0, hovered = null, tap = null, picked = null;
+  let ready = false, dead = false, lost = false, onScreen = true, wantFrame = false, scheduled = false, frames = 0;
+  let raf = 0, timer = 0, lostTimer = 0, lastStamp = null;
 
   const fail = (err) => {
     if (dead) return;
@@ -131,39 +89,83 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
     }
   };
 
-  // ------------------------------------------------------------------ drawing on demand
-  function requestRender() {
-    if (queued || dead || lost || !ready) return;
-    queued = true;
-    // The first frame is drawn even in a background tab, where animation frames wait, so the 15 s watchdog in the
-    // page head never removes a scene that works. Every later frame waits for an animation frame.
-    if (!frames && document.hidden) timer = setTimeout(frame, 0);
-    else raf = requestAnimationFrame(frame);
+  // ------------------------------------------------------------------ frames on demand
+  function isMoving() {
+    if (intro) return true;
+    for (const p of pieces.values()) if (p.flight || p.next || p.pulse) return true;
+    return false;
   }
-  function frame() {
-    queued = false;
-    if (dead || lost) return;
+  const canRun = () => ready && !dead && !lost && !document.hidden && onScreen;
+
+  function schedule() {
+    if (scheduled || dead || lost || !ready) return;
+    if (!frames) {
+      // The first frame is drawn at once, even off screen or in a background tab (where animation frames wait), so the
+      // 15 s watchdog in the page head never removes a scene that works. The intro plays on the frames after it.
+      scheduled = true;
+      if (document.hidden) timer = setTimeout(frame, 0);
+      else raf = requestAnimationFrame(frame);
+      return;
+    }
+    if (!canRun() || !(wantFrame || isMoving())) return;
+    scheduled = true;
+    raf = requestAnimationFrame(frame);
+  }
+  /** One frame soon (or once the tab and the scene are back), and more while something moves. */
+  function request() {
+    wantFrame = true;
+    schedule();
+  }
+
+  function draw() {
+    wantFrame = false;
+    renderer.render(scene, camera);
+    if (++frames === 1) onFirstFrame();
+  }
+
+  function frame(stamp) {
+    scheduled = false;
+    if (dead || lost || (frames && !canRun())) {
+      lastStamp = null; // hidden or off screen since this frame was asked for: wait, and don't count the pause
+      return;
+    }
     try {
-      renderer.render(scene, camera);
-      if (++frames === 1) {
-        shownHidden = document.hidden;
-        onFirstFrame();
-      }
+      const now = stamp ?? performance.now();
+      // the time since the previous frame of this run; the first frame of a run (after idle, hidden, off screen) gets 0
+      const dt = lastStamp === null ? 0 : Math.max(0, (now - lastStamp) / 1000);
+      if (lastStamp !== null && dt < 0.25 && governor.sample(dt)) sizeTo(); // a new pixel ratio, before this frame
+      const moved = isMoving();
+      sceneTime += Math.min(dt, MAX_STEP_S);
+      if (intro) stepIntro();
+      stepMoves();
+      if (moved && shadows) renderer.shadowMap.needsUpdate = true;
+      draw();
+      if (document.hidden) wantFrame = true; // drawn in a background tab: draw it again once the tab is in front
+      if (isMoving() && canRun()) {
+        lastStamp = now;
+        schedule();
+      } else lastStamp = null;
     } catch (err) {
       fail(err);
     }
   }
+
   const onVisible = safe(() => {
-    if (document.hidden || !shownHidden) return;
-    shownHidden = false;
-    requestRender(); // the first frame was drawn in a background tab: draw it once more now the tab is in front
+    if (document.hidden) lastStamp = null; // the frame that waits for the tab to come back starts a new run (dt 0)
+    if (document.hidden && scheduled && !frames) {
+      // the first frame was waiting for an animation frame, which a background tab never gives: use a timer instead
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+      scheduled = false;
+    }
+    schedule(); // back in front: finish what is still moving
   });
 
-  const resize = safe(() => {
-    if (dead) return;
+  /** The renderer's pixel ratio and size, and the camera, for the scene box as it is now. False when it has no size. */
+  function sizeTo() {
     const box = canvas.parentElement, w = box.clientWidth, h = box.clientHeight;
-    if (!w || !h) return; // hidden: the plain page is back
-    renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_DPR[tier]));
+    if (!w || !h) return false; // hidden: the plain page is back
+    renderer.setPixelRatio(governor.dpr);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const d = cameraDistance(camera.aspect);
@@ -171,7 +173,14 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
     camera.lookAt(TARGET);
     camera.far = d + 25;
     camera.updateProjectionMatrix();
-    requestRender();
+    camera.updateMatrixWorld(); // taps pick through the camera before the next frame is drawn
+    return true;
+  }
+  const resize = safe(() => {
+    if (dead || !sizeTo()) return;
+    // setSize cleared the canvas: draw now, before the page is painted, so a resize never shows an empty frame
+    if (frames && canRun()) draw();
+    else request();
   });
 
   // A lost context gets 2 s to come back before the plain page returns
@@ -187,183 +196,180 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
     lost = false;
     clearTimeout(lostTimer);
     if (shadows) renderer.shadowMap.needsUpdate = true;
-    requestRender();
+    request();
   });
 
-  // ------------------------------------------------------------------ the scene
-  function addLights() {
-    scene.add(new THREE.HemisphereLight('#eef2f6', '#3a3f46', 1.2)); // a soft fill: light sky, dark floor
-    const key = new THREE.DirectionalLight('#fff4e6', 2.4); // the key, from the right and high up
-    key.position.set(7, 11, 4);
-    if (shadows) {
-      key.castShadow = true;
-      key.shadow.mapSize.set(SHADOW_SIZE[tier], SHADOW_SIZE[tier]);
-      Object.assign(key.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 30 });
-      key.shadow.camera.updateProjectionMatrix();
-      key.shadow.bias = -0.0005;
-      key.shadow.normalBias = 0.02;
+  // ------------------------------------------------------------------ where the boards are
+  const slot = (p) => {
+    const { x, z } = boardXZ(p.tray, p.rank);
+    return { x, y: REST_Y, z };
+  };
+  /** Puts a board's meshes where it is; a resting board under the mouse sits a little higher. */
+  function pose(p) {
+    p.group.position.set(p.pos.x, p.pos.y + (p.id === hovered && !p.flight ? LIFT : 0), p.pos.z);
+  }
+  function moveTo(p, pos) {
+    p.pos = pos;
+    pose(p);
+  }
+  /** A board arrives in `tray`: its marks follow, and its marker pulses if it has just become missed (`animate`). */
+  function land(p, tray, animate) {
+    p.at = tray;
+    const missed = tray === 'cleared' && p.real;
+    p.pulse = missed && animate && !p.marks.visible && !reduceMotion ? { start: sceneTime } : null;
+    if (!p.pulse) p.marker.scale.setScalar(1);
+    p.marks.visible = missed;
+  }
+  /** Each sign counts the boards that have landed in its tray; a board in flight counts where it came from. */
+  function countSigns() {
+    const n = { people: 0, cleared: 0 };
+    for (const p of pieces.values()) if (p.at) n[p.at]++;
+    for (const tray of TRAYS) signs[tray](n[tray]);
+  }
+
+  /** Every board straight into its slot, the marks and signs to match, no pulse: no intro, or one cut short. */
+  function settle() {
+    for (const p of pieces.values()) {
+      p.group.visible = true;
+      p.flight = p.next = null;
+      moveTo(p, slot(p));
+      land(p, p.tray, false);
     }
-    scene.add(key);
-  }
-
-  // A plain grey box with a dark opening for the belt and a small amber status light. No text, no logo.
-  function addMachine() {
-    const body = mesh(new THREE.BoxGeometry(MACHINE.w, MACHINE.h, MACHINE.d), solid('#8b929b', 0.5));
-    body.position.set(0, MACHINE.h / 2, MACHINE.z);
-    const opening = new THREE.Mesh(new THREE.PlaneGeometry(BELT.w + 0.3, 0.5), new THREE.MeshBasicMaterial({ color: '#0a0b0d' }));
-    opening.position.set(0, 0.27, MACHINE_FRONT + 0.002);
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), new THREE.MeshStandardMaterial({ color: AMBER, emissive: AMBER, emissiveIntensity: 1 }));
-    lamp.position.set(MACHINE.w / 2 - 0.35, MACHINE.h - 0.3, MACHINE_FRONT + 0.05);
-    scene.add(body, opening, lamp);
-  }
-
-  // A dark strip with two side rails, from the machine's opening to between the trays, ending in a roller
-  function addBelt() {
-    const len = BELT.to - BELT.from, z = (BELT.from + BELT.to) / 2;
-    const belt = mesh(new THREE.BoxGeometry(BELT.w, BELT.h, len), solid('#2c3036', 0.85));
-    belt.position.set(0, BELT.h / 2, z);
-    const steel = solid('#5b6068', 0.5);
-    const railGeo = new THREE.BoxGeometry(0.05, BELT.h + 0.05, len);
-    for (const sx of [-1, 1]) {
-      const rail = mesh(railGeo, steel);
-      rail.position.set(sx * (BELT.w / 2 + 0.025), (BELT.h + 0.05) / 2, z);
-      scene.add(rail);
-    }
-    const roller = mesh(new THREE.CylinderGeometry(BELT.h / 2, BELT.h / 2, BELT.w, 16), steel);
-    roller.rotation.z = Math.PI / 2;
-    roller.position.set(0, BELT.h / 2, BELT.to);
-    scene.add(belt, roller);
-  }
-
-  // A shallow tray: a dark floor and a rim in the tray's colour (green to people, grey cleared)
-  function addTray(tray, floorMat) {
-    const g = new THREE.Group();
-    g.position.set(TRAY_X[tray], 0, TRAY_Z);
-    const outerW = TRAY_W + 2 * RIM.t, outerD = TRAY_D + 2 * RIM.t;
-    const floor = mesh(new THREE.BoxGeometry(outerW, FLOOR_Y, outerD), floorMat);
-    floor.position.y = FLOOR_Y / 2;
-    const rim = solid(RIM_COLOUR[tray], 0.5);
-    const long = new THREE.BoxGeometry(outerW, RIM.h, RIM.t), short = new THREE.BoxGeometry(RIM.t, RIM.h, TRAY_D);
-    for (const s of [-1, 1]) {
-      const a = mesh(long, rim), b = mesh(short, rim);
-      a.position.set(0, RIM.h / 2, s * (TRAY_D + RIM.t) / 2);
-      b.position.set(s * (TRAY_W + RIM.t) / 2, RIM.h / 2, 0);
-      g.add(a, b);
-    }
-    g.add(floor);
-    scene.add(g);
-  }
-
-  function addSign(tray) {
-    const c = document.createElement('canvas');
-    c.width = tier === 'low' ? 256 : 512;
-    c.height = c.width / 4;
-    const texture = new THREE.CanvasTexture(c);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    textures.push(texture);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(SIGN.w, SIGN.h), new THREE.MeshBasicMaterial({ map: texture }));
-    m.rotation.x = -ELEV; // square to the camera
-    m.position.set(TRAY_X[tray], SIGN.y, SIGN.z);
-    scene.add(m);
-    signs[tray] = { canvas: c, texture, n: -1 };
-  }
-
-  // Redrawn only when its count changes. Both signs share one text size, the one that fits the longest text.
-  function drawSign(tray, n) {
-    const s = signs[tray];
-    if (s.n === n) return;
-    s.n = n;
-    const g = s.canvas.getContext('2d'), w = s.canvas.width, h = s.canvas.height;
-    const font = (px) => `700 ${px}px system-ui, sans-serif`;
-    let size = Math.round(h * 0.56);
-    g.font = font(size);
-    while (g.measureText(signText('people', 24)).width > w * 0.9 && size > 8) g.font = font(--size);
-    g.fillStyle = '#1f2226';
-    g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#343940';
-    g.lineWidth = Math.max(2, h * 0.03);
-    g.strokeRect(g.lineWidth / 2, g.lineWidth / 2, w - g.lineWidth, h - g.lineWidth);
-    g.fillStyle = SIGN_INK[tray];
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(signText(tray, n), w / 2, h / 2);
-    s.texture.needsUpdate = true;
-  }
-
-  // Each board: a thin green slab with its drawing on top, and the missed marks (hidden until it is missed): an amber
-  // frame on the floor just larger than the board, and an amber stick with a ball that stands above its neighbours.
-  function addBoards() {
-    const slab = new THREE.BoxGeometry(BOARD.w, BOARD.h, BOARD.d);
-    const edgeMat = solid('#1f6b3a', 0.6);
-    topMat = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0 }); // gets the atlas once it is drawn
-    const frameGeo = frameGeometry(BOARD.w + 2 * MARK.frame, BOARD.d + 2 * MARK.frame, BOARD.w - 0.02, BOARD.d - 0.02);
-    const stickGeo = new THREE.CylinderGeometry(0.03, 0.03, MARK.stick, 8);
-    const ballGeo = new THREE.SphereGeometry(MARK.ball, 16, 12);
-    const amber = new THREE.MeshBasicMaterial({ color: AMBER });
-    boards.forEach((b, i) => {
-      const group = new THREE.Group();
-      const edge = mesh(slab, edgeMat);
-      const top = mesh(tileGeometry(i), topMat, { cast: false });
-      top.position.y = BOARD.h / 2 + 0.002;
-      const frame = new THREE.Mesh(frameGeo, amber);
-      frame.position.y = -BOARD.h / 2 + 0.004;
-      const stick = new THREE.Mesh(stickGeo, amber);
-      stick.position.y = BOARD.h / 2 + MARK.stick / 2;
-      const ball = new THREE.Mesh(ballGeo, amber);
-      ball.position.y = BOARD.h / 2 + MARK.stick + MARK.ball * 0.5;
-      const marks = new THREE.Group();
-      marks.add(frame, stick, ball);
-      marks.visible = false;
-      group.userData.id = edge.userData.id = top.userData.id = b.id;
-      group.add(edge, top, marks);
-      scene.add(group);
-      pieces.set(b.id, { group, marks });
-    });
-  }
-
-  // Under the scene, an invisible floor that only shows the shadows (mid and high tiers)
-  function addShadowFloor() {
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.35 }));
-    floor.receiveShadow = true;
-    scene.add(floor);
-  }
-
-  // One canvas of 6 × 4 tiles, each board's drawing from draw.js, decoded in parallel. The first frame waits for it.
-  async function loadAtlas() {
-    const size = tier === 'low' ? 128 : 256, tileH = size * 0.75;
-    const pictures = await Promise.all(boards.map((b) => picture(boardSvg(b, { size }))));
-    if (dead) return;
-    const atlas = document.createElement('canvas');
-    atlas.width = ATLAS.cols * size;
-    atlas.height = ATLAS.rows * tileH;
-    const g = atlas.getContext('2d');
-    pictures.forEach((img, i) => g.drawImage(img, (i % ATLAS.cols) * size, Math.floor(i / ATLAS.cols) * tileH, size, tileH));
-    const texture = new THREE.CanvasTexture(atlas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = Math.min(tier === 'low' ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
-    textures.push(texture);
-    topMat.map = texture;
-    topMat.needsUpdate = true;
-    ready = true;
-    requestRender();
-  }
-
-  // Every board straight into its slot for threshold t, the missed marks and the signs to match
-  function place(t) {
-    current = Number(t);
-    const count = { people: 0, cleared: 0 };
-    for (const p of placement(boards, current)) {
-      const { group, marks } = pieces.get(p.id);
-      const { x, z } = boardXZ(p.tray, p.rank);
-      group.position.set(x, FLOOR_Y + BOARD.h / 2, z);
-      marks.visible = p.missed;
-      count[p.tray]++;
-    }
-    for (const tray of TRAYS) drawSign(tray, count[tray]);
+    countSigns();
     if (shadows) renderer.shadowMap.needsUpdate = true;
   }
+  function finishIntro() {
+    if (!intro) return;
+    intro = false;
+    settle();
+    request();
+  }
 
+  /** The intro at sceneTime: each board appears at the machine's opening at its delay, slides along the belt to its
+   * end, then arcs up into its slot, RIDE_S in all. It ends when every board has landed. */
+  function stepIntro() {
+    let landed = 0, arrived = false;
+    for (const p of pieces.values()) {
+      const t = sceneTime - p.introDelay;
+      p.group.visible = t >= 0;
+      if (t < 0) continue;
+      const u = t / RIDE_S;
+      if (u < ON_BELT) moveTo(p, { x: 0, y: BELT_Y, z: OPENING_Z + (BELT_END.z - OPENING_Z) * (u / ON_BELT) });
+      else if (u < 1) moveTo(p, arcPoint(BELT_END, slot(p), (u - ON_BELT) / (1 - ON_BELT), ARC.intro));
+      else {
+        if (!p.at) {
+          moveTo(p, slot(p));
+          land(p, p.tray, true);
+          arrived = true;
+        }
+        landed++;
+      }
+    }
+    if (arrived) countSigns();
+    if (landed === pieces.size) intro = false;
+  }
+
+  /** Moves and pulses at sceneTime. A waiting move starts from wherever the board is when its delay is up. */
+  function stepMoves() {
+    let arrived = false;
+    for (const p of pieces.values()) {
+      if (p.next && sceneTime >= p.next.start) {
+        p.flight = { from: p.pos, to: slot(p), tray: p.tray, start: p.next.start };
+        p.next = null;
+      }
+      if (p.flight) {
+        const k = (sceneTime - p.flight.start) / MOVE_S;
+        if (k < 1) moveTo(p, arcPoint(p.flight.from, p.flight.to, k, ARC.move));
+        else {
+          const { to, tray } = p.flight;
+          p.flight = null;
+          moveTo(p, to);
+          land(p, tray, true);
+          arrived = true;
+        }
+      }
+      if (p.pulse) {
+        const k = (sceneTime - p.pulse.start) / PULSE.s;
+        p.marker.scale.setScalar(k < 1 ? 1 + PULSE.grow * Math.sin(Math.PI * ((2 * k) % 1)) : 1);
+        if (k >= 1) p.pulse = null;
+      }
+    }
+    if (arrived) countSigns();
+  }
+
+  /** A board whose tray changed: with reduced motion it jumps there; otherwise it flies there after `delay` ms, unless
+   * it is already there or on its way. Nothing queues: a newer target replaces a waiting one. */
+  function retarget(p, delay) {
+    if (reduceMotion) {
+      p.flight = p.next = null;
+      moveTo(p, slot(p));
+      land(p, p.tray, false);
+      return;
+    }
+    const heading = p.flight ? p.flight.tray : p.at;
+    p.next = heading === p.tray ? null : { start: sceneTime + delay / 1000 };
+  }
+
+  // ------------------------------------------------------------------ taps and hover
+  /** The board at a pointer: the first one its ray hits, else (`nearest`, for fingers) the one whose centre is nearest
+   * on screen, within TAP_RADIUS_PX. */
+  function boardAt(e, nearest) {
+    const r = canvas.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    ndc.set((x / r.width) * 2 - 1, 1 - (y / r.height) * 2);
+    raycaster.setFromCamera(ndc, camera);
+    const hit = raycaster.intersectObjects(hits, false)[0];
+    if (hit) return hit.object.userData.id;
+    if (!nearest) return null;
+    const points = [];
+    for (const p of pieces.values()) {
+      v.copy(p.group.position).project(camera);
+      points.push({ id: p.id, x: ((v.x + 1) / 2) * r.width, y: ((1 - v.y) / 2) * r.height });
+    }
+    return pickNearest(points, x, y, TAP_RADIUS_PX);
+  }
+  function setHover(id) {
+    if (id === hovered) return;
+    const was = hovered;
+    hovered = id;
+    for (const k of [was, id]) if (k) pose(pieces.get(k));
+    canvas.style.cursor = id ? 'pointer' : '';
+    if (shadows) renderer.shadowMap.needsUpdate = true;
+    request();
+  }
+
+  // A tap is one pointer that moves under TAP_SLOP_PX. It is found on pointerup, but the board opens on the click that
+  // follows: a dialog opened on pointerup would be under the finger when that click lands, and take it as a tap on its
+  // backdrop. Nothing here calls preventDefault, so a finger drag scrolls the page (touch-action: pan-y).
+  const onDown = (e) => {
+    picked = null;
+    tap = e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; // a second finger is never a tap
+  };
+  const onMove = safe((e) => {
+    if (tap && e.pointerId === tap.id && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) >= TAP_SLOP_PX) tap = null;
+    if (e.pointerType === 'mouse' && frames && !intro) setHover(boardAt(e, false));
+  });
+  const onUp = safe((e) => {
+    const down = tap;
+    tap = null;
+    if (!down || e.pointerId !== down.id || Math.hypot(e.clientX - down.x, e.clientY - down.y) >= TAP_SLOP_PX) return;
+    if (!frames) return;
+    if (intro) return finishIntro(); // a tap during the intro only ends it
+    picked = boardAt(e, e.pointerType === 'touch' || e.pointerType === 'pen');
+  });
+  const onCancel = () => {
+    tap = null; // the browser took the pointer, e.g. to scroll the page
+  };
+  const onLeave = safe((e) => {
+    if (e.pointerType === 'mouse') setHover(null);
+  });
+  const onClick = () => {
+    const id = picked;
+    picked = null;
+    if (id) onPick(id);
+  };
+
+  // ------------------------------------------------------------------ setup
   function build() {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: wantsAntialias(devicePixelRatio, MAX_DPR[tier]), alpha: false });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -376,40 +382,81 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
     scene = new THREE.Scene();
     scene.background = new THREE.Color('#16181b'); // the page colour, so the scene sits in the page, not in a box
     camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 60);
-    addLights();
-    addMachine();
-    addBelt();
-    const trayFloor = solid('#2a2e34', 0.8);
-    for (const tray of TRAYS) {
-      addTray(tray, trayFloor);
-      addSign(tray);
+    signs = addSet(scene, renderer, { tier, shadows, textures });
+    const made = addBoards(scene, boards);
+    topMat = made.topMat;
+    const delays = new Map(introSchedule(boards).map((s) => [s.id, s.delay / 1000]));
+    const real = new Set(boards.filter((b) => b.truth === 'real').map((b) => b.id));
+    current = Number(threshold);
+    for (const p of placement(boards, current)) {
+      const part = made.parts.get(p.id);
+      pieces.set(p.id, { ...part, id: p.id, rank: p.rank, real: real.has(p.id), introDelay: delays.get(p.id), tray: p.tray,
+        at: null, pos: null, flight: null, next: null, pulse: null });
+      hits.push(...part.hits);
     }
-    addBoards();
-    if (shadows) addShadowFloor();
-    place(threshold);
+    if (intro) {
+      for (const p of pieces.values()) {
+        p.group.visible = false; // inside the machine until its turn
+        moveTo(p, { x: 0, y: BELT_Y, z: OPENING_Z });
+      }
+      countSigns(); // both trays start empty
+    } else settle();
     canvas.addEventListener('webglcontextlost', onLost);
     canvas.addEventListener('webglcontextrestored', onRestored);
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onCancel);
+    canvas.addEventListener('pointerleave', onLeave);
+    canvas.addEventListener('click', onClick);
     document.addEventListener('visibilitychange', onVisible);
-    observer = new ResizeObserver(resize);
-    observer.observe(canvas.parentElement);
-    resize();
-    loadAtlas().catch(fail);
+    sizes = new ResizeObserver(resize);
+    sizes.observe(canvas.parentElement);
+    sight = new IntersectionObserver(safe((entries) => {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      schedule(); // back on screen: finish what is still moving
+    }));
+    sight.observe(canvas.parentElement);
+    sizeTo();
+    loadAtlas(boards, tier, renderer).then((texture) => {
+      if (dead) return texture.dispose();
+      textures.push(texture);
+      topMat.map = texture;
+      topMat.needsUpdate = true;
+      ready = true;
+      schedule(); // the first frame, at once: the boards still in the machine, or (reduced motion) in their slots
+    }).catch(fail);
   }
 
   const api = {
-    /** Boards to their trays for threshold t (a number or a numeric string). */
+    /** Boards to their trays for threshold t (a number or a numeric string): only the boards whose tray changes move.
+     * During the intro, the intro ends first. */
     setThreshold(t) {
       if (dead || Number(t) === current) return;
       try {
-        place(t);
-        requestRender();
+        finishIntro();
+        setHover(null); // a board flying away must not stay lifted
+        const list = moves(boards, current, t);
+        current = Number(t);
+        for (const m of list) {
+          const p = pieces.get(m.id);
+          p.tray = m.to;
+          retarget(p, m.delay);
+        }
+        if (reduceMotion) {
+          countSigns(); // the boards jumped: signs and shadows now
+          if (shadows) renderer.shadowMap.needsUpdate = true;
+        }
+        request();
       } catch (err) {
         fail(err);
       }
     },
-    finishIntro() {}, // the still scene has no intro
+    finishIntro: safe(() => {
+      if (!dead) finishIntro();
+    }),
     get stats() {
-      return { tier, frames, dpr: renderer ? renderer.getPixelRatio() : 0, moving: false };
+      return { tier, frames, dpr: renderer ? renderer.getPixelRatio() : 0, moving: isMoving() };
     },
     /** For browser checks: which tray each board is really in, read from where its mesh is (the people tray is on the
      * left, x < 0), in rank order. */
@@ -427,10 +474,18 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
       cancelAnimationFrame(raf);
       clearTimeout(timer);
       clearTimeout(lostTimer);
-      observer?.disconnect();
+      sizes?.disconnect();
+      sight?.disconnect();
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', onRestored);
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener('pointercancel', onCancel);
+      canvas.removeEventListener('pointerleave', onLeave);
+      canvas.removeEventListener('click', onClick);
       document.removeEventListener('visibilitychange', onVisible);
+      canvas.style.cursor = '';
       const geometries = new Set(), materials = new Set();
       scene?.traverse((o) => {
         o.shadow?.dispose(); // the key light's shadow map

@@ -85,7 +85,7 @@ slider.addEventListener('input', () => {
 update(Number(slider.value)); // the browser may have kept a moved slider across a reload
 
 // ---------------------------------------------------------------- close-up
-let opener = null;
+let opener = null, openedFromScene = false;
 function show(b) {
   const t = Number(slider.value);
   const v = verdict(b, t);
@@ -101,12 +101,23 @@ function show(b) {
     <p class="note">${esc(b.note)}</p>`;
   dialog.showModal();
 }
+
+/** Opens a board's close-up, as a click on its row does; that row's button is the opener. Opened from the 3D scene,
+ * the dialog hands focus back to the row without scrolling the page to it, so the scene stays where it was. */
+export function openBoard(id, { fromScene = false } = {}) {
+  const button = rows.get(id)?.querySelector('button');
+  if (!button || dialog.open) return;
+  opener = button;
+  openedFromScene = fromScene;
+  show(BOARDS.find((b) => b.id === id));
+}
 list.addEventListener('click', (e) => {
   const button = e.target.closest('button[data-id]');
-  if (!button) return;
-  opener = button;
-  show(BOARDS.find((b) => b.id === button.dataset.id));
+  if (button) openBoard(button.dataset.id);
 });
 $('detail-close').addEventListener('click', () => dialog.close());
 dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); }); // a tap on the backdrop
-dialog.addEventListener('close', () => opener?.focus()); // Esc, Close or backdrop: back to the row
+dialog.addEventListener('close', () => { // Esc, Close or backdrop: back to the row
+  if (openedFromScene) opener?.focus({ preventScroll: true });
+  else opener?.focus();
+});

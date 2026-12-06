@@ -1,7 +1,7 @@
 // Starts the 3D sorting scene once the page already works (ui.js never needs it). The head script has decided whether
 // 3D can run here (html.has-3d); from here on, any failure puts the plain page back through __noScene().
 // Test switches: ?3d=off (read by the head script), ?quality=low|mid|high, ?motion=reduce.
-import { onThreshold } from './ui.js';
+import { onThreshold, openBoard } from './ui.js';
 import { BOARDS } from './boards.js';
 
 const params = new URLSearchParams(location.search);
@@ -13,11 +13,13 @@ async function start() {
     stop?.();
     scene?.dispose();
   };
+  const canvas = document.getElementById('scene-canvas');
   try {
+    if (reduceMotion) canvas.style.transition = 'none'; // no fade either: the CSS fade follows only the media query
     const { createSortScene } = await import('./scene3d.js');
     if (window.__scene3d === 'off') return; // the 15 s watchdog gave up while three.js was loading
     scene = createSortScene({
-      canvas: document.getElementById('scene-canvas'),
+      canvas,
       boards: BOARDS,
       threshold: Number(document.getElementById('threshold').value), // the browser may have kept a moved slider
       gpu: window.__gl,
@@ -32,7 +34,7 @@ async function start() {
         window.__noScene('lost', err);
         shutdown();
       },
-      onPick() {},
+      onPick: (id) => openBoard(id, { fromScene: true }),
     });
   } catch (err) {
     window.__noScene('none', err); // three.js or the scene's code did not load or start

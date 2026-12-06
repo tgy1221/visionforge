@@ -88,7 +88,7 @@ test('the home page links the demo from card 01 and the defect classification pa
 test('the page and its scripts avoid the overclaims', () => {
   assert.deepEqual(site.overclaims[PAGE], ['guaranteed', 'never misses', 'zero escapes', '100% accurate', '+15%',
     'production-ready', 'production ready']);
-  for (const f of ['index.html', 'boards.js', 'review.js', 'draw.js', 'ui.js', 'layout.js', 'scene3d.js', 'start3d.js']) {
+  for (const f of ['index.html', 'boards.js', 'review.js', 'draw.js', 'ui.js', 'layout.js', 'scene3d.js', 'scene-parts.js', 'start3d.js']) {
     const text = read(`demos/inspection/${f}`).toLowerCase();
     for (const phrase of site.overclaims[PAGE]) assert.ok(!text.includes(phrase), `${f}: ${phrase}`);
   }
@@ -140,4 +140,9 @@ test('ui.js lets the scene follow the slider', () => {
 });
 test('a scene listener that throws cannot stop the page update or the live region', () => {
   assert.match(read('demos/inspection/ui.js'), /for \(const fn of listeners\) \{\s*try \{\s*fn\(t\);\s*\} catch \(err\) \{\s*console\.warn\(/);
+});
+test('ui.js opens a board from the scene without scrolling the page', () => {
+  const ui = read('demos/inspection/ui.js');
+  assert.match(ui, /export function openBoard\(/);
+  assert.match(ui, /preventScroll:\s*true/);
 });
