@@ -158,7 +158,7 @@ test('source shares in the narration are written as percentages', () => {
 const BANNER = 'Demo by Vision Forge — a made-up café and a made-up week. The numbers are examples, not results.';
 const OWNER_NOTE = "Made-up numbers to show what you'd see. Real results depend on your area, prices and how often you post.";
 const PAGE = 'demos/growth/index.html';
-const SCRIPTS = ['demos/growth/screens.js', 'demos/growth/ui.js'];
+const SCRIPTS = ['demos/growth/screens.js', 'demos/growth/ui.js', 'demos/growth/media.js'];
 const squash = (s) => s.replace(/\s+/g, ' ');
 
 test('growth page carries its honesty lines', () => {
@@ -305,4 +305,184 @@ test('settle: out of play mode a chapter opens on its first choice', () => {
   for (const c of [0, 1, 2, 3, 6, 7]) assert.deepEqual([at(c).chapter, at(c).beat], [c, 0]);
   const playing = play(goToChapter(CAFE, initialState(), 4, 0), 0);
   assert.equal(settle(CAFE, playing, 1), playing);
+});
+
+// ---------------------------------------------------------------- play mode, the ad videos and the 3D menu (Task 3)
+const MEDIA = '../../demos/growth/media.js';
+
+test('media helpers are safe without a DOM', async () => {
+  assert.equal(typeof globalThis.document, 'undefined');
+  const media = await import(MEDIA);
+  assert.doesNotThrow(() => media.stopAllVideos({ querySelectorAll: () => [] }));
+  assert.doesNotThrow(() => media.stopAllVideos(null));
+});
+
+test('playMuted never rejects; stopAllVideos pauses every video, even when one throws', async () => {
+  const { playMuted, stopAllVideos } = await import(MEDIA);
+  const fake = (play) => ({ muted: false, attrs: new Map(), setAttribute(k, v) { this.attrs.set(k, v); }, play });
+  const cases = [
+    [() => Promise.reject(new Error('NotAllowedError')), false],
+    [() => { throw new Error('old browser'); }, false],
+    [() => undefined, true], // old browsers return nothing from play()
+    [() => Promise.resolve(), true],
+  ];
+  for (const [play, ok] of cases) {
+    const v = fake(play);
+    assert.equal(await playMuted(v), ok);
+    assert.equal(v.muted, true, 'muted before it plays');
+    assert.ok(v.attrs.has('playsinline'));
+  }
+  assert.equal(await playMuted(null), false);
+  const paused = [];
+  const vids = [{ pause() { throw new Error('gone'); } }, { pause() { paused.push(2); } }];
+  stopAllVideos({ querySelectorAll: (sel) => (sel === 'video' ? vids : []) });
+  assert.deepEqual(paused, [2]);
+});
+
+/** A few DOM elements, enough for the media helpers. */
+function fakeDom() {
+  const doc = { createElement: (tag) => make(tag) };
+  function make(tag) {
+    const n = {
+      tagName: tag.toUpperCase(), attrs: new Map(), kids: [], parent: null, listeners: {}, ownerDocument: doc, text: '',
+      setAttribute(k, v) { this.attrs.set(k, String(v)); },
+      getAttribute(k) { return this.attrs.has(k) ? this.attrs.get(k) : null; },
+      hasAttribute(k) { return this.attrs.has(k); },
+      removeAttribute(k) { this.attrs.delete(k); },
+      append(...k) { for (const x of k) { if (typeof x === 'object') x.parent = this; this.kids.push(x); } },
+      remove() { if (this.parent) this.parent.kids = this.parent.kids.filter((x) => x !== this); this.parent = null; },
+      querySelectorAll(sel) { const tags = sel.split(',').map((s) => s.trim().toUpperCase()); return this.kids.filter((k) => tags.includes(k.tagName)); },
+      addEventListener(t, f) { (this.listeners[t] ??= []).push(f); },
+      fire(t) { for (const f of this.listeners[t] ?? []) f({ type: t, target: this }); },
+      get textContent() { return this.text + this.kids.map((k) => (typeof k === 'object' ? k.textContent : String(k))).join(''); },
+      set textContent(v) { this.kids = []; this.text = String(v); },
+    };
+    if (tag === 'track') n.track = { mode: 'disabled' };
+    if (tag === 'video') Object.assign(n, { paused: true, muted: true, loads: 0, pause() { if (!this.paused) { this.paused = true; this.fire('pause'); } }, load() { this.loads++; },
+      play() { this.paused = false; this.fire('play'); return Promise.resolve(); } });
+    return n;
+  }
+  return doc;
+}
+
+test('a language chip shows that cut: poster, controls, sound, and its captions track', async () => {
+  const { showCut } = await import(MEDIA);
+  const doc = fakeDom();
+  const v = doc.createElement('video');
+  for (const [k, val] of Object.entries({ playsinline: '', muted: '', loop: '', preload: 'none', poster: '../ads/media/preview.webp' })) v.setAttribute(k, val);
+  const source = doc.createElement('source');
+  source.setAttribute('src', '../ads/media/preview.mp4');
+  v.append(source);
+  v.play();
+  showCut(v, { src: '../ads/media/ep1-bm.mp4', poster: '../ads/media/ep1.webp', captions: '../ads/media/ep1-bm.vtt', srclang: 'ms', label: 'Bahasa Melayu' });
+  assert.equal(v.paused, true, 'left paused: the visitor presses play');
+  assert.equal(v.getAttribute('src'), '../ads/media/ep1-bm.mp4');
+  assert.equal(v.querySelectorAll('source').length, 0);
+  assert.equal(v.getAttribute('poster'), '../ads/media/ep1.webp');
+  assert.ok(v.hasAttribute('controls') && v.hasAttribute('playsinline'));
+  assert.ok(!v.hasAttribute('muted') && v.muted === false && !v.hasAttribute('loop'));
+  assert.equal(v.getAttribute('preload'), 'none');
+  const tracks = v.querySelectorAll('track');
+  assert.equal(tracks.length, 1);
+  assert.deepEqual(Object.fromEntries(tracks[0].attrs), { kind: 'captions', src: '../ads/media/ep1-bm.vtt', srclang: 'ms', label: 'Bahasa Melayu', default: '' });
+  assert.equal(tracks[0].track.mode, 'showing');
+  assert.equal(v.loads, 1);
+  showCut(v, { src: '../ads/media/ep1-zh.mp4', poster: '../ads/media/ep1.webp', captions: '../ads/media/ep1-zh.vtt', srclang: 'zh', label: '中文' });
+  assert.equal(v.querySelectorAll('track').length, 1, 'one captions track at a time');
+});
+
+test('the video button: a real button that plays the muted loop and says what it will do', async () => {
+  const { videoToggle } = await import(MEDIA);
+  const doc = fakeDom();
+  const v = doc.createElement('video');
+  const b = videoToggle(v);
+  assert.equal(b.tagName, 'BUTTON');
+  assert.equal(b.getAttribute('type'), 'button');
+  assert.ok(b.hasAttribute('data-video'), 'pausing the story leaves this video to the button');
+  assert.match(b.textContent, /Play video/);
+  b.fire('click');
+  await new Promise((r) => setTimeout(r));
+  assert.equal(v.paused, false);
+  assert.equal(v.muted, true);
+  assert.match(b.textContent, /Pause video/);
+  b.fire('click');
+  assert.equal(v.paused, true);
+  assert.match(b.textContent, /Play video/);
+});
+
+test('every video the feed and the site use is there, with its poster and captions', () => {
+  const media = 'demos/ads/media/';
+  for (const f of ['preview.mp4', 'preview.webp', 'open-a.mp4', 'ep1.webp', ...['en', 'bm', 'zh'].flatMap((l) => [`ep1-${l}.mp4`, `ep1-${l}.vtt`])]) {
+    assert.ok(read(media + f).length > 0, f);
+  }
+  const src = read('demos/growth/screens.js');
+  for (const m of src.matchAll(/el\('video', \{([^}]*)\}/g)) {
+    assert.match(m[1], /playsinline: true/);
+    assert.match(m[1], /preload: 'none'/);
+    assert.match(m[1], /muted: true/);
+    assert.doesNotMatch(m[1], /autoplay/);
+  }
+  assert.match(src, /ep1-\$\{/, 'the chips swap to the ep1 cuts');
+  assert.match(src, /ep1\.vtt|\.vtt`/, 'with their captions');
+});
+
+test("the 3D menu: the café's import map and SRI, three.js only on demand, and a WebGL2 probe", () => {
+  const map = (p) => JSON.parse(parse(read(p)).querySelector('script[type="importmap"]').text);
+  assert.deepEqual(map(PAGE), map('demos/cafe/index.html'));
+  const html = read(PAGE);
+  assert.ok(html.indexOf('type="importmap"') < html.indexOf('src="ui.js"'), 'the import map comes before the first module');
+  const media = read('demos/growth/media.js');
+  for (const f of SCRIPTS) {
+    assert.doesNotMatch(read(f), /^\s*import\s[^(]*['"](three|[./]*cafe\/menu3d\/viewer\.js)['"/]/m, `${f} imports three.js up front`);
+  }
+  assert.match(media, /import\(\s*['"]\.\.\/cafe\/menu3d\/viewer\.js['"]\s*\)/);
+  assert.match(media, /getContext\('webgl2'\)/);
+  assert.match(media, /HTMLScriptElement\??\.supports\??\.?\('importmap'\)/);
+  assert.match(media, /reducedMotion/);
+});
+
+test("the owner's Latest box never lags the counters beside it", () => {
+  CAFE.chapters.forEach((ch, c) => ch.beats.forEach((b) => {
+    if (b.set) assert.ok(b.event, `${ch.id}/${b.id} changes a counter, so Latest says so`);
+  }));
+  // What ui.js shows: the newest event at or before this beat. Its numbers are the counters at this beat.
+  const latest = (c, b) => {
+    for (let i = c; i >= 0; i--) {
+      const beats = CAFE.chapters[i].beats;
+      for (let j = i === c ? b : beats.length - 1; j >= 0; j--) if (beats[j].event) return beats[j].event;
+    }
+    return null;
+  };
+  CAFE.chapters.forEach((ch, c) => ch.beats.forEach((_, b) => {
+    const event = latest(c, b);
+    if (!event) return;
+    const counters = Object.values(countersAt(CAFE, c, b));
+    const rest = event.replace(/RM [\d,]+\.\d{2}/g, '').replace(/\b\d{1,2}(?::\d{2})?\s?(?:am|pm)\b/gi, '').replace(/K-\d{4}/g, '');
+    for (const m of rest.matchAll(/\d[\d,]*(?:\.\d+)?/g)) {
+      assert.ok(counters.includes(Number(m[0].replaceAll(',', ''))), `at ${ch.id}/${b}: "${m[0]}" in "${event}" is not a counter`);
+    }
+  }));
+});
+
+test("in play mode her taps happen by themselves: a real language and a real dish", () => {
+  const acts = CAFE.chapters.flatMap((ch) => ch.beats).filter((b) => b.lang || b.dish);
+  assert.ok(acts.length > 0);
+  for (const b of acts) {
+    if (b.lang) assert.ok(['bm', 'zh'].includes(b.lang), b.lang);
+    if (b.dish) {
+      assert.ok(CAFE.menu.some((m) => m.id === b.dish), b.dish);
+      assert.ok(read('demos/cafe/menu3d/items.js').includes(`id: '${b.dish}'`), b.dish);
+    }
+  }
+});
+
+test('the caption shows the landing beat; a hidden live region says every beat passed', () => {
+  const root = parse(read(PAGE));
+  const say = root.querySelector('#say');
+  assert.equal(say.getAttribute('aria-hidden'), 'true');
+  assert.equal(say.getAttribute('aria-live'), undefined);
+  const live = root.querySelector('#say-live');
+  assert.ok(live, '#say-live');
+  assert.equal(live.getAttribute('aria-live'), 'polite');
+  assert.ok(live.classList.contains('sr-only'));
 });

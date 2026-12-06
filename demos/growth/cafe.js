@@ -2,6 +2,8 @@
 // Story days are fixed (ad Monday; search, visit, order Wednesday; pickup Thursday 8:30am;
 // news Friday; pickup Saturday 10am) so the closed Tuesday never shows up as "tomorrow".
 // `{name}` is replaced with the visitor's own café name by fillName.
+// Every beat that changes a counter has an `event` for the owner's Latest box, so it never lags the counters.
+// `lang` and `dish` are her taps on the site, which play mode makes by itself (step mode waits for the visitor's).
 
 const tag = (text, parts = []) => ({ text, parts });
 const festive = { name: 'Festive ad', page: 'ai-ads.html', price: 2500 };
@@ -56,7 +58,7 @@ export const CAFE = {
       link: { href: '../ads/', text: 'See all the ads' },
       beats: [
         { id: 'ad-plays', ms: 5500, say: 'Monday. The café\'s short video ad plays on TikTok, Instagram and Facebook. 1,380 people see it.', set: { seen: 1380 }, event: 'Ad live · 1,380 people saw it today' },
-        { id: 'week-reach', ms: 5500, say: 'By the end of the week the ad has reached 2,140 people. The ad budget is paid by the café.', set: { seen: 2140 } },
+        { id: 'week-reach', ms: 5500, say: 'By the end of the week the ad has reached 2,140 people. The ad budget is paid by the café.', set: { seen: 2140 }, event: 'Ad reach · 2,140 people this week' },
       ],
     },
     {
@@ -65,7 +67,7 @@ export const CAFE = {
       link: null,
       beats: [
         { id: 'search', ms: 6000, say: 'Wednesday. Someone searches "kopi near me". The café\'s Google Business Profile shows hours, photos and directions.', set: { listingViews: 790, directions: 66 }, event: 'Found on Google · 790 listing views · 66 asked for directions' },
-        { id: 'website', ms: 5500, say: 'She taps Website.', set: { listingViews: 860, directions: 74 } },
+        { id: 'website', ms: 5500, say: 'She taps Website.', set: { listingViews: 860, directions: 74 }, event: 'Website tap from your listing · 860 views · 74 asked for directions' },
       ],
     },
     {
@@ -74,7 +76,7 @@ export const CAFE = {
       link: { href: '../cafe/', text: 'Open the full café site' },
       beats: [
         { id: 'site-opens', ms: 6000, say: 'The café\'s own site opens. Of those visits, 58% came from the ad, 31% from search and 11% from elsewhere.', set: { visits: 371, fromAd: 58, fromSearch: 31, fromOther: 11 }, event: 'New site visit · 371 this week · 58% from the ad' },
-        { id: 'language', ms: 6000, say: 'She switches the language and turns a dish in 3D.', set: { visits: 412 } },
+        { id: 'language', ms: 6000, say: 'She switches the language and turns a dish in 3D.', set: { visits: 412 }, event: 'Site visits · 412 this week · 58% from the ad', lang: 'bm', dish: 'kaya-toast' },
       ],
     },
     {
@@ -82,7 +84,7 @@ export const CAFE = {
       tag: tag('This step: WhatsApp AI Assistant · RM 4,000', [whatsapp]),
       link: { href: '../whatsapp/#cafe', text: 'Chat with the full assistant' },
       beats: [
-        { id: 'ask', ms: 2200, say: 'She asks to order for pickup. The assistant answers at once.', set: { orders: 94, revenue: 1229.5 } },
+        { id: 'ask', ms: 2200, say: 'She asks to order for pickup. The assistant answers at once.', set: { orders: 94, revenue: 1229.5 }, event: 'New chat · answered at once · 94 orders ahead this week' },
         { id: 'pick-toast', ms: 1800, say: 'She picks a dish.', choice: 'Kaya butter toast' },
         { id: 'pick-teh', ms: 1800, say: 'And a drink.', choice: 'Iced teh tarik' },
         { id: 'pick-done', ms: 1600, say: 'Nothing else.', choice: "That's all" },
@@ -95,7 +97,7 @@ export const CAFE = {
       tag: tag('This step: come-back messages (Growth Kit) + stamps by the WhatsApp AI Assistant', [whatsapp]),
       link: null,
       beats: [
-        { id: 'collected', ms: 3000, say: 'Thursday. Her order is ready and collected. She has 1 stamp. 9 more and her next drink is free.', set: { cameBack: 32 } },
+        { id: 'collected', ms: 3000, say: 'Thursday. Her order is ready and collected. She has 1 stamp. 9 more and her next drink is free.', set: { cameBack: 32 }, event: 'Order K-1044 collected · stamp card started · 32 came back this week' },
         { id: 'news', ms: 3000, say: 'Friday. The café sends this week\'s news to the 210 people who said yes to messages.', set: { newsSent: 210 }, event: 'News sent · to 210 people who said yes' },
         { id: 'save-one', ms: 2200, say: 'She asks for one for Saturday.', choice: 'Yes, save one for Saturday' },
         { id: 'saved', ms: 3000, say: 'Saved for Saturday 10am.', set: { orders: 96, revenue: 1248, cameBack: 33 }, event: 'Order K-1051 · Pandan chiffon · RM 7.50 · Sat 10am' },
@@ -106,7 +108,7 @@ export const CAFE = {
       tag: tag('This step: review requests · in the Growth Kit'),
       link: null,
       beats: [
-        { id: 'thanks', ms: 6000, say: 'Saturday. Every customer gets a thank-you with a link to review the café on Google.', set: { reviews: 8, rating: 4.8 } },
+        { id: 'thanks', ms: 6000, say: 'Saturday. Every customer gets a thank-you with a link to review the café on Google.', set: { reviews: 8, rating: 4.8 }, event: 'Review link sent to every customer · 8 reviews this week, average 4.8' },
         { id: 'five-stars', ms: 5500, say: 'She taps 5 stars and writes a line on the listing.', set: { reviews: 9 }, event: 'New review · five stars · 9 reviews, average 4.8' },
       ],
     },

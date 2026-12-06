@@ -4,6 +4,7 @@
 // are appended to the role="log", never redrawn); a new chapter replaces the whole screen.
 // Nothing here runs at import time, so node tests can import chatStep and chatBubble.
 import { countersAt, money, count } from './story.js';
+import { videoToggle, showCut } from './media.js';
 
 const AD = { poster: '../ads/media/preview.webp', video: '../ads/media/preview.mp4' };
 const HERO = { poster: '../ads/media/preview.webp', video: '../ads/media/open-a.mp4' };
@@ -12,7 +13,13 @@ const PHOTOS = [
   { src: '../shop/media/kaya.webp', size: 640, alt: 'Two jars of kaya beside a slice of toast spread with kaya' },
   { src: '../shop/media/teh-tarik.webp', size: 640, alt: 'A glass of frothy pulled tea next to a box of teh tarik sachets' },
 ];
-const LANGS = [{ id: 'en', label: 'EN', lang: 'en' }, { id: 'bm', label: 'BM', lang: 'ms' }, { id: 'zh', label: '中文', lang: 'zh' }];
+const LANGS = [
+  { id: 'en', label: 'EN', lang: 'en', name: 'English' },
+  { id: 'bm', label: 'BM', lang: 'ms', name: 'Bahasa Melayu' },
+  { id: 'zh', label: '中文', lang: 'zh', name: '中文' },
+];
+/** The feed chips' cuts: episode 1 of the café's ad in that language, with sound and captions. */
+const cut = (l) => ({ src: `../ads/media/ep1-${l.id}.mp4`, poster: '../ads/media/ep1.webp', captions: `../ads/media/ep1-${l.id}.vtt`, srclang: l.lang, label: l.name });
 // The story's fixed days (cafe.js): the status bar shows the day, so the week can be seen passing.
 const DAY = { seen: 'Monday', found: 'Wednesday', visits: 'Wednesday', orders: 'Wednesday', back: 'Thursday', reviews: 'Saturday' };
 const DAY_FROM_BEAT = { news: 'Friday' };
@@ -118,6 +125,9 @@ const closesAt = (trade, day) => trade.hours.find((h) => h.day === day)?.hours.s
 // ---------------------------------------------------------------- screens
 function startScreen({ trade, chapter }) {
   const v = makeView('start', chapter);
+  // With reduced motion there is no play mode: Step through is the only way in, and the highlighted one.
+  const playBtn = el('button', { type: 'button', class: 'btn-play', onclick: () => v.ctx.onPlay(), text: 'Play the story' });
+  const stepBtn = el('button', { type: 'button', class: 'btn-ghost', onclick: () => v.ctx.onChoice(), text: 'Step through' });
   const field = el('input', { id: 'cafe-name', type: 'text', maxlength: 40, autocomplete: 'off', spellcheck: 'false', placeholder: trade.name });
   const form = el('form', { class: 'name-form', onsubmit: (e) => {
     e.preventDefault();
@@ -138,14 +148,15 @@ function startScreen({ trade, chapter }) {
         el('h3', {}, 'One week at ', v.name()))),
     el('div', { class: 'start-body' },
       el('p', { text: 'Follow one customer from your ad to her review, in seven short steps. Each step shows which of our packages does it.' }),
-      el('div', { class: 'start-btns' },
-        el('button', { type: 'button', class: 'btn-play', 'data-choice': true, onclick: () => v.ctx.onPlay(), text: 'Play the story' }),
-        el('button', { type: 'button', class: 'btn-ghost', onclick: () => v.ctx.onChoice(), text: 'Step through' })),
+      el('div', { class: 'start-btns' }, playBtn, stepBtn),
       form,
       el('p', { class: 'small', text: `Stays on this page: not saved, not sent. The videos and photos still show ${trade.name}.` })));
   v.update = (state, ctx) => {
     v.sync(state, ctx);
     if (document.activeElement !== field) field.value = ctx.name === trade.name ? '' : ctx.name;
+    playBtn.hidden = !ctx.canPlay;
+    playBtn.toggleAttribute('data-choice', Boolean(ctx.canPlay));
+    stepBtn.toggleAttribute('data-choice', !ctx.canPlay);
   };
   return v;
 }
@@ -159,12 +170,19 @@ const pressLang = (buttons, lang) => { for (const b of buttons) b.setAttribute('
 function feedScreen({ trade, chapter }) {
   const v = makeView('feed', chapter);
   const ad = video(AD, `${trade.name}'s ad: a tapir barista pulls kopi at the counter (AI-generated, no sound)`);
-  const langs = langSwitch('Ad language', 'chips', (l) => v.ctx.onLang(l));
+  const toggle = videoToggle(ad);
+  // A chip swaps the silent preview for that language's cut (sound, captions, controls); ui.js pauses play mode.
+  let picked = false;
+  let shown = null;
+  const langs = langSwitch('Ad language', 'chips', (l) => {
+    picked = true;
+    v.ctx.onLang(l);
+  });
   v.videos = [ad];
   v.root.append(
     el('div', { class: 'feed-top' }, el('span', { class: 'avatar', 'aria-hidden': 'true', text: '' }),
       el('div', {}, v.name('p', { class: 'feed-name' }), el('p', { class: 'feed-sub', text: 'Sponsored · short video' }))),
-    el('div', { class: 'feed-media' }, ad, aiTag('AI-generated ad')),
+    el('div', { class: 'feed-media' }, ad, aiTag('AI-generated ad'), toggle),
     el('div', { class: 'feed-foot' },
       el('p', { class: 'feed-caption' }, v.name('b'), '. Pulled fresh, every morning. Come say hi.'),
       el('div', { class: 'chips-row' }, el('span', { text: 'Watch in' }), langs.box),
@@ -173,6 +191,12 @@ function feedScreen({ trade, chapter }) {
     v.sync(state, ctx);
     v.root.querySelector('.avatar').textContent = [...ctx.name][0];
     pressLang(langs.buttons, ctx.lang);
+    if (!picked || shown === ctx.lang) return;
+    shown = ctx.lang;
+    const l = LANGS.find((x) => x.id === ctx.lang) ?? LANGS[0];
+    showCut(ad, cut(l));
+    ad.setAttribute('aria-label', `${trade.name}'s ad in ${l.name}, with sound and captions (AI-generated)`);
+    toggle.hidden = true; // the cut has the browser's own controls
   };
   return v;
 }
@@ -226,11 +250,12 @@ function siteScreen({ trade, chapter }) {
   const rows = trade.menu.map((m) => el('li', { 'data-dish': m.id }, el('span', { class: 'dish' }), el('span', { class: 'price', text: money(m.price) })));
   const hero = video(HERO, 'Kopi poured in slow motion (AI-generated)');
   v.videos = [hero];
+  // Empty until ui.js puts the 3D menu in (media.js loadMenu3d); the kaya photo stands in when 3D can't run.
   v.menuBox = el('div', { class: 'menu3d' });
   v.root.append(
     el('header', { class: 'site-top' }, v.name('p', { class: 'site-brand' }), langs.box),
     el('div', { class: 'scroll site-body' },
-      el('div', { class: 'hero' }, hero, aiTag('AI-generated video'), el('div', { class: 'hero-text' }, headline)),
+      el('div', { class: 'hero' }, hero, aiTag('AI-generated video'), videoToggle(hero), el('div', { class: 'hero-text' }, headline)),
       el('p', { class: 'open-line', text: `Open today ${trade.hours.find((h) => h.day === 'Wednesday').hours}` }),
       el('h4', { text: 'Menu' }),
       v.menuBox,
@@ -245,10 +270,21 @@ function siteScreen({ trade, chapter }) {
     for (const b of langs.buttons) b.toggleAttribute('data-choice', state.beat === 0 && b === next);
     headline.textContent = trade.site.headline[l.id];
     headline.lang = l.lang;
+    // While the 3D menu can show them (ctx.onDish), the dish names are buttons; the shown dish is pressed.
     rows.forEach((row, i) => {
-      const dish = row.firstChild;
-      dish.textContent = trade.site.menuNames[trade.menu[i].id][l.id];
-      dish.lang = l.lang;
+      const id = trade.menu[i].id;
+      const cell = row.firstChild;
+      let pick = cell.firstChild?.tagName === 'BUTTON' ? cell.firstChild : null;
+      if (ctx.onDish && !pick) {
+        pick = el('button', { type: 'button', class: 'dish-pick', onclick: () => v.ctx.onDish(id) });
+        cell.replaceChildren(pick);
+      } else if (!ctx.onDish && pick) {
+        pick = null;
+      }
+      (pick ?? cell).textContent = trade.site.menuNames[id][l.id];
+      cell.lang = l.lang;
+      pick?.setAttribute('aria-pressed', String(id === ctx.dish));
+      row.toggleAttribute('data-on', Boolean(pick) && id === ctx.dish);
     });
   };
   return v;

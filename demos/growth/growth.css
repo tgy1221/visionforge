@@ -43,6 +43,9 @@ h1 { margin-top: 8px; max-width: 24ch; font: 700 clamp(1.7rem, 3.6vw, 2.8rem)/1.
   background: transparent; font-size: 16px; font-weight: 600; }
 .ctl[aria-disabled='true'] { opacity: 0.4; cursor: default; }
 .ctl-play { background: var(--ink); color: var(--bone); }
+.ctl-i { display: inline-block; min-width: 1em; text-align: center; }
+/* After a tap or key paused play mode, Resume is the thing to press. */
+.ctl-play[data-mode='resume'] { border-color: var(--ember); background: var(--ember); color: var(--ink); }
 .ctl.nudge { border-color: var(--ember); background: var(--ember); color: var(--ink); }
 .where { display: none; }
 .say { flex: 1; min-width: 0; margin-left: 8px; padding-left: 12px; border-left: 3px solid var(--ember); font-size: 16px; }
@@ -103,6 +106,10 @@ h1 { margin-top: 8px; max-width: 24ch; font: 700 clamp(1.7rem, 3.6vw, 2.8rem)/1.
 .hint { font-size: 12.5px; color: var(--cafe-mute); }
 .hint:empty { display: none; }
 .mock-note { padding: 10px 16px 16px; font-size: 11.5px; color: var(--cafe-mute); }
+/* The play button over a muted loop (media.js videoToggle); the poster shows until it is pressed. */
+.vid-btn { position: absolute; top: 10px; right: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0;
+  border-radius: 999px; background: rgba(0, 0, 0, 0.62); color: #fff; font: 700 12.5px/1.3 var(--cafe); }
+.screen .vid-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .screen [data-choice] { box-shadow: 0 0 0 3px var(--ember); }
 
 .scr-start { overflow-y: auto; background: var(--bean); color: var(--cream); }
@@ -174,6 +181,19 @@ h1 { margin-top: 8px; max-width: 24ch; font: 700 clamp(1.7rem, 3.6vw, 2.8rem)/1.
 .scr-site h4 { margin-top: 14px; font: 700 20px/1.2 var(--serif); color: var(--bean); }
 .menu3d { margin-top: 8px; }
 .menu3d:empty { display: none; }
+/* The café's 3D menu viewer (media.js loadMenu3d): one dish on a tabletop; tap a dish name to change it. */
+.menu3d-view { position: relative; width: 100%; aspect-ratio: 3 / 2; border-radius: 16px; overflow: hidden;
+  background: radial-gradient(110% 85% at 50% 22%, #fffaf2 0%, #f1e5d3 62%, #e4d1b6 100%); box-shadow: inset 0 0 0 1px rgba(59, 36, 24, 0.08); }
+.menu3d-view canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; cursor: grab; opacity: 0; }
+.menu3d-view canvas.ready { opacity: 1; }
+.menu3d-view canvas:active { cursor: grabbing; }
+.menu3d-note { margin-top: 6px; font-size: 12.5px; color: var(--cafe-mute); }
+.menu3d[data-state='off'] .menu3d-note { margin-top: 0; }
+.menu3d[data-state='loading'] ~ .menu-photo, .menu3d[data-state='ready'] ~ .menu-photo, .menu3d[data-state='lost'] ~ .menu-photo { display: none; }
+.dish-pick { padding: 4px 0; margin: -4px 0; border: 0; background: none; text-align: left; text-decoration: underline dotted rgba(59, 36, 24, 0.5);
+  text-underline-offset: 4px; }
+.menu-list li[data-on] { background: rgba(217, 164, 65, 0.2); box-shadow: -8px 0 0 rgba(217, 164, 65, 0.2), 8px 0 0 rgba(217, 164, 65, 0.2); }
+.menu-list li[data-on] .dish-pick { font-weight: 700; text-decoration: none; }
 .menu-photo { margin-top: 8px; }
 .menu-photo img { width: 100%; height: 150px; object-fit: cover; border-radius: 14px; }
 .menu-photo figcaption { margin-top: 4px; font-size: 11.5px; color: var(--cafe-mute); }
@@ -307,5 +327,6 @@ h1 { margin-top: 8px; max-width: 24ch; font: 700 clamp(1.7rem, 3.6vw, 2.8rem)/1.
   @keyframes grow { from { transform: scaleX(0); } }
   .tile { transition: border-color 0.3s, box-shadow 0.3s; }
   .rail button, .ctl { transition: background-color 0.2s, color 0.2s, border-color 0.2s; }
+  .menu3d-view canvas { transition: opacity 0.5s ease; }
   .strip-arrow { transition: transform 0.2s; }
 }
