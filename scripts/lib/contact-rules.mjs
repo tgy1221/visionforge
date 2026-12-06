@@ -34,5 +34,5 @@ const packageCards = (html, selector) =>
 /** The Tier 1 packages on a page: every article[data-tier1], name from its h3 or h4, price from its first .headline. */
 export const tierOnePackages = (html) => packageCards(html, 'article[data-tier1]');
 
-/** The AI video ads packages on a page: every article[data-ads], name from its h4, price from its first .headline. */
+/** The AI video ads packages on a page: every article[data-ads], name from its h3 or h4, price from its first .headline. */
 export const adsPackages = (html) => packageCards(html, 'article[data-ads]');
