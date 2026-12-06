@@ -20,8 +20,10 @@ const TARGET = new THREE.Vector3(0, 0, 0);
 const FIT = 0.94; // every key point stays inside 94% of the view's half width and half height
 
 // What must stay in view: each tray's outer corners, each sign's corners and the machine's top corners. A board in the
-// air (an arc, a hover lift, a pulsing marker) stays well inside these at every aspect from 1.3 to 4.5: the arcs peak
-// between the trays, far below the machine's top.
+// air (an arc, a hover lift) and a pulsing marker stay well inside these at every aspect from 1.3 to 4.5: no board ever
+// flies higher than a move from one tray to the other, 1.2 above the trays, however fast the slider is flicked
+// (motion.js keeps a board that turns mid-air under that top), and the marks show only on boards lying in a tray. Both
+// stay below the machine's top (1.4).
 const KEY_POINTS = [];
 for (const tray of TRAYS) {
   for (const sx of [-1, 1]) {

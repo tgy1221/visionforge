@@ -1,15 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOARDS } from '../../demos/inspection/boards.js';
+import { review, verdict } from '../../demos/inspection/review.js';
 import { BOARD, MOVE_MS, MOVE_STAGGER_MS, INTRO_STEP_MS, INTRO_RIDE_MS, placement, boardXZ, arcPoint } from '../../demos/inspection/layout.js';
-import { MAX_STEP_MS, ON_BELT, ARC, PULSE, advanceClock, createMotion, stepMotion, moveToThreshold, endIntro, isMoving,
-  landedCounts } from '../../demos/inspection/motion.js';
+import { MAX_STEP_MS, ON_BELT, ARC, PULSE, advanceClock, cappedRise, createMotion, stepMotion, moveToThreshold, endIntro,
+  isMoving, landedCounts } from '../../demos/inspection/motion.js';
 
 // The heights and depths scene3d.js passes in (it reads them from scene-parts.js, which needs three.js, so node can't)
 const GEO = { restY: 0.04 + BOARD.h / 2, beltY: 0.12 + BOARD.h / 2, openingZ: -2.8 - BOARD.d / 2, beltEndZ: 0 - BOARD.d / 2 };
 const OPENING = { x: 0, y: GEO.beltY, z: GEO.openingZ }, BELT_END = { x: 0, y: GEO.beltY, z: GEO.beltEndZ };
 const FRAME = 16; // ms, one frame at about 60 Hz
 const SETTLED_MS = (BOARDS.length - 1) * MOVE_STAGGER_MS + MOVE_MS + PULSE.ms; // the longest a change can keep moving
+const PEAK = GEO.restY + ARC.move; // the top of a single move's arc, from one slot to the other: no board goes higher
 
 const make = (opts = {}) => createMotion({ boards: BOARDS, threshold: 50, intro: false, reduceMotion: false, geometry: GEO, ...opts });
 const slot = (tray, rank) => ({ ...boardXZ(tray, rank), y: GEO.restY });
@@ -21,12 +23,18 @@ const placed = (t) => new Map(placement(BOARDS, t).map((p) => [p.id, p]));
 const must = (cond, msg) => { if (!cond) assert.fail(msg()); }; // the message is built only on a failure
 const positions = (m) => new Map([...m.boards].map(([id, b]) => [id, b.pos]));
 
-/** The two rules the final review traced by hand, plus sane numbers. Holds after every step once the intro is over. */
+/** The two rules the final review traced by hand, the marks rule, the height cap, and sane numbers. Holds after every
+ * step once the intro is over. */
 function checkRules(m, where) {
   const want = placed(m.threshold);
   for (const b of m.boards.values()) {
     must(b.tray === want.get(b.id).tray, () => `${where}, ${b.id}: tray ${b.tray}, placement says ${want.get(b.id).tray}`);
     must((b.next !== null) === (heading(b) !== b.tray), () => `${where}, ${b.id}: heading ${heading(b)}, tray ${b.tray}, next ${JSON.stringify(b.next)}`);
+    // the missed marks follow the slider: only on a real defect lying in the cleared tray while the slider says cleared
+    must(b.missed === (b.real && b.tray === 'cleared' && b.at === 'cleared' && !b.flight), () => `${where}, ${b.id}: marks ${b.missed}, tray ${b.tray}, at ${b.at}, flight ${!!b.flight}`);
+    must(!b.missed || want.get(b.id).missed, () => `${where}, ${b.id}: marked, but the page does not call it missed`);
+    must(!b.pulse || b.missed, () => `${where}, ${b.id}: pulsing without marks`);
+    must(b.pos.y <= PEAK + 1e-6, () => `${where}, ${b.id}: y ${b.pos.y} above the single-move peak ${PEAK}`);
     must(!b.flight || close(b.flight.to, slot(b.flight.tray, b.rank)), () => `${where}, ${b.id}: flies to its own slot`);
     must(['x', 'y', 'z'].every((k) => Number.isFinite(b.pos[k])) && Number.isFinite(b.scale), () => `${where}, ${b.id}: NaN`);
   }
@@ -72,7 +80,7 @@ for (const seed of [1, 7, 2026]) {
     const rand = lcg(seed);
     const m = make({ intro: true }); // the first move cuts the intro short
     const seen = { turns: 0, replaced: 0, landings: 0 };
-    let t = 0;
+    let t = 0, top = 0;
     for (let i = 0; i < 200; i++) {
       const wait = rand(601);
       for (let e = FRAME; e <= wait; e += FRAME) {
@@ -80,6 +88,7 @@ for (const seed of [1, 7, 2026]) {
         t = advanceClock(t, FRAME);
         if (stepMotion(m, t)) seen.landings++;
         if (!m.intro) checkRules(m, `move ${i}, ${t} ms`);
+        for (const b of m.boards.values()) if (!m.intro) top = Math.max(top, b.pos.y);
         for (const b of m.boards.values()) { // a board never jumps between frames: it flies, turns or lands in place
           must(dist(b.pos, was.get(b.id)) < 1, () => `move ${i}, ${t} ms, ${b.id}: jumped ${dist(b.pos, was.get(b.id))}`);
         }
@@ -97,6 +106,7 @@ for (const seed of [1, 7, 2026]) {
     }
     t = run(m, t, t + SETTLED_MS + 100, (now) => checkRules(m, `settling, ${now} ms`));
     checkAtRest(m, 'the end');
+    assert.ok(top <= PEAK + 1e-6, `highest board ${top}, single-move peak ${PEAK}`); // fast reversals never climb
     // the sequence really did turn boards mid-flight, replace waiting moves and land boards
     assert.ok(seen.turns > 10 && seen.replaced > 10 && seen.landings > 10, JSON.stringify(seen));
   });
@@ -194,7 +204,7 @@ test('reversed twice: the boards end in the last tray, and B15 pulses once, on l
   checkAtRest(n, 'three at once');
 });
 
-test('a board that lands before its pending turn: it lands, its marker pulses, then it turns back from the slot', () => {
+test('a board that lands before its pending turn: no marks, no pulse (the slider already sends it back), then it turns', () => {
   const m = make({ threshold: 0 }); // every board in the people tray
   const b15 = m.boards.get('B15'), b20 = m.boards.get('B20'), home20 = b20.pos;
   moveToThreshold(m, 100, 0); // all 24 move, in rank order: B15 (rank 5) after 150 ms, B20 (rank 23) after 690 ms
@@ -204,17 +214,22 @@ test('a board that lands before its pending turn: it lands, its marker pulses, t
   moveToThreshold(m, 0, t); // back: B15 waits until 496 + 150 = 646 ms, after it lands
   assert.equal(b15.next.start, 646);
   assert.equal(b20.next, null); // it never left: the newer target replaced its wait
-  t = run(m, t, 640, () => checkRules(m, 'landing'));
+  t = run(m, t, 640, () => {
+    checkRules(m, 'landing');
+    assert.deepEqual([b15.missed, b15.pulse], [false, null]);
+  });
   assert.equal(b15.at, 'cleared');
   assert.equal(b15.flight, null);
-  assert.ok(b15.next && b15.pulse && b15.missed);
+  assert.ok(b15.next);
+  assert.deepEqual([b15.missed, b15.pulse, b15.scale], [false, null, 1]); // landed where the slider no longer sends it
   assert.ok(close(b15.pos, slot('cleared', 5)));
   assert.equal(isMoving(m), true);
   t = run(m, t, 656);
   assert.ok(close(b15.flight.from, slot('cleared', 5)));
-  assert.deepEqual([b15.flight.tray, b15.flight.start, b15.missed], ['people', 646, true]); // marks fly with it
+  assert.deepEqual([b15.flight.tray, b15.flight.start, b15.missed], ['people', 646, false]);
   run(m, t, t + SETTLED_MS, () => {
     assert.equal(b20.pos, home20);
+    assert.deepEqual([b15.missed, b15.pulse], [false, null]);
     checkRules(m, 'flying back');
   });
   checkAtRest(m, 'the end');
@@ -242,17 +257,111 @@ test('a newly missed board pulses twice in 0.8 s on landing; a false call never 
   checkAtRest(m, 'after the pulse');
 });
 
-test('a missed board that sets off and turns back before landing elsewhere does not pulse again', () => {
-  const m = make({ threshold: 65 }); // B15 already missed, its marks shown
+test('the missed marks follow the slider: off at once when it sends the board back, even mid-flight; pulse cancelled', () => {
+  const m = make();
   const b15 = m.boards.get('B15');
-  assert.deepEqual([b15.at, b15.missed, b15.pulse], ['cleared', true, null]);
-  moveToThreshold(m, 50, 0);
-  let t = run(m, 0, 160);
-  assert.equal(b15.flight.tray, 'people');
-  assert.equal(b15.missed, true); // the marks fly with it until it lands
-  moveToThreshold(m, 65, t);
-  run(m, t, t + SETTLED_MS, () => assert.equal(b15.pulse, null));
-  checkAtRest(m, 'back in the cleared tray');
+  moveToThreshold(m, 65, 0);
+  let t = run(m, 0, 560); // B15 landed in the cleared tray at 464 and is pulsing
+  assert.ok(b15.missed && b15.pulse);
+  moveToThreshold(m, 50, t); // before any frame
+  assert.deepEqual([b15.at, b15.missed, b15.pulse, b15.scale], ['cleared', false, null, 1]); // still in its slot
+  t = run(m, t, t + 200, () => assert.equal(b15.missed, false));
+  assert.ok(b15.flight);
+  moveToThreshold(m, 65, t); // turned back mid-flight: no marks in the air...
+  let pulses = 0, last = null;
+  run(m, t, t + SETTLED_MS, () => {
+    checkRules(m, 'turning back');
+    if (b15.flight) assert.equal(b15.missed, false);
+    if (b15.pulse && b15.pulse !== last) pulses++;
+    last = b15.pulse;
+  });
+  assert.equal(pulses, 1); // ...and on again, with a pulse, when it lands in the cleared tray
+  checkAtRest(m, 'the end');
+
+  const n = make({ threshold: 65 }); // B15 already missed, at rest
+  moveToThreshold(n, 50, 0);
+  assert.deepEqual([n.boards.get('B15').missed, n.boards.get('B15').next.start], [false, 0]); // off before it moves
+});
+
+test('flicked back before it leaves the cleared tray: the marks come straight back on, with a pulse', () => {
+  const m = make({ threshold: 75 }); // B21 and B15 lie missed in the cleared tray
+  const b21 = m.boards.get('B21'), b15 = m.boards.get('B15');
+  assert.ok(b21.missed && b15.missed);
+  moveToThreshold(m, 50, 1000); // B21 leaves at once, B15 after 30 ms
+  assert.deepEqual([b21.missed, b15.missed], [false, false]);
+  stepMotion(m, 1016); // B21 is in the air; B15 still waits in its slot
+  assert.ok(b21.flight && !b15.flight);
+  moveToThreshold(m, 75, 1016);
+  assert.equal(b15.next, null);
+  assert.deepEqual([b15.missed, b15.pulse?.start], [true, 1016]);
+  assert.equal(b21.missed, false); // in the air: on again only once it lands
+  run(m, 1016, 1016 + SETTLED_MS, () => checkRules(m, 'back'));
+  checkAtRest(m, 'the end');
+});
+
+test('the marks say what the page says: at rest, a board is marked exactly when its row reads "Missed"', () => {
+  const T = Array.from({ length: 21 }, (_, i) => i * 5);
+  for (const a of T) for (const b of T) {
+    const m = make({ threshold: a });
+    moveToThreshold(m, b, 0);
+    stepMotion(m, 10_000); // every board lands
+    stepMotion(m, 20_000); // every pulse ends
+    checkAtRest(m, `${a} → ${b}`);
+    const marked = BOARDS.filter((board) => m.boards.get(board.id).missed);
+    assert.deepEqual(marked.map((x) => x.id), BOARDS.filter((x) => verdict(x, b) === 'missed').map((x) => x.id), `${a} → ${b}`);
+    assert.equal(marked.length, review(BOARDS, b).missed, `${a} → ${b}: the counter and the live region`);
+  }
+});
+
+// ------------------------------------------------------------------ how high boards fly
+
+test('cappedRise: the largest rise whose arc just touches the top, from anywhere at or under it', () => {
+  const r = GEO.restY;
+  assert.ok(Math.abs(cappedRise(r, r, PEAK) - ARC.move) < 1e-12); // from rest: the full rise
+  assert.ok(Math.abs(cappedRise(PEAK, r, PEAK) - ARC.move / 4) < 1e-12); // from the top: it only comes down
+  const highest = (a, b, h) => Math.max(...Array.from({ length: 2001 }, (_, i) => arcPoint({ x: 0, y: a, z: 0 }, { x: 0, y: b, z: 0 }, i / 2000, h).y));
+  for (const a of [r, 0.3, 0.7, 1.0, 1.2, PEAK]) {
+    const h = cappedRise(a, r, PEAK);
+    assert.ok(highest(a, r, h) <= PEAK + 1e-9, `from ${a}`);
+    assert.ok(highest(a, r, h) >= PEAK - 1e-4, `from ${a}: just touches`); // and no lower than it needs to be
+  }
+});
+
+test('a move from rest is as before: a full rise, the single-move peak exactly halfway', () => {
+  const m = make();
+  const b15 = m.boards.get('B15');
+  moveToThreshold(m, 65, 0);
+  stepMotion(m, FRAME);
+  assert.equal(b15.flight.rise, ARC.move);
+  stepMotion(m, MOVE_MS / 2);
+  assert.ok(Math.abs(b15.pos.y - PEAK) < 1e-12, String(b15.pos.y));
+});
+
+test('flicking the slider 50 ↔ 65 every 224 ms: boards turn mid-air but never fly above a single move\'s peak', () => {
+  const m = make();
+  const b15 = m.boards.get('B15');
+  let t = 0, top = 0, v = 65;
+  for (let i = 0; i < 12; i++) {
+    moveToThreshold(m, v, t);
+    v = v === 65 ? 50 : 65;
+    t = run(m, t, t + 224, () => {
+      checkRules(m, `flick ${i}`);
+      for (const b of m.boards.values()) top = Math.max(top, b.pos.y);
+    });
+  }
+  assert.ok(top <= PEAK + 1e-6, `highest board ${top}, single-move peak ${PEAK}`);
+  assert.ok(top > PEAK - 0.05, String(top)); // they did fly up that high
+  // a turn right at the top of the arc only comes down from there
+  const n = make();
+  moveToThreshold(n, 65, 0);
+  stepMotion(n, MOVE_MS / 2);
+  const nb = n.boards.get('B15'), y0 = nb.pos.y;
+  assert.ok(Math.abs(y0 - PEAK) < 1e-12);
+  moveToThreshold(n, 50, MOVE_MS / 2);
+  run(n, MOVE_MS / 2, MOVE_MS * 2, () => assert.ok(nb.pos.y <= y0 + 1e-9, `${nb.pos.y} > ${y0}`));
+  assert.equal(nb.at, 'people');
+  run(m, t, t + SETTLED_MS);
+  checkAtRest(m, 'after the flicks');
 });
 
 test('ending the intro early puts every board in its slot with no pulse; a second end does nothing', () => {

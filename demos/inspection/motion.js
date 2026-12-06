@@ -5,11 +5,16 @@
 //   into its slot, INTRO_RIDE_MS in all. It ends when every board has landed, or at once on endIntro() or a change.
 // - A threshold change moves only the boards whose tray changes. Each waits its stagger delay, then arcs from wherever
 //   it is to its slot in MOVE_MS. Nothing queues: a newer target replaces a waiting one, and a board in flight keeps
-//   flying until its delay is up, then turns from where it is.
-// - A board that lands as a newly missed defect (a real defect in the cleared tray) has its marker pulse twice.
-// After every call, once the intro is over: a board's `tray` is placement(threshold)'s, and it has a waiting move
-// (`next`) exactly when where it is heading (its flight's tray, else the tray it last landed in) differs from `tray`.
-// So every board ends in the tray the last threshold says (scripts/lib/inspection-motion.test.mjs).
+//   flying until its delay is up, then turns from where it is. A board that turns mid-air rises only so far that it
+//   stays under the top of a move from rest, so flicking the slider never makes boards climb.
+// - The amber missed marks follow the slider: they show only on a real defect lying in the cleared tray while the
+//   threshold says cleared (the page's "Missed"), never on a board in the air. They come on, and the marker pulses
+//   twice, when such a board lands there (or the slider sends it back before it has left); they go off, pulse and all,
+//   the moment the slider sends it to people.
+// After every call, once the intro is over: a board's `tray` is placement(threshold)'s; it has a waiting move (`next`)
+// exactly when where it is heading (its flight's tray, else the tray it last landed in) differs from `tray`; its marks
+// show exactly as above; no board is higher than the top of a move from rest. So every board ends in the tray the last
+// threshold says, marked as the page says (scripts/lib/inspection-motion.test.mjs).
 import { MOVE_MS, INTRO_RIDE_MS, placement, boardXZ, moves, introSchedule, arcPoint } from './layout.js';
 
 export const MAX_STEP_MS = 1000 / 30; // the scene clock never moves more than this in one frame
@@ -24,6 +29,13 @@ export function advanceClock(sceneMs, gapMs) {
   return sceneMs + Math.min(Math.max(0, gapMs), MAX_STEP_MS);
 }
 
+/** The most an arc from height `a` to height `b` may rise (mid-way, above the straight line; see arcPoint) without
+ * going over `top`: with that rise its highest point just touches `top`. From rest to rest (a = b) it is top − a, so a
+ * move from rest keeps its full rise; from `top` itself it is a quarter of top − b, and the board only comes down. */
+export function cappedRise(a, b, top) {
+  return ((Math.sqrt(Math.max(0, top - a)) + Math.sqrt(Math.max(0, top - b))) / 2) ** 2;
+}
+
 /**
  * The motion of `boards` at `threshold`. `geometry` gives the heights and depths the boards move between (scene3d.js
  * reads them from scene-parts.js): `restY`, a board's centre lying in a tray; `beltY`, on the belt; `openingZ`, just
@@ -31,8 +43,8 @@ export function advanceClock(sceneMs, gapMs) {
  * start in their slots. With `reduceMotion` a change puts boards straight into their slots: no flight, no pulse.
  * Per board id, in rank order, `boards` holds: `tray`, where the threshold sends it; `at`, the tray it last landed in
  * (null while still in the machine); `pos`, where it is (a new object whenever it moves); `visible`; `flight`, a move
- * under way ({ from, to, tray, start }); `next`, a move waiting for its start ({ start }); `pulse`, its marker pulsing
- * ({ start }); `missed`, its missed marks shown; `scale`, its marker's size.
+ * under way ({ from, to, tray, start, rise }); `next`, a move waiting for its start ({ start }); `pulse`, its marker
+ * pulsing ({ start }); `missed`, its missed marks shown; `scale`, its marker's size.
  */
 export function createMotion({ boards, threshold, intro, reduceMotion, geometry }) {
   const { restY, beltY, openingZ, beltEndZ } = geometry;
@@ -55,11 +67,27 @@ const slot = (m, b) => {
   return { x, y: m.restY, z };
 };
 
-/** A board arrives in `tray`: its marks follow, and its marker pulses if it has just become missed (`animate`). */
+/** Whether a board's missed marks show: only on a real defect lying in the cleared tray while the threshold says
+ * cleared, which is what the page calls "Missed"; never on a board in the air. */
+const showsMarks = (b) => b.real && b.tray === 'cleared' && b.at === 'cleared' && !b.flight;
+
+/** A board arrives in `tray`: its marks follow, and its marker pulses if they have just come on (`animate`). Landing
+ * where the slider no longer sends it, it shows no marks. */
 function land(m, b, tray, animate, now) {
   b.at = tray;
-  const missed = tray === 'cleared' && b.real;
+  const missed = showsMarks(b);
   b.pulse = missed && animate && !b.missed && !m.reduceMotion ? { start: now } : null;
+  if (!b.pulse) b.scale = 1;
+  b.missed = missed;
+}
+
+/** After a slider change, the marks follow at once, not at the next landing: off, pulse and all, when the slider sends
+ * the board to people (even mid-flight); back on, pulsing, when it sends it back before the board has left the cleared
+ * tray. */
+function followSlider(m, b, now) {
+  const missed = showsMarks(b);
+  if (missed === b.missed) return;
+  b.pulse = missed && !m.reduceMotion ? { start: now } : null;
   if (!b.pulse) b.scale = 1;
   b.missed = missed;
 }
@@ -111,12 +139,15 @@ function stepMoves(m, now) {
   let arrived = false;
   for (const b of m.boards.values()) {
     if (b.next && now >= b.next.start) {
-      b.flight = { from: b.pos, to: slot(m, b), tray: b.tray, start: b.next.start };
+      const to = slot(m, b);
+      // turning mid-air, it rises only so far that it stays under the top of a move from rest
+      const rise = b.flight ? Math.min(ARC.move, cappedRise(b.pos.y, to.y, m.restY + ARC.move)) : ARC.move;
+      b.flight = { from: b.pos, to, tray: b.tray, start: b.next.start, rise };
       b.next = null;
     }
     if (b.flight) {
       const k = (now - b.flight.start) / MOVE_MS;
-      if (k < 1) b.pos = arcPoint(b.flight.from, b.flight.to, k, ARC.move);
+      if (k < 1) b.pos = arcPoint(b.flight.from, b.flight.to, k, b.flight.rise);
       else {
         const { to, tray } = b.flight;
         b.flight = null;
@@ -153,6 +184,7 @@ function retarget(m, b, delay, now) {
   }
   const heading = b.flight ? b.flight.tray : b.at;
   b.next = heading === b.tray ? null : { start: now + delay };
+  followSlider(m, b, now);
 }
 
 /** Boards to their trays for threshold `t` (a number or a numeric string) at scene time `now`: only the boards whose
