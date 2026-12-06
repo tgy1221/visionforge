@@ -10,6 +10,7 @@ const dialog = $('detail');
 const ANNOUNCE_MS = 400; // the live region speaks once the slider settles, not on every step
 const WORDS = { 'to-people': 'To people', cleared: 'Cleared', missed: 'Missed' };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const listeners = new Set(); // see onThreshold
 
 // Every board, highest score first. The order never changes; only the verdicts and the cut line move.
 const ordered = review(BOARDS, 0).toPeople;
@@ -54,7 +55,16 @@ function update(t) {
   const firstCleared = result.cleared.length ? rows.get(result.cleared[0].id) : null;
   if (cut.parentNode !== list || cut.nextElementSibling !== firstCleared) list.insertBefore(cut, firstCleared);
   cut.querySelector('b').textContent = `${t}%`;
+  for (const fn of listeners) fn(t);
   return lines;
+}
+
+/** Calls fn(t) now with the slider's value, then after every update(t), so the 3D scene follows the page. Returns
+ * a function that stops it. */
+export function onThreshold(fn) {
+  listeners.add(fn);
+  fn(Number(slider.value));
+  return () => listeners.delete(fn);
 }
 
 let announceTimer = 0;

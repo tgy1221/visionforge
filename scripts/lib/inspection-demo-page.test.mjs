@@ -88,7 +88,7 @@ test('the home page links the demo from card 01 and the defect classification pa
 test('the page and its scripts avoid the overclaims', () => {
   assert.deepEqual(site.overclaims[PAGE], ['guaranteed', 'never misses', 'zero escapes', '100% accurate', '+15%',
     'production-ready', 'production ready']);
-  for (const f of ['index.html', 'boards.js', 'review.js', 'draw.js', 'ui.js']) {
+  for (const f of ['index.html', 'boards.js', 'review.js', 'draw.js', 'ui.js', 'layout.js', 'scene3d.js', 'start3d.js']) {
     const text = read(`demos/inspection/${f}`).toLowerCase();
     for (const phrase of site.overclaims[PAGE]) assert.ok(!text.includes(phrase), `${f}: ${phrase}`);
   }
@@ -99,9 +99,42 @@ test('review finding 6: the real-project points make no promise about limits', (
   assert.ok(root.querySelector('#real-project').text.includes('checked against your limit'));
 });
 test('review finding 5: the phone intro is one short sentence plus the honesty line', () => {
-  const intro = root.querySelector('.intro');
+  const intro = root.querySelector('.intro-text');
   assert.equal(intro.querySelectorAll('p').length, 3); // kicker, lede, honesty line
   assert.ok(root.querySelector('.lede').text.trim().length <= 80);
   assert.ok(root.querySelector('.honest').text.includes('made up'));
   assert.ok(root.querySelector('.honest').text.includes("line's own images"));
+});
+
+const THREE_FILES = {
+  'https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js': 'sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc',
+  'https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js': 'sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6',
+};
+const headScript = () => root.querySelectorAll('head script').find((s) => !s.getAttribute('type') && s.text.includes('has-3d'));
+
+test('three.js 0.184.0 comes only through the import map, with SRI for both files', () => {
+  const map = JSON.parse(root.querySelector('script[type="importmap"]').text);
+  assert.deepEqual(map.imports, { three: 'https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js' });
+  assert.deepEqual(map.integrity, THREE_FILES);
+  assert.equal(root.querySelectorAll('link[rel="modulepreload"]').length, 0); // added by the head script only
+});
+test('the head script turns 3D on only when it can run, and preloads three.js with the same hashes', () => {
+  const s = headScript()?.text ?? '';
+  for (const k of ['webgl2', 'importmap', '3d=off', 'modulepreload', '__noScene', '__gl', '15000']) assert.ok(s.includes(k), k);
+  for (const [url, hash] of Object.entries(THREE_FILES)) { assert.ok(s.includes(url), url); assert.ok(s.includes(hash), hash); }
+  assert.ok(html.indexOf('type="importmap"') < html.indexOf('has-3d'), 'the import map comes first');
+});
+test('the scene box: a hidden, unfocusable canvas that lets the page scroll, a placeholder and the loader', () => {
+  const scene = root.querySelector('header #scene');
+  assert.equal(scene.getAttribute('aria-hidden'), 'true');
+  const canvas = scene.querySelector('canvas#scene-canvas');
+  assert.ok(canvas);
+  assert.equal(canvas.getAttribute('tabindex'), undefined);
+  assert.ok(scene.text.includes('Loading the 3D view'));
+  assert.match(css, /#scene-canvas\s*\{[^}]*touch-action:\s*pan-y/);
+  assert.ok(css.includes('html.has-3d #scene'));
+  assert.equal(root.querySelector('script[type="module"][src="start3d.js"]')?.getAttribute('onerror'), "__noScene('broken')");
+});
+test('ui.js lets the scene follow the slider', () => {
+  assert.match(read('demos/inspection/ui.js'), /export function onThreshold\(/);
 });

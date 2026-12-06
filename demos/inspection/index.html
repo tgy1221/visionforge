@@ -9,6 +9,60 @@
   <meta name="color-scheme" content="dark" />
   <meta name="theme-color" content="#16181b" />
   <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js"
+      },
+      "integrity": {
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js": "sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js": "sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6"
+      }
+    }
+  </script>
+  <script>
+    // Before first paint: the 3D scene gets its room (html.has-3d), and three.js is fetched, only where it can run
+    // (import maps, WebGL2, no ?3d=off). __noScene() puts the plain page back if the scene fails, or has drawn no
+    // frame after 15 s. It is defined first, so the loader's onerror can always call it.
+    (function () {
+      var root = document.documentElement, off = false;
+      window.__noScene = function (reason, err) {
+        if (off) return;
+        off = true;
+        root.classList.remove('has-3d');
+        var box = document.getElementById('scene');
+        if (box) box.classList.remove('ready');
+        window.__scene3d = 'off';
+        var why = 'Inspection demo: no 3D view (' + reason + ')';
+        if (err) console.warn(why, err); else console.warn(why);
+      };
+      if (/[?&]3d=off(&|$)/.test(location.search)) return;
+      if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) return;
+      var gl = null;
+      try { gl = document.createElement('canvas').getContext('webgl2'); } catch (e) {}
+      if (!gl) return;
+      window.__gl = { maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE) };
+      var lose = gl.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+      root.classList.add('has-3d');
+      // every three.js file again with SRI, for browsers that ignore the import map's integrity list
+      var files = {
+        'https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js': 'sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc',
+        'https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js': 'sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6'
+      };
+      for (var url in files) {
+        var link = document.createElement('link');
+        link.rel = 'modulepreload';
+        link.crossOrigin = 'anonymous';
+        link.integrity = files[url];
+        link.href = url;
+        document.head.appendChild(link);
+      }
+      setTimeout(function () {
+        if (window.__scene3d !== 'on') window.__noScene('slow');
+      }, 15000);
+    })();
+  </script>
   <style>
     :root { --bg: #16181b; --panel: #1f2226; --panel-2: #262a30; --line: #343940; --text: #eceef1; --mute: #a3a9b1;
       --green: #62cc86; --amber: #ffb020; --missed-bg: #353025; --mono: ui-monospace, monospace; }
@@ -30,6 +84,15 @@
     h1 { margin-top: 8px; max-width: 24ch; font-size: clamp(1.45rem, 5vw, 2.4rem); line-height: 1.15; font-weight: 700; }
     .lede { margin-top: 6px; max-width: 62ch; font-size: 15px; }
     .honest { margin-top: 4px; max-width: 62ch; font-size: 13px; line-height: 1.4; color: var(--mute); }
+
+    /* The 3D sorting scene: room for it only where the head script found it can run (html.has-3d) */
+    #scene { display: none; }
+    html.has-3d #scene { display: block; position: relative; }
+    #scene-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: pan-y; opacity: 0; }
+    #scene.ready #scene-canvas { opacity: 1; }
+    .scene-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px;
+      border-radius: 8px; background: var(--panel); color: var(--mute); font-size: 12.5px; text-align: center; }
+    #scene.ready .scene-wait { display: none; }
 
     /* The summary and the slider: one compact block, sticky while the list scrolls */
     .controls { margin: 0 -16px; padding: 10px 16px 12px; background: var(--panel); border-block: 1px solid var(--line); }
@@ -111,6 +174,11 @@
     #detail-body dd[data-verdict='missed'] { color: var(--amber); font-weight: 700; }
     .note { margin-top: 12px; font-size: 15px; }
 
+    /* Phones: the scene runs edge to edge under the headline and scrolls away; the lede gives way to it */
+    @media (max-width: 899px) {
+      html.has-3d #scene { height: clamp(150px, 28vh, 240px); height: clamp(150px, 28svh, 240px); margin: 10px -16px 0; }
+      html.has-3d .lede { display: none; }
+    }
     /* Phones held upright: the controls stay in view while the list scrolls */
     @media (max-width: 899px) and (min-height: 480px) {
       html { scroll-padding-top: 17rem; } /* a row reached with Tab is not hidden under the controls */
@@ -122,6 +190,8 @@
       .intro { padding-top: 40px; padding-bottom: 28px; }
       .lede { font-size: 16px; }
       .honest { font-size: 14px; }
+      html.has-3d .intro { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(0, 560px); gap: 32px; align-items: center; }
+      html.has-3d #scene { aspect-ratio: 16 / 9; height: auto; }
       .review { display: grid; grid-template-columns: 330px minmax(0, 680px); gap: 32px; align-items: start; }
       .controls { margin: 0; padding: 16px 18px 18px; border: 1px solid var(--line); border-radius: 12px; }
       .boards-head { margin-top: 0; }
@@ -130,6 +200,7 @@
       .controls { position: sticky; top: 16px; }
     }
     @media (prefers-reduced-motion: no-preference) {
+      #scene-canvas { transition: opacity 0.4s; }
       .row button, .bar span { transition: background-color 0.2s, border-color 0.2s; }
       .verdict { transition: color 0.2s; }
       .cut { animation: cut-in 0.25s ease-out; }
@@ -144,10 +215,16 @@
   </div>
 
   <header class="intro wrap">
-    <p class="kicker">Kilang Contoh · Line 3 · AOI review</p>
-    <h1>24 boards flagged today. Most are fine.</h1>
-    <p class="lede">Move the slider to choose which boards still go to people.</p>
-    <p class="honest">Boards and scores here are made up. A real project scores boards with a model trained on that line's own images.</p>
+    <div class="intro-text">
+      <p class="kicker">Kilang Contoh · Line 3 · AOI review</p>
+      <h1>24 boards flagged today. Most are fine.</h1>
+      <p class="lede">Move the slider to choose which boards still go to people.</p>
+      <p class="honest">Boards and scores here are made up. A real project scores boards with a model trained on that line's own images.</p>
+    </div>
+    <div id="scene" class="scene" aria-hidden="true">
+      <canvas id="scene-canvas"></canvas>
+      <p class="scene-wait">Loading the 3D view…</p>
+    </div>
   </header>
 
   <main id="main" class="wrap">
@@ -206,5 +283,6 @@
   </dialog>
 
   <script type="module" src="ui.js"></script>
+  <script type="module" src="start3d.js" onerror="__noScene('broken')"></script>
 </body>
 </html>
