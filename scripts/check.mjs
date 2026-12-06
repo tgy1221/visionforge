@@ -183,7 +183,6 @@ for (const [f, { root, ids, base }] of pages) {
   for (const m of text.matchAll(/©\s*(20\d\d)/g)) if (+m[1] < year) warn(f, `copyright year ${m[1]} is out of date`);
 }
 
-// 404 page is served at any URL depth, so it must anchor relative URLs with <base>.
 // The small-business page repeats the home page's Tier 1 packages: names and prices must match.
 if (pages.has('index.html') && pages.has('small-business.html')) {
   const home = tierOnePackages(pages.get('index.html').root.toString());
@@ -206,6 +205,7 @@ if (pages.has('index.html') && pages.has('ai-ads.html')) {
   }
 }
 
+// 404 page is served at any URL depth, so it must anchor relative URLs with <base>.
 if (pages.has('404.html') && pages.get('404.html').base !== basePath) {
   err('404.html', `needs <base href="${basePath}"> so its links work at any URL depth`);
 }
