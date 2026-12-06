@@ -1,7 +1,7 @@
 // Finds leftovers of the pre-Viewfinder design in a page, so a half-migrated
-// page can't ship: old fonts, old colour classes (Tailwind drops unknown
+// page can't ship: old fonts (Archivo and JetBrains Mono left in the 2026-12-06 font refresh), old colour classes (Tailwind drops unknown
 // classes silently), page <style> blocks and gradient text.
-const OLD_FONTS = ['Inter', 'Manrope', 'Newsreader'];
+const OLD_FONTS = ['Manrope', 'Newsreader', 'Archivo', 'JetBrains Mono'];
 const OLD_COLOUR = new RegExp(
   '^(?:[\\w-]+:)*(?:bg|text|border|from|via|to|ring|shadow|fill|stroke|decoration|outline|divide|placeholder)-' +
     '(?:ink-\\d{2,}|accent-\\d+|amber-\\d+|slate-\\d+|emerald-\\d+)(?:/\\d+)?$',

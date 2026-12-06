@@ -36,9 +36,9 @@ test('inline bar links only from 1024px, so the bar never overflows on tablets',
 });
 
 test('uppercased text keeps Greek letters and units in their own case', () => {
-  assert.deepEqual(findCaseHazards('<p class="mono-label">MASS ± σ</p>'), ['σ in "MASS ± σ"']);
-  assert.deepEqual(findCaseHazards('<p class="mono-label">MASS ± <span class="normal-case">σ</span></p>'), []);
-  assert.deepEqual(findCaseHazards('<p class="headline">24.14 dB</p>'), ['dB in "24.14 dB"']);
+  assert.deepEqual(findCaseHazards('<p class="uppercase">MASS ± σ</p>'), ['σ in "MASS ± σ"']);
+  assert.deepEqual(findCaseHazards('<p class="uppercase">MASS ± <span class="normal-case">σ</span></p>'), []);
+  assert.deepEqual(findCaseHazards('<p class="uppercase">24.14 dB</p>'), ['dB in "24.14 dB"']);
   assert.deepEqual(findCaseHazards('<p class="font-mono">μ 0.35</p>'), []);
 });
 

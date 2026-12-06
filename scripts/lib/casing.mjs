@@ -3,7 +3,7 @@
 // the uppercase components unless a nearer element sets normal-case.
 import { parse } from 'node-html-parser';
 
-const UPPERCASED = ['mono-label', 'headline', 'tag', 'section-index', 'readout', 'btn', 'bar-links', 'uppercase'];
+const UPPERCASED = ['uppercase'];
 const HAZARD = /[α-ωµ]|\b(?:dB|kg|ms)\b/g;
 
 function uppercased(node) {

@@ -25,7 +25,7 @@
   <script>document.documentElement.classList.add('js')</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <!-- Tailwind is compiled at build time from tailwind.config.js + src/tailwind.css.
        Keep this link last in <head>. -->
   <link rel="stylesheet" href="assets/tailwind.css" />
@@ -65,7 +65,7 @@
     <section class="surface-ink border-b border-line">
       <div class="wrap grid items-center gap-12 py-16 md:py-24 lg:grid-cols-2 lg:gap-16">
         <div>
-          <p class="mono-label text-ember" data-reveal>[ PHYSICAL AI DATA · PILOT PROGRAM ]</p>
+          <p class="mono-label text-ember" data-reveal>[ Physical AI data · Pilot program ]</p>
           <h1 class="headline mt-6 text-[clamp(2.5rem,7vw,5.5rem)]" data-reveal data-delay="1">
             Video in.<br/><span class="text-ember">Physics out.</span>
           </h1>
@@ -90,8 +90,8 @@
             <canvas id="pai-hero" data-scene="physical" class="absolute inset-0 h-full w-full" aria-hidden="true"></canvas>
           </div>
           <div class="mono-label secondary flex justify-between gap-4 border-t border-line px-4 py-2.5">
-            <span><span class="text-ember" aria-hidden="true">●</span> CAPTURE · MONOCULAR</span>
-            <span>4D · PHYSICS</span>
+            <span><span class="text-ember" aria-hidden="true">●</span> Capture · Monocular</span>
+            <span>4D · Physics</span>
           </div>
           <div class="border-t border-line px-4 py-3">
             <div class="secondary flex flex-wrap gap-x-5 gap-y-1 font-mono text-xs">
@@ -110,10 +110,10 @@
     <div class="ticker surface-ink border-b border-line py-4">
       <div class="ticker-track mono-label secondary">
         <ul aria-label="Key figures">
-          <li>4D GAUSSIAN RECONSTRUCTION</li><li class="text-ember">163 FPS RENDERING</li><li>~11 MB PER SCENE</li><li class="text-ember">SfM-FREE INITIALIZATION</li><li>ECCV 2026 · AAAI 2026</li><li class="text-bone">MASS ± <span class="normal-case">σ</span></li><li class="text-bone">FRICTION <span class="normal-case">μ</span> ± <span class="normal-case">σ</span></li><li>CONTACT EVENTS</li><li>MONOCULAR OR MULTI-VIEW</li><li>EXPORT TO YOUR SIMULATOR</li>
+          <li>4D Gaussian reconstruction</li><li class="text-ember">163 FPS rendering</li><li>~11 MB per scene</li><li class="text-ember">SfM-free initialization</li><li>ECCV 2026 · AAAI 2026</li><li class="text-bone">Mass ± <span class="normal-case">σ</span></li><li class="text-bone">Friction <span class="normal-case">μ</span> ± <span class="normal-case">σ</span></li><li>Contact events</li><li>Monocular or multi-view</li><li>Export to your simulator</li>
         </ul>
         <ul aria-hidden="true">
-          <li>4D GAUSSIAN RECONSTRUCTION</li><li class="text-ember">163 FPS RENDERING</li><li>~11 MB PER SCENE</li><li class="text-ember">SfM-FREE INITIALIZATION</li><li>ECCV 2026 · AAAI 2026</li><li class="text-bone">MASS ± <span class="normal-case">σ</span></li><li class="text-bone">FRICTION <span class="normal-case">μ</span> ± <span class="normal-case">σ</span></li><li>CONTACT EVENTS</li><li>MONOCULAR OR MULTI-VIEW</li><li>EXPORT TO YOUR SIMULATOR</li>
+          <li>4D Gaussian reconstruction</li><li class="text-ember">163 FPS rendering</li><li>~11 MB per scene</li><li class="text-ember">SfM-free initialization</li><li>ECCV 2026 · AAAI 2026</li><li class="text-bone">Mass ± <span class="normal-case">σ</span></li><li class="text-bone">Friction <span class="normal-case">μ</span> ± <span class="normal-case">σ</span></li><li>Contact events</li><li>Monocular or multi-view</li><li>Export to your simulator</li>
         </ul>
       </div>
     </div>
@@ -122,7 +122,7 @@
     <section class="surface-paper">
       <div class="wrap py-24 md:py-32">
         <div class="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
-          <p class="section-index self-start">01 / THE GAP</p>
+          <p class="section-index self-start">01 / The gap</p>
           <h2 class="headline max-w-4xl text-[clamp(1.75rem,4vw,3.25rem)]" data-reveal>
             Simulators and robots need physics. Video doesn't come labelled with it.
           </h2>
@@ -151,27 +151,27 @@
     <section class="surface-ink">
       <div class="wrap py-24 md:py-32">
         <div class="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
-          <p class="section-index self-start">02 / PIPELINE</p>
+          <p class="section-index self-start">02 / Pipeline</p>
           <h2 class="headline text-[clamp(1.75rem,4vw,3.25rem)]" data-reveal>From footage to a parameter file.</h2>
         </div>
         <ol class="hairline-grid mt-16 md:grid-cols-2 lg:grid-cols-4" data-reveal>
           <li class="flex flex-col p-6">
-            <p class="mono-label text-ember">01 · CAPTURE</p>
+            <p class="mono-label text-ember">01 · Capture</p>
             <p class="mt-6 text-sm leading-relaxed">Phone or multi-camera video of the objects and interactions you care about. We help you set up a simple capture protocol.</p>
             <span class="tag mt-auto self-start">Your footage</span>
           </li>
           <li class="flex flex-col p-6">
-            <p class="mono-label text-ember">02 · RECONSTRUCT</p>
+            <p class="mono-label text-ember">02 · Reconstruct</p>
             <p class="mt-6 text-sm leading-relaxed">4D reconstruction of geometry and motion, built on our own methods: real-time rendering, compact models, no structure-from-motion step.</p>
             <span class="tag mt-8 self-start text-bone"><span aria-hidden="true" class="mr-2 inline-block h-2 w-2 bg-bone align-middle"></span>Published · ECCV &amp; AAAI 2026</span>
           </li>
           <li class="flex flex-col p-6">
-            <p class="mono-label text-ember">03 · ESTIMATE</p>
+            <p class="mono-label text-ember">03 · Estimate</p>
             <p class="mt-6 text-sm leading-relaxed">Mass, friction and contact events estimated from the observed motion, each with an uncertainty range rather than a single confident number.</p>
             <span class="tag mt-8 self-start text-ember"><span aria-hidden="true" class="mr-2 inline-block h-2 w-2 border border-ember align-middle"></span>Research-grade · pilot</span>
           </li>
           <li class="flex flex-col p-6">
-            <p class="mono-label text-ember">04 · EXPORT</p>
+            <p class="mono-label text-ember">04 · Export</p>
             <p class="mt-6 text-sm leading-relaxed">Point clouds, meshes, 4D sequences and a parameter file for your simulator or training pipeline, in formats agreed per pilot.</p>
             <span class="tag mt-auto self-start">Your formats</span>
           </li>
@@ -183,7 +183,7 @@
     <section class="surface-paper">
       <div class="wrap grid gap-12 py-24 md:py-32 lg:grid-cols-2 lg:gap-16">
         <div>
-          <p class="section-index">03 / WHAT YOU GET</p>
+          <p class="section-index">03 / What you get</p>
           <h2 class="headline mt-8 text-[clamp(1.75rem,4vw,3.25rem)]" data-reveal>One record per object, with its error bars.</h2>
           <p class="secondary mt-6 text-lg leading-relaxed" data-reveal data-delay="1">
             Every estimate comes with an uncertainty range and a note on how it was checked. Where you
@@ -213,7 +213,7 @@
     <section class="surface-ink">
       <div class="wrap py-24 md:py-32">
         <div class="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
-          <p class="section-index self-start">04 / STATUS</p>
+          <p class="section-index self-start">04 / Status</p>
           <h2 class="headline text-[clamp(1.75rem,4vw,3.25rem)]" data-reveal>What's ready, and what's in pilot.</h2>
         </div>
         <div class="hairline-grid mt-16 md:grid-cols-3" data-reveal>
@@ -250,27 +250,27 @@
     <section class="surface-paper">
       <div class="wrap py-24 md:py-32">
         <div class="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
-          <p class="section-index self-start">05 / HOW A PILOT WORKS</p>
+          <p class="section-index self-start">05 / How a pilot works</p>
           <h2 class="headline text-[clamp(1.75rem,4vw,3.25rem)]" data-reveal>Small, fixed, and measured.</h2>
         </div>
         <ol class="hairline-grid mt-16 md:grid-cols-2 lg:grid-cols-4" data-reveal>
           <li class="p-6">
-            <p class="mono-label secondary">STEP 1</p>
+            <p class="mono-label secondary">Step 1</p>
             <h3 class="headline mt-6 text-lg">30-minute call</h3>
             <p class="mt-3 text-sm leading-relaxed">Your objects, your simulator or training stack, and which numbers actually matter to you.</p>
           </li>
           <li class="p-6">
-            <p class="mono-label secondary">STEP 2</p>
+            <p class="mono-label secondary">Step 2</p>
             <h3 class="headline mt-6 text-lg">Fixed scope and price</h3>
             <p class="mt-3 text-sm leading-relaxed">One object set or scene type, an agreed number of videos, and written success criteria. Quoted after the call.</p>
           </li>
           <li class="p-6">
-            <p class="mono-label secondary">STEP 3</p>
+            <p class="mono-label secondary">Step 3</p>
             <h3 class="headline mt-6 text-lg">Delivery</h3>
             <p class="mt-3 text-sm leading-relaxed">Typically 4–6 weeks: the dataset plus a report with uncertainty per estimate, accuracy against your ground truth, and failure cases.</p>
           </li>
           <li class="p-6">
-            <p class="mono-label secondary">STEP 4</p>
+            <p class="mono-label secondary">Step 4</p>
             <h3 class="headline mt-6 text-lg">Decide</h3>
             <p class="mt-3 text-sm leading-relaxed">Scale up, adjust, or stop — no lock-in either way.</p>
           </li>
@@ -282,7 +282,7 @@
     <section class="surface-ink">
       <div class="wrap py-24 md:py-32">
         <h2 class="sr-only">Who it's for</h2>
-        <p class="section-index">06 / WHO IT'S FOR</p>
+        <p class="section-index">06 / Who it's for</p>
         <div class="hairline-grid mt-10 md:grid-cols-3" data-reveal>
           <div class="p-6 md:p-8">
             <h3 class="headline text-xl">Robotics teams</h3>
@@ -305,7 +305,7 @@
       <div class="wrap py-24 md:py-32">
         <h2 class="sr-only">Research behind it</h2>
         <div class="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
-          <p class="section-index self-start">07 / RESEARCH</p>
+          <p class="section-index self-start">07 / Research</p>
           <p class="max-w-3xl text-lg leading-relaxed md:text-xl" data-reveal>
             Built by a PhD researcher working on 4D vision, physics and robotics — Monash University
             and a visiting scholar at Carnegie Mellon's AirLab.
@@ -323,7 +323,7 @@
             <p class="mt-3 text-sm leading-relaxed">Flow-guided local-global dual deformation for dynamic scenes. ↗</p>
           </a>
           <a href="https://tgy1221.github.io/" target="_blank" rel="noopener noreferrer" class="brackets-hover block p-6 md:p-8">
-            <p class="mono-label secondary">CMU · AIRLAB</p>
+            <p class="mono-label secondary">CMU · AirLab</p>
             <p class="headline mt-6 text-xl">Physics from observation</p>
             <p class="mt-3 text-sm leading-relaxed">Ongoing research on estimating mass, friction and contact from video. ↗</p>
           </a>
@@ -335,7 +335,7 @@
     <section id="book" class="surface-ink">
       <div class="wrap py-24 md:py-32">
         <div class="viewfinder border border-line bg-ink-2 px-6 py-14 md:px-14 md:py-20" data-reveal>
-          <p class="mono-label text-ember">[ START A PILOT ]</p>
+          <p class="mono-label text-ember">[ Start a pilot ]</p>
           <h2 class="headline mt-6 max-w-4xl text-[clamp(1.75rem,4vw,3.25rem)]">Bring one object set. Leave with numbers.</h2>
           <p class="secondary mt-6 max-w-2xl text-lg leading-relaxed">
             Book a 30-minute call to scope a pilot. We work from Malaysia and the USA, with hours that
