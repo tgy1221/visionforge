@@ -32,8 +32,8 @@ test('each package card has its own enquiry subject', () => {
   }
 });
 
-test('six packages, same as the home page', () => {
-  assert.equal(tierOnePackages(page).length, 6);
+test('seven packages, same as the home page', () => {
+  assert.equal(tierOnePackages(page).length, 7);
   assert.deepEqual(tierOnePackages(page), tierOnePackages(home));
 });
 
@@ -69,7 +69,7 @@ test('the page promises code ownership, not "everything"', () => {
 
 test('demo previews are inert, so keyboard focus cannot enter them', () => {
   const frames = parse(page).querySelectorAll('iframe');
-  assert.equal(frames.length, 5); // café, clinic, shop, WhatsApp, mobile app
+  assert.equal(frames.length, 6); // growth story, café, clinic, shop, WhatsApp, mobile app
   for (const f of frames) assert.ok(f.parentNode.hasAttribute('inert'), f.getAttribute('src'));
 });
 

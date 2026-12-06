@@ -562,3 +562,24 @@ test('the dish rows are whole buttons, at least 44 px high', () => {
   assert.match(css, /\.dish-pick\s*\{[^}]*width:\s*100%[^}]*\}/);
   assert.match(css, /\.dish-pick\s*\{[^}]*min-height:\s*44px[^}]*\}/);
 });
+
+// ---- Task 4: the Growth Kit and the links into the story ----
+import { tierOnePackages } from './contact-rules.mjs';
+
+test('Growth Kit is a Tier 1 package on both pages at RM 8,800', () => {
+  const price = `RM ${CAFE.kit.price.toLocaleString('en-US')}`;
+  assert.equal(price, 'RM 8,800');
+  for (const p of ['index.html', 'small-business.html']) {
+    assert.deepEqual(tierOnePackages(read(p)).at(-1), { name: 'Growth Kit', price }, p);
+  }
+});
+
+test('small-business links to the story', () => {
+  const root = parse(read('small-business.html'));
+  assert.ok(root.querySelector('a[href="demos/growth/"]'), 'no link');
+  assert.ok(root.querySelector('iframe[src="demos/growth/"]'), 'no preview');
+});
+
+test('café links to the story', () => {
+  assert.ok(parse(read('demos/cafe/index.html')).querySelector('a[href="../growth/"]'));
+});
