@@ -73,7 +73,7 @@ export const CAFE = {
       tag: tag('This step: Corporate Landing Page RM 1,500 + 3D menu RM 5,000 · language switch in the Growth Kit', [landing, menu3d]),
       link: { href: '../cafe/', text: 'Open the full café site' },
       beats: [
-        { id: 'site-opens', ms: 6000, say: 'The café\'s own site opens. Of the visits so far, 58 came from the ad, 31 from search and 11 from elsewhere.', set: { visits: 371, fromAd: 58, fromSearch: 31, fromOther: 11 } },
+        { id: 'site-opens', ms: 6000, say: 'The café\'s own site opens. Of those visits, 58% came from the ad, 31% from search and 11% from elsewhere.', set: { visits: 371, fromAd: 58, fromSearch: 31, fromOther: 11 } },
         { id: 'language', ms: 6000, say: 'She switches the language and turns a dish in 3D.', set: { visits: 412 } },
       ],
     },

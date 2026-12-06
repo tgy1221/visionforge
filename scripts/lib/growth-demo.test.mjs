@@ -143,3 +143,11 @@ test('no overclaims in the story', () => {
   const text = (read('demos/growth/story.js') + read('demos/growth/cafe.js')).toLowerCase();
   for (const w of ['guarantee', 'you will get', 'increase sales by', 'increase your sales', 'go viral']) assert.ok(!text.includes(w), w);
 });
+
+test('source shares in the narration are written as percentages', () => {
+  const beat = CAFE.chapters[3].beats.find((b) => b.set?.fromAd);
+  const { fromAd, fromSearch, fromOther } = beat.set;
+  assert.ok(beat.say.includes(`${fromAd}% came from the ad`));
+  assert.ok(beat.say.includes(`${fromSearch}% from search`));
+  assert.ok(beat.say.includes(`${fromOther}% from elsewhere`));
+});
