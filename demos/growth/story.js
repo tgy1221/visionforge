@@ -18,6 +18,14 @@ export function goToChapter(trade, state, n, now) {
   return { ...state, chapter, beat: 0, beatStartedAt: now };
 }
 
+/** Out of play mode a chapter opens on its first choice: the beats before it (which have none) pass at once. */
+export function settle(trade, state, now) {
+  const first = trade.chapters[state.chapter].beats.findIndex((b) => b.choice);
+  let out = state;
+  while (!out.playing && out.chapter === state.chapter && out.beat < first) out = advanceBeat(trade, out, now);
+  return out;
+}
+
 export const play = (state, now) => ({ ...state, playing: true, beatStartedAt: now });
 export const pause = (state) => ({ ...state, playing: false });
 

@@ -2,7 +2,7 @@
 // The story (beats, counters, names) lives in story.js and cafe.js; screens.js draws the phone.
 import { CAFE } from './cafe.js';
 import {
-  DEFAULT_NAME, initialState, advanceBeat, goToChapter, countersAt, cleanName, fillName, money, count, parseHash, toHash,
+  DEFAULT_NAME, initialState, advanceBeat, goToChapter, settle, countersAt, cleanName, fillName, money, count, parseHash, toHash,
 } from './story.js';
 import { drawChapter } from './screens.js';
 
@@ -11,19 +11,19 @@ const trade = CAFE;
 const LAST = trade.chapters.length - 1;
 const $ = (id) => document.getElementById(id);
 const phone = $('screen');
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const motionOk = matchMedia('(prefers-reduced-motion: no-preference)');
 const narrow = matchMedia('(max-width: 899px)');
 const now = () => performance.now();
 
-/** Out of play mode, a chapter opens on its first tap: the beats before it (which have no choice) show at once. */
-function settle(s) {
-  const first = trade.chapters[s.chapter].beats.findIndex((b) => b.choice);
-  let out = s;
-  while (!out.playing && out.chapter === s.chapter && out.beat < first) out = advanceBeat(trade, out, now());
-  return out;
+let state = initialState();
+/** Where the spoken caption starts: settle can pass beats, and the caption then says each of them. */
+let said = { chapter: 0, beat: 0 };
+/** Moves the story on. Out of play mode a chapter opens on its first choice (story.js settle). */
+function moveTo(next) {
+  said = { chapter: next.chapter, beat: next.beat };
+  state = settle(trade, next, now());
 }
-
-let state = settle(goToChapter(trade, initialState(), parseHash(location.hash, TRADES).chapter, now()));
+moveTo(goToChapter(trade, initialState(), parseHash(location.hash, TRADES).chapter, now()));
 let name = DEFAULT_NAME;
 let lang = 'en';
 let drawnChapter = null;
@@ -32,12 +32,12 @@ let media = { videos: [], menuBox: null };
 
 // ---------------------------------------------------------------- moving the story
 function go(chapter) {
-  state = settle(goToChapter(trade, state, chapter, now()));
+  moveTo(goToChapter(trade, state, chapter, now()));
   render();
 }
 function onChoice() {
   const wasIn = phone.contains(document.activeElement);
-  state = settle(advanceBeat(trade, state, now()));
+  moveTo(advanceBeat(trade, state, now()));
   render();
   if (wasIn && !phone.contains(document.activeElement)) (phone.querySelector('[data-choice]') ?? phone).focus({ preventScroll: true });
 }
@@ -45,7 +45,7 @@ function onChoice() {
 const onPlay = () => go(1);
 // "Watch again" starts from a fresh state: the story's last advanceBeat leaves beatStartedAt stale.
 function onRestart() {
-  state = initialState();
+  moveTo(initialState());
   render();
   phone.querySelector('[data-choice]')?.focus({ preventScroll: true });
 }
@@ -102,7 +102,7 @@ function setNum(node, value) {
   const from = shownNum.get(node) ?? 0;
   shownNum.set(node, value);
   cancelAnimationFrame(frames.get(node));
-  if (reduced.matches || value <= from || drawnChapter === null) { node.textContent = count(value); return; }
+  if (!motionOk.matches || value <= from || drawnChapter === null) { node.textContent = count(value); return; }
   const t0 = now();
   const step = (t) => {
     const p = Math.min(1, (t - t0) / 700);
@@ -168,7 +168,6 @@ narrow.addEventListener('change', () => setSheet(false));
 /** Draws everything for the current state. `quiet` leaves the spoken caption alone (the visitor is typing). */
 function render({ quiet = false } = {}) {
   const chapter = trade.chapters[state.chapter];
-  const beat = chapter.beats[state.beat];
   const k = countersAt(trade, state.chapter, state.beat);
   media = drawChapter(phone, trade, state, { name, lang, onChoice, onLang, onName, onPlay, onRestart });
   $('phone').dataset.screen = chapter.screen;
@@ -182,7 +181,8 @@ function render({ quiet = false } = {}) {
   $('back').setAttribute('aria-disabled', String(state.chapter === 0));
   $('next').setAttribute('aria-disabled', String(state.chapter === LAST));
   $('next').classList.toggle('nudge', state.chapter < LAST && !phone.querySelector('[data-choice]'));
-  const say = fillName(beat.say, name);
+  const from = said.chapter === state.chapter ? Math.min(said.beat, state.beat) : state.beat;
+  const say = chapter.beats.slice(from, state.beat + 1).map((b) => fillName(b.say, name)).join(' ');
   if (!quiet && $('say').textContent !== say) $('say').textContent = say;
 
   $('tag').textContent = chapter.tag?.text ?? '';

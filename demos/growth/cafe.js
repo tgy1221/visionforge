@@ -55,7 +55,7 @@ export const CAFE = {
       tag: tag('This step: AI video ad in English, BM and 中文 · RM 2,500 on its own', [festive]),
       link: { href: '../ads/', text: 'See all the ads' },
       beats: [
-        { id: 'ad-plays', ms: 5500, say: 'Monday. The café\'s short video ad plays on TikTok, Instagram and Facebook. 1,380 people see it.', set: { seen: 1380 } },
+        { id: 'ad-plays', ms: 5500, say: 'Monday. The café\'s short video ad plays on TikTok, Instagram and Facebook. 1,380 people see it.', set: { seen: 1380 }, event: 'Ad live · 1,380 people saw it today' },
         { id: 'week-reach', ms: 5500, say: 'By the end of the week the ad has reached 2,140 people. The ad budget is paid by the café.', set: { seen: 2140 } },
       ],
     },
@@ -64,7 +64,7 @@ export const CAFE = {
       tag: tag('This step: Google listing set-up · in the Growth Kit'),
       link: null,
       beats: [
-        { id: 'search', ms: 6000, say: 'Wednesday. Someone searches "kopi near me". The café\'s Google Business Profile shows hours, photos and directions.', set: { listingViews: 790, directions: 66 } },
+        { id: 'search', ms: 6000, say: 'Wednesday. Someone searches "kopi near me". The café\'s Google Business Profile shows hours, photos and directions.', set: { listingViews: 790, directions: 66 }, event: 'Found on Google · 790 listing views · 66 asked for directions' },
         { id: 'website', ms: 5500, say: 'She taps Website.', set: { listingViews: 860, directions: 74 } },
       ],
     },
@@ -73,7 +73,7 @@ export const CAFE = {
       tag: tag('This step: Corporate Landing Page RM 1,500 + 3D menu RM 5,000 · language switch in the Growth Kit', [landing, menu3d]),
       link: { href: '../cafe/', text: 'Open the full café site' },
       beats: [
-        { id: 'site-opens', ms: 6000, say: 'The café\'s own site opens. Of those visits, 58% came from the ad, 31% from search and 11% from elsewhere.', set: { visits: 371, fromAd: 58, fromSearch: 31, fromOther: 11 } },
+        { id: 'site-opens', ms: 6000, say: 'The café\'s own site opens. Of those visits, 58% came from the ad, 31% from search and 11% from elsewhere.', set: { visits: 371, fromAd: 58, fromSearch: 31, fromOther: 11 }, event: 'New site visit · 371 this week · 58% from the ad' },
         { id: 'language', ms: 6000, say: 'She switches the language and turns a dish in 3D.', set: { visits: 412 } },
       ],
     },
@@ -96,7 +96,7 @@ export const CAFE = {
       link: null,
       beats: [
         { id: 'collected', ms: 3000, say: 'Thursday. Her order is ready and collected. She has 1 stamp. 9 more and her next drink is free.', set: { cameBack: 32 } },
-        { id: 'news', ms: 3000, say: 'Friday. The café sends this week\'s news to the 210 people who said yes to messages.', set: { newsSent: 210 } },
+        { id: 'news', ms: 3000, say: 'Friday. The café sends this week\'s news to the 210 people who said yes to messages.', set: { newsSent: 210 }, event: 'News sent · to 210 people who said yes' },
         { id: 'save-one', ms: 2200, say: 'She asks for one for Saturday.', choice: 'Yes, save one for Saturday' },
         { id: 'saved', ms: 3000, say: 'Saved for Saturday 10am.', set: { orders: 96, revenue: 1248, cameBack: 33 }, event: 'Order K-1051 · Pandan chiffon · RM 7.50 · Sat 10am' },
       ],
@@ -107,13 +107,13 @@ export const CAFE = {
       link: null,
       beats: [
         { id: 'thanks', ms: 6000, say: 'Saturday. Every customer gets a thank-you with a link to review the café on Google.', set: { reviews: 8, rating: 4.8 } },
-        { id: 'five-stars', ms: 5500, say: 'She taps 5 stars and writes a line on the listing.', set: { reviews: 9 } },
+        { id: 'five-stars', ms: 5500, say: 'She taps 5 stars and writes a line on the listing.', set: { reviews: 9 }, event: 'New review · five stars · 9 reviews, average 4.8' },
       ],
     },
     {
       id: 'week', title: 'The week', screen: 'week', tag: null,
       link: { href: '../../small-business.html#start', text: 'Get this for my business' },
-      beats: [{ id: 'summary', ms: 15000, say: 'One week at {name}. These are made-up numbers to show what you would see on your own screen.' }],
+      beats: [{ id: 'summary', ms: 15000, say: 'One week at {name}. These are made-up numbers to show what you would see on your own screen.', event: 'End of the week · 96 orders · RM 1,248.00' }],
     },
   ],
 };

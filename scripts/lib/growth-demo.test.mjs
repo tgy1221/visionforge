@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parse } from 'node-html-parser';
 import {
-  initialState, advanceBeat, goToChapter, play, pause, tick, countersAt,
+  initialState, advanceBeat, goToChapter, play, pause, tick, countersAt, settle,
   cleanName, fillName, money, count, parseHash, toHash,
 } from '../../demos/growth/story.js';
 import { CAFE } from '../../demos/growth/cafe.js';
@@ -189,7 +189,7 @@ test('growth page has no phone links', () => {
 });
 
 test('screens never use innerHTML with story text', () => {
-  for (const f of SCRIPTS) assert.doesNotMatch(read(f), /\.innerHTML\s*=|insertAdjacentHTML|\.outerHTML\s*=/, f);
+  for (const f of SCRIPTS) assert.doesNotMatch(read(f), /\.(inner|outer)HTML\s*\+?=|insertAdjacentHTML/, f);
 });
 
 test('no overclaims in the page or its scripts', () => {
@@ -229,4 +229,80 @@ test('come-back chat: 1 stamp of 10, news only to people who said yes, Saturday 
   const chiffon = money(CAFE.menu.find((m) => m.name === 'Pandan chiffon').price);
   assert.ok(saved.includes(chiffon) && saved.includes('K-1051') && beats.at(-1).event.includes(chiffon));
   beats.forEach((b, i) => assert.deepEqual(chatStep(CAFE, c, i).choices.filter((x) => x.on).map((x) => x.label), b.choice ? [b.choice] : []));
+});
+
+// ---------------------------------------------------------------- fix round 1
+test('chat bubbles never share a class with what is inside them (the stamp card stays one bubble)', async () => {
+  const { chatStep, chatBubble } = await import('../../demos/growth/screens.js');
+  const node = (tag) => ({
+    tag, className: '', kids: [], set textContent(v) { this.kids = [String(v)]; },
+    setAttribute() {}, addEventListener() {}, append(...k) { this.kids.push(...k); },
+  });
+  const classes = (n) => n.className.split(/\s+/).filter(Boolean);
+  const inside = (n) => n.kids.filter((k) => typeof k === 'object').flatMap((k) => [k, ...inside(k)]);
+  const saved = globalThis.document;
+  globalThis.document = { createElement: node };
+  try {
+    let grids = 0;
+    for (const id of ['orders', 'back']) {
+      const c = CAFE.chapters.findIndex((ch) => ch.id === id);
+      CAFE.chapters[c].beats.forEach((_, b) => chatStep(CAFE, c, b).add.forEach((m) => {
+        const bubble = chatBubble(m, 'Kopi Contoh');
+        for (const kid of inside(bubble)) for (const cls of classes(kid)) assert.ok(!classes(bubble).includes(cls), `${m.text}: .${cls} on the bubble and inside it`);
+        if (inside(bubble).some((k) => classes(k).includes('stamps'))) grids++;
+      }));
+    }
+    assert.equal(grids, 1, 'the stamp grid is drawn once');
+  } finally {
+    globalThis.document = saved;
+  }
+});
+
+test("the owner's Latest box: chapters 1-6 each report something, and its counts are the counters", () => {
+  CAFE.chapters.slice(1, 7).forEach((ch) => assert.ok(ch.beats.some((b) => b.event), `${ch.id} has an event`));
+  CAFE.chapters.forEach((ch, c) => ch.beats.forEach((b, j) => {
+    if (!b.event) return;
+    const counters = Object.values(countersAt(CAFE, c, j));
+    const rest = b.event.replace(/RM [\d,]+\.\d{2}/g, '').replace(/\b\d{1,2}(?::\d{2})?\s?(?:am|pm)\b/gi, '').replace(/K-\d{4}/g, '');
+    for (const m of rest.matchAll(/\d[\d,]*(?:\.\d+)?/g)) {
+      assert.ok(counters.includes(Number(m[0].replaceAll(',', ''))), `${b.id}: "${m[0]}" in "${b.event}" is not a counter here`);
+    }
+  }));
+});
+
+test("the page uses the site's new fonts: Space Grotesk headings, Inter text, no capitals styling", () => {
+  const root = parse(read(PAGE));
+  const all = [PAGE, 'demos/growth/growth.css', ...SCRIPTS].map(read).join('\n');
+  assert.doesNotMatch(all, /Archivo|JetBrains/);
+  assert.doesNotMatch(read('demos/growth/growth.css'), /text-transform:\s*uppercase/);
+  const fonts = root.querySelectorAll('link[rel="stylesheet"]').map((l) => l.getAttribute('href')).find((h) => h.includes('fonts.googleapis.com'));
+  assert.ok(fonts.includes('family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700'), fonts);
+  assert.ok(fonts.includes('family=Fraunces') && fonts.includes('family=DM+Sans') && fonts.endsWith('&display=swap'), fonts);
+  assert.ok(root.querySelector('link[rel="stylesheet"][href="growth.css"]'), 'styles live in growth.css');
+  assert.equal(root.querySelectorAll('style').length, 0, 'no inline <style> (only the <noscript> one)');
+});
+
+test('labels drawn by script stay: AI-generated on the ad and photos, scripted demo on the chat', () => {
+  const src = read('demos/growth/screens.js');
+  for (const label of ['AI-generated ad', 'Photos: AI-generated', 'AI-generated video', 'AI-generated photo', 'Picture: AI-generated', 'Order assistant · scripted demo', 'no real messages are sent']) {
+    assert.ok(src.includes(label), label);
+  }
+});
+
+test('the page says each step shows which package does it, not that every step has its own price', () => {
+  const line = 'Each step shows which of our packages does it.';
+  const root = parse(read(PAGE));
+  assert.ok(root.querySelector('meta[name="description"]').getAttribute('content').includes(line));
+  assert.ok(squash(root.querySelector('.lede').text).includes(line));
+  assert.ok(read('demos/growth/screens.js').includes(line));
+  for (const f of [PAGE, ...SCRIPTS]) assert.ok(!read(f).includes('with its price'), f);
+});
+
+test('settle: out of play mode a chapter opens on its first choice', () => {
+  const at = (c) => settle(CAFE, goToChapter(CAFE, initialState(), c, 0), 1);
+  assert.deepEqual([at(4).chapter, at(4).beat], [4, CAFE.chapters[4].beats.findIndex((b) => b.choice)]);
+  assert.deepEqual([at(5).chapter, at(5).beat], [5, CAFE.chapters[5].beats.findIndex((b) => b.choice)]);
+  for (const c of [0, 1, 2, 3, 6, 7]) assert.deepEqual([at(c).chapter, at(c).beat], [c, 0]);
+  const playing = play(goToChapter(CAFE, initialState(), 4, 0), 0);
+  assert.equal(settle(CAFE, playing, 1), playing);
 });

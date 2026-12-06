@@ -2,7 +2,7 @@
 // createElement and textContent, so the visitor's café name is never read as HTML.
 // drawChapter keeps one view per container. Inside a chapter it only adds what is new (chat bubbles
 // are appended to the role="log", never redrawn); a new chapter replaces the whole screen.
-// Nothing here runs at import time, so node tests can import chatStep.
+// Nothing here runs at import time, so node tests can import chatStep and chatBubble.
 import { countersAt, money, count } from './story.js';
 
 const AD = { poster: '../ads/media/preview.webp', video: '../ads/media/preview.mp4' };
@@ -137,7 +137,7 @@ function startScreen({ trade, chapter }) {
         el('p', { class: 'start-kicker', text: 'A made-up café · a made-up week' }),
         el('h3', {}, 'One week at ', v.name()))),
     el('div', { class: 'start-body' },
-      el('p', { text: 'Follow one customer from your ad to her review, in seven short steps. Each step is one of our packages, with its price.' }),
+      el('p', { text: 'Follow one customer from your ad to her review, in seven short steps. Each step shows which of our packages does it.' }),
       el('div', { class: 'start-btns' },
         el('button', { type: 'button', class: 'btn-play', 'data-choice': true, onclick: () => v.ctx.onPlay(), text: 'Play the story' }),
         el('button', { type: 'button', class: 'btn-ghost', onclick: () => v.ctx.onChoice(), text: 'Step through' })),
@@ -194,7 +194,11 @@ function listingScreen({ trade, chapter }) {
   const hint = el('p', { class: 'hint', 'aria-live': 'polite' });
   const say = (text) => () => { hint.textContent = text; };
   const directions = el('button', { type: 'button', class: 'act', onclick: say('Directions would open the map. In this story she taps Website.'), text: 'Directions' });
-  const website = el('button', { type: 'button', class: 'act act-main', onclick: () => v.ctx.onChoice(), text: 'Website' });
+  // One tap opens her site: the beat of her tap (which play mode shows, with the hint below) is passed on the way.
+  const website = el('button', { type: 'button', class: 'act act-main', text: 'Website', onclick: () => {
+    if (v.state.beat === 0) v.ctx.onChoice();
+    v.ctx.onChoice();
+  } });
   v.root.append(el('div', { class: 'scroll' },
     el('p', { class: 'search' }, el('span', { class: 'sr-only', text: 'Search: ' }), 'kopi near me'),
     el('p', { class: 'results', text: 'Near you' }),
@@ -250,10 +254,13 @@ function siteScreen({ trade, chapter }) {
   return v;
 }
 
-function bubble(m, who) {
+// The stamp card's bubble is not the stamp grid inside it (sharing .stamps made the whole bubble a 5-column grid).
+const KIND_CLASS = { stamps: 'stamp-card' };
+/** One chat line: a day or meta note, or a message bubble (its kind adds a class; what is inside has its own). */
+export function chatBubble(m, who) {
   if (m.kind === 'day') return el('p', { class: 'day', text: m.text });
   if (m.kind === 'meta') return el('p', { class: 'meta', text: m.text });
-  return el('div', { class: `msg ${m.from} ${m.kind ?? ''}` },
+  return el('div', { class: `msg ${m.from} ${KIND_CLASS[m.kind] ?? m.kind ?? ''}` },
     el('span', { class: 'sr-only', text: m.from === 'customer' ? 'Her: ' : `${who}: ` }),
     m.kind === 'news' && el('span', { class: 'msg-tag', text: `News · ${m.note}` }),
     el('span', { class: m.kind === 'order' || m.kind === 'menu' ? 'msg-head' : null, text: m.text }),
@@ -279,7 +286,7 @@ function chatScreen({ trade, chapter, index }) {
     v.root.querySelector('.avatar').textContent = [...ctx.name][0];
     for (let b = v.shown + 1; b <= state.beat; b++) {
       for (const m of chatStep(trade, index, b).add) {
-        const node = bubble(m, ctx.name);
+        const node = chatBubble(m, ctx.name);
         node.classList.add('new');
         log.append(node);
       }
