@@ -91,7 +91,7 @@ export const CAFE = {
       ],
     },
     {
-      id: 'back', title: 'Back', screen: 'comeback',
+      id: 'back', title: 'Comes back', screen: 'comeback',
       tag: tag('This step: come-back messages (Growth Kit) + stamps by the WhatsApp AI Assistant', [whatsapp]),
       link: null,
       beats: [

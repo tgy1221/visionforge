@@ -55,8 +55,8 @@ for (const f of htmlFiles) {
   pages.set(f, { root, ids, base: root.querySelector('base')?.getAttribute('href') });
 }
 
-// One-page demos that route by hash (#/cart, #/owner): those hashes name screens, not element ids.
-const HASH_ROUTED = new Set(['demos/shop/index.html']);
+// One-page demos that route by hash (#/cart, #/owner, #/cafe/3): those hashes name screens, not element ids.
+const HASH_ROUTED = new Set(['demos/shop/index.html', 'demos/growth/index.html']);
 
 // Resolve a reference from page `from` to a path inside _site, or null if external.
 function resolveRef(from, ref, base) {

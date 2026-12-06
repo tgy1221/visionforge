@@ -7,6 +7,8 @@ import {
   cleanName, fillName, money, count, parseHash, toHash,
 } from '../../demos/growth/story.js';
 import { CAFE } from '../../demos/growth/cafe.js';
+import { findPhoneNumbers } from './contact-rules.mjs';
+import { site } from '../../site.config.mjs';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const KEYS = ['seen', 'listingViews', 'directions', 'visits', 'fromAd', 'fromSearch', 'fromOther', 'orders', 'revenue', 'cameBack', 'newsSent', 'reviews', 'rating'];
@@ -150,4 +152,81 @@ test('source shares in the narration are written as percentages', () => {
   assert.ok(beat.say.includes(`${fromAd}% came from the ad`));
   assert.ok(beat.say.includes(`${fromSearch}% from search`));
   assert.ok(beat.say.includes(`${fromOther}% from elsewhere`));
+});
+
+// ---------------------------------------------------------------- the page (Task 2)
+const BANNER = 'Demo by Vision Forge — a made-up café and a made-up week. The numbers are examples, not results.';
+const OWNER_NOTE = "Made-up numbers to show what you'd see. Real results depend on your area, prices and how often you post.";
+const PAGE = 'demos/growth/index.html';
+const SCRIPTS = ['demos/growth/screens.js', 'demos/growth/ui.js'];
+const squash = (s) => s.replace(/\s+/g, ' ');
+
+test('growth page carries its honesty lines', () => {
+  const root = parse(read(PAGE));
+  const body = squash(root.querySelector('body').text);
+  assert.ok(squash(root.querySelector('.demo-banner').text).includes(BANNER), 'banner verbatim');
+  assert.ok(squash(root.querySelector('#owner').text).includes(OWNER_NOTE), "owner's-screen note verbatim");
+  for (const label of ['made-up café', 'The numbers are examples, not results', 'AI-generated', 'scripted demo', 'no real messages are sent']) {
+    assert.ok(body.includes(label), label);
+  }
+  const lower = body.toLowerCase();
+  assert.ok(lower.includes('your ad runs on tiktok, instagram and facebook; you post it, or boost it with your own ad budget'), 'ad budget line');
+  assert.ok(lower.includes("whatsapp's own fee for news messages is paid by the business"), 'message fee line');
+  assert.equal(root.querySelector('meta[name="robots"]')?.getAttribute('content'), 'noindex');
+  assert.ok(root.querySelector('noscript'), 'a <noscript> line');
+  assert.ok(site.unlisted.includes(PAGE));
+  assert.deepEqual(site.labelled[PAGE], ['made-up café', 'The numbers are examples, not results', 'AI-generated', 'scripted demo', 'no real messages are sent']);
+  assert.deepEqual(site.overclaims[PAGE], ['guarantee', 'you will get', 'increase sales by', 'increase your sales', 'go viral']);
+  assert.match(read('scripts/check.mjs'), /const HASH_ROUTED = new Set\(\[[^\]]*'demos\/growth\/index\.html'/);
+});
+
+test('growth page has no phone links', () => {
+  for (const f of [PAGE, ...SCRIPTS]) {
+    const src = read(f);
+    for (const bad of ['tel:', 'sms:', 'wa.me', 'api.whatsapp.com']) assert.ok(!src.includes(bad), `${f}: ${bad}`);
+  }
+  assert.deepEqual(findPhoneNumbers(read(PAGE)), []);
+});
+
+test('screens never use innerHTML with story text', () => {
+  for (const f of SCRIPTS) assert.doesNotMatch(read(f), /\.innerHTML\s*=|insertAdjacentHTML|\.outerHTML\s*=/, f);
+});
+
+test('no overclaims in the page or its scripts', () => {
+  const text = [PAGE, ...SCRIPTS].map(read).join('\n').toLowerCase();
+  for (const w of site.overclaims[PAGE]) assert.ok(!text.includes(w), w);
+});
+
+test('order chat: only the story\'s choice is highlighted, and the total is the menu prices', async () => {
+  const { chatStep } = await import('../../demos/growth/screens.js');
+  const c = CAFE.chapters.findIndex((ch) => ch.id === 'orders');
+  const beats = CAFE.chapters[c].beats;
+  const price = (name) => CAFE.menu.find((m) => m.name === name).price;
+  beats.forEach((b, i) => {
+    const { add, choices } = chatStep(CAFE, c, i);
+    const on = choices.filter((x) => x.on);
+    assert.deepEqual(on.map((x) => x.label), b.choice ? [b.choice] : [], `beat ${b.id}`);
+    // her tap shows up as her own bubble on the next beat
+    if (i > 0 && beats[i - 1].choice) assert.deepEqual(add[0], { from: 'customer', text: beats[i - 1].choice });
+  });
+  const menuBubble = chatStep(CAFE, c, 0).add.find((x) => x.kind === 'menu');
+  assert.deepEqual(menuBubble.lines, CAFE.menu.map((m) => `${m.name} · ${money(m.price)}`));
+  const total = money(price('Kaya butter toast') + price('Iced teh tarik'));
+  const done = chatStep(CAFE, c, beats.length - 1).add.map((x) => [x.text, ...(x.lines ?? [])].join('\n')).join('\n');
+  assert.ok(done.includes(total), total);
+  assert.ok(done.includes('K-1044') && beats.at(-1).event.includes('K-1044') && beats.at(-1).event.includes(total));
+  assert.ok(done.includes('pay at the counter'));
+});
+
+test('come-back chat: 1 stamp of 10, news only to people who said yes, Saturday order matches', async () => {
+  const { chatStep } = await import('../../demos/growth/screens.js');
+  const c = CAFE.chapters.findIndex((ch) => ch.id === 'back');
+  const beats = CAFE.chapters[c].beats;
+  assert.ok(chatStep(CAFE, c, 0).add.some((x) => x.kind === 'stamps' && x.have === 1 && x.of === 10));
+  const news = chatStep(CAFE, c, beats.findIndex((b) => b.id === 'news')).add.find((x) => x.kind === 'news');
+  assert.equal(news.note, 'you said yes to news');
+  const saved = chatStep(CAFE, c, beats.length - 1).add.map((x) => x.text).join('\n');
+  const chiffon = money(CAFE.menu.find((m) => m.name === 'Pandan chiffon').price);
+  assert.ok(saved.includes(chiffon) && saved.includes('K-1051') && beats.at(-1).event.includes(chiffon));
+  beats.forEach((b, i) => assert.deepEqual(chatStep(CAFE, c, i).choices.filter((x) => x.on).map((x) => x.label), b.choice ? [b.choice] : []));
 });

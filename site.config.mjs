@@ -23,7 +23,7 @@ export const site = {
     ['blog/index.html', 'weekly', '0.9'],
     ['blog/*.html', 'monthly', '0.8'],
   ],
-  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/ads/index.html', 'demos/shop/index.html', 'demos/cafe-3d/index.html', 'demos/teh-tarik/index.html', 'demos/rainy-night/index.html', 'demos/configurator/index.html', 'demos/whatsapp/index.html', 'demos/app/index.html', 'demos/app/expo/index.html', 'demos/inspection/index.html'],
+  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/ads/index.html', 'demos/shop/index.html', 'demos/cafe-3d/index.html', 'demos/teh-tarik/index.html', 'demos/rainy-night/index.html', 'demos/configurator/index.html', 'demos/whatsapp/index.html', 'demos/app/index.html', 'demos/app/expo/index.html', 'demos/inspection/index.html', 'demos/growth/index.html'],
 
   // Honesty labels: text each page must contain.
   labelled: {
@@ -49,6 +49,8 @@ export const site = {
     'demos/app/expo/index.html': ['made-up business', 'demo app'],
     // The AOI inspection demo: a made-up factory, and its AI scores are written into the page, not computed.
     'demos/inspection/index.html': ['made-up business', 'made-up scores'],
+    // The growth story: a made-up café and a made-up week, its numbers are examples, its chat is scripted, its ad and photos are AI-made.
+    'demos/growth/index.html': ['made-up café', 'The numbers are examples, not results', 'AI-generated', 'scripted demo', 'no real messages are sent'],
   },
 
   // Overclaims: phrases a page must not use (case-insensitive) — physics
@@ -63,6 +65,8 @@ export const site = {
     'interactive-3d.html': ['guaranteed', 'go viral', 'goes viral', 'any phone', 'every phone', 'all phones', 'any device', 'photorealistic'],
     // The inspection demo is made-up scores, so nothing may sound guaranteed or like the real project's result.
     'demos/inspection/index.html': ['guaranteed', 'never misses', 'zero escapes', '100% accurate', '+15%', 'production-ready', 'production ready'],
+    // The growth story shows made-up numbers, so nothing may read as a promise of results.
+    'demos/growth/index.html': ['guarantee', 'you will get', 'increase sales by', 'increase your sales', 'go viral'],
   },
 };
 
