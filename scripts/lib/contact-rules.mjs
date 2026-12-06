@@ -31,7 +31,7 @@ const packageCards = (html, selector) =>
     .querySelectorAll(selector)
     .map((card) => ({ name: clean(card.querySelector('h3, h4')?.text ?? ''), price: clean(card.querySelector('.headline')?.text ?? '') }));
 
-/** The Tier 1 packages on a page: every article[data-tier1], name from its h4, price from its first .headline. */
+/** The Tier 1 packages on a page: every article[data-tier1], name from its h3 or h4, price from its first .headline. */
 export const tierOnePackages = (html) => packageCards(html, 'article[data-tier1]');
 
 /** The AI video ads packages on a page: every article[data-ads], name from its h4, price from its first .headline. */
