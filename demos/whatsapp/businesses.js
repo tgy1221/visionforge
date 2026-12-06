@@ -56,13 +56,14 @@ const cafe = {
     { id: 'order', label: 'Order for pickup' },
     { id: 'table', label: 'Book a table' },
     { id: 'hamper', label: 'CNY hamper' },
+    { id: 'hours', label: 'Opening hours' },
   ],
   intents: [
     { id: 'person', keys: ['person', 'human', 'staff', 'manager', 'boss', 'complain', 'orang'] },
     { id: 'hamper', keys: ['hamper', 'cny', 'chinese new year', 'tahun baru cina', 'gift'] },
     { id: 'table', keys: ['table', 'reserve', 'reservation', 'book', 'tempah', 'meja', 'seat'] },
     { id: 'order', keys: ['order', 'pickup', 'pick up', 'takeaway', 'take away', 'tapau', 'bungkus', 'pesan'] },
-    { id: 'hours', keys: ['hour', 'open', 'close', 'buka', 'tutup', 'pukul', 'what time', 'jam'] },
+    { id: 'hours', keys: ['hour', 'open', '=close', 'closed', 'closing', 'buka', 'tutup', 'pukul', 'what time', '=jam'] },
     { id: 'where', keys: ['where', 'address', 'location', 'alamat', 'mana', 'direction', 'map'] },
     {
       id: 'menu',
@@ -178,7 +179,7 @@ const cafe = {
 
 // ---------------------------------------------------------------- shared by the clinic and the workshop
 const MON_SAT_9_6 = [null, [540, 1080], [540, 1080], [540, 1080], [540, 1080], [540, 1080], [540, 1080]];
-const HOURS_KEYS = ['hour', 'open', 'close', 'buka', 'tutup', 'pukul', 'what time', 'jam', 'sunday', 'ahad', 'holiday', 'cuti'];
+const HOURS_KEYS = ['hour', 'open', '=close', 'closed', 'closing', 'buka', 'tutup', 'pukul', 'what time', '=jam', 'sunday', 'ahad', 'holiday', 'cuti'];
 const WHERE_KEYS = ['where', 'address', 'location', 'alamat', 'mana', 'direction', 'map'];
 const PERSON_KEYS = ['person', 'human', 'staff', 'manager', 'boss', 'complain', 'orang'];
 const GREET_KEYS = ['hi', 'hello', 'hai', 'helo', 'hey', 'salam', 'good morning', 'selamat'];
@@ -221,7 +222,8 @@ const clinic = {
     { id: 'hours', label: 'Opening hours' },
   ],
   intents: [
-    { id: 'pain', keys: ['pain', 'toothache', 'sakit', 'emergency', 'urgent', 'bleed', 'berdarah', 'swollen', 'bengkak', 'hurt'] },
+    { id: 'pain', keys: ['pain', 'toothache', 'sakit', 'emergency', 'urgent', 'bleed', 'berdarah', 'swollen', 'bengkak'],
+      re: /\b(my|i|it|tooth|teeth|gum|gums|gigi)\b[^.?!]*\bhurts?\b|\bhurts?\b[^.?!]*\b(a lot|badly|so much|terribly)\b/ },
     { id: 'person', keys: PERSON_KEYS },
     { id: 'book', keys: ['book', 'appointment', 'temujanji', 'slot', 'reserve', 'schedule', 'tempah', 'visit'] },
     { id: 'hours', keys: HOURS_KEYS },
@@ -417,7 +419,7 @@ const workshop = {
           key: 'job',
           kind: 'pick',
           ask: "What's your job number? It's on your receipt, like J-2041.",
-          options: () => [...Object.keys(JOBS).map((id) => ({ id, label: id })), { id: 'other', label: 'Another number' }],
+          options: () => [...Object.keys(JOBS).map((id) => ({ id, label: id })), { id: 'other', label: 'Another number', again: 'Please type your job number, like J-2041.' }],
           freeText: (text) => jobOf(text),
         },
       ],

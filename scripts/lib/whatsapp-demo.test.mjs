@@ -427,3 +427,50 @@ test('everything the bot says about a job is in the facts panel', () => {
     assert.ok(jobs.includes(said), said);
   }
 });
+
+// ---- Small answer fixes ----
+test('a typed number matches the list as shown, taken slots included', () => {
+  const asking = go(clinic, start(clinic, MON_9AM), ['Book a visit', 'Fillings', 'Dr. Ravi'], MON_9AM).chat;
+  const day = asking.choices[0];
+  const times = go(clinic, asking, [day.label], MON_9AM).chat;
+  const shown = times.choices.filter((c) => c.id !== 'back');
+  const i = shown.findIndex((c) => c.disabled);
+  assert.ok(i >= 0 && i < shown.length - 1, 'needs a taken slot before a free one');
+  const free = shown.findIndex((c, k) => k > i && !c.disabled);
+  const next = step(clinic, times, { text: String(free + 1) }, MON_9AM).chat;
+  assert.equal(next.flow.ctx.time, shown[free].id);
+  const onTaken = step(clinic, times, { text: String(i + 1) }, MON_9AM).chat;
+  assert.equal(onTaken.flow.i, times.flow.i);
+});
+test('"Another number" asks for the job number instead of giving up', () => {
+  const { chat: asking } = go(workshop, start(workshop, MON_9AM), ['Is my car ready?'], MON_9AM);
+  const { chat, said } = step(workshop, asking, { choice: 'other' }, MON_9AM);
+  assert.match(said.map((m) => m.text).join(' '), /job number/i);
+  assert.doesNotMatch(said.map((m) => m.text).join(' '), /can't find/);
+  assert.ok(chat.flow);
+  assert.notEqual(chatTag(chat), 'person');
+  assert.match(lastBot(step(workshop, chat, { text: 'J-2043' }, MON_9AM).chat), /Waiting for parts/);
+  assert.equal(chatTag(step(workshop, chat, { text: 'J-9999' }, MON_9AM).chat), 'person');
+});
+test('"closest" and "jammed" are not opening-hours questions', () => {
+  for (const biz of [cafe, clinic, workshop]) {
+    for (const q of ['which is your closest branch', 'my car door is jammed', 'the parking is jammed']) {
+      assert.notEqual(matchIntent(biz, q), 'hours', `${biz.id}: ${q}`);
+    }
+    for (const q of ['what time do you close', 'are you closed on sunday', 'closing time?', 'jam berapa tutup']) {
+      assert.equal(matchIntent(biz, q), 'hours', `${biz.id}: ${q}`);
+    }
+  }
+});
+test('"does whitening hurt" is not an emergency, but real pain still is', () => {
+  assert.notEqual(matchIntent(clinic, 'Does whitening hurt'), 'pain');
+  for (const q of ['my tooth hurts', 'my gums hurt a lot', 'it hurts when I chew', 'swollen face', 'bleeding gums']) {
+    assert.equal(matchIntent(clinic, q), 'pain', q);
+  }
+});
+test('the café menu has an Opening hours button with the café hours', () => {
+  const chat = start(cafe, SAT_10AM);
+  assert.ok(chat.choices.some((c) => c.label === 'Opening hours'));
+  const { said } = go(cafe, chat, ['Opening hours'], SAT_10AM);
+  assert.match(said[0].text, /Tuesday/);
+});

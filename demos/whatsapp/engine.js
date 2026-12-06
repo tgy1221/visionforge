@@ -21,8 +21,9 @@ const HANDBACK_TEXT = "Thanks for waiting. I'm back if you need anything else.";
 const menuChoices = (biz) => [...biz.menu, PERSON];
 
 /** The first intent whose keyword starts a word in the text (or whose pattern matches).
- *  Keywords of one or two letters ("hi") must be whole words, so "highway" is not a greeting. */
-const hits = (q, k) => q.includes(k.length <= 2 ? ` ${k} ` : ` ${k}`);
+ *  Keywords of one or two letters ("hi") must be whole words, so "highway" is not a greeting.
+ *  A keyword written "=close" must also be a whole word ("closest" is not "close"). */
+const hits = (q, k) => (k.startsWith('=') ? q.includes(` ${k.slice(1)} `) : q.includes(k.length <= 2 ? ` ${k} ` : ` ${k}`));
 
 export function matchIntent(biz, text) {
   const q = norm(text);
@@ -87,7 +88,7 @@ export function step(biz, chat, input, now) {
 
   if (choice) {
     if (choice.id === BACK.id) toMenu(biz, c, bot, null);
-    else if (c.flow) applyFlowChoice(biz, c, choice, now, bot);
+    else if (c.flow) applyFlowChoice(biz, c, choice, now, bot, null);
     else handleIntent(biz, c, choice.id, now, bot, null);
   } else {
     const text = String(input.text);
@@ -95,7 +96,7 @@ export function step(biz, chat, input, now) {
       const typed = typedChoice(biz, c, text) ?? stepWords(biz, c, text);
       const intent = typed ? null : matchIntent(biz, text);
       const info = intent && intent !== PERSON.id && !biz.flows[intent] ? biz.answers[intent] : undefined;
-      if (typed) applyFlowChoice(biz, c, typed, now, bot);
+      if (typed) applyFlowChoice(biz, c, typed, now, bot, text);
       else if (typeof info === 'string') {
         // A side question ("where are you?") gets its answer; the flow and its buttons stay.
         bot(info);
@@ -164,10 +165,11 @@ function typedChoice(biz, c, text) {
   const byLabel = enabled.find((x) => norm(x.label) === q || norm(x.label.split(' · ')[0]) === q);
   if (byLabel) return byLabel;
   // "2" picks the second option, unless the options are themselves numbers (then the label match above decides).
-  const options = enabled.filter((x) => x.id !== BACK.id);
+  // The number counts the list as shown, taken slots included; a taken one cannot be picked.
+  const options = c.choices.filter((x) => x.id !== BACK.id);
   const n = Number(text.trim());
   const numericLabels = options.some((x) => /^\d+$/.test(x.label));
-  if (!numericLabels && Number.isInteger(n) && n >= 1 && n <= options.length) return options[n - 1];
+  if (!numericLabels && Number.isInteger(n) && n >= 1 && n <= options.length) return options[n - 1].disabled ? null : options[n - 1];
   const s = currentStep(biz, c.flow);
   const id = s.freeText?.(text, c.flow.ctx);
   return id ? enabled.find((x) => x.id === id) ?? null : null;
@@ -225,9 +227,12 @@ function present(biz, c, now, bot) {
   bot(ask);
 }
 
-function applyFlowChoice(biz, c, choice, now, bot) {
+function applyFlowChoice(biz, c, choice, now, bot, text) {
   const s = currentStep(biz, c.flow);
   const ctx = c.flow.ctx;
+  // A button that only asks for typing ("Another number") keeps the step and says what to type,
+  // unless the customer already typed something the step reads.
+  if (choice.again && !(text && s.freeText?.(text, ctx))) return bot(choice.again);
   if (s.kind === 'cart') {
     if (choice.id === 'done') c.flow.i++;
     else if (s.items.some((x) => x.id === choice.id)) {
