@@ -583,3 +583,44 @@ test('small-business links to the story', () => {
 test('café links to the story', () => {
   assert.ok(parse(read('demos/cafe/index.html')).querySelector('a[href="../growth/"]'));
 });
+
+// ---- Task 4 fix round 1 ----
+const days = (n, unit) => n * (unit === 'weeks' ? 7 : 1);
+const label = (n, unit) => `${n} ${n === 1 ? unit.replace(/s$/, '') : unit}`;
+function deliverySpan(html) {
+  const spans = parse(html).querySelectorAll('article[data-tier1] p.mono-label')
+    .map((p) => p.text.trim().match(/^(\d+)–(\d+) (days|weeks) delivery$/)).filter(Boolean)
+    .map((m) => ({ lo: days(+m[1], m[3]), hi: days(+m[2], m[3]), loT: [+m[1], m[3]], hiT: [+m[2], m[3]] }));
+  assert.equal(spans.length, 7);
+  const lo = spans.reduce((a, b) => (b.lo < a.lo ? b : a)), hi = spans.reduce((a, b) => (b.hi > a.hi ? b : a));
+  return `${label(...lo.loT)}–${label(...hi.hiT)}`;
+}
+
+test('"Live in" readout and delivery mentions match the longest and shortest Tier 1 delivery', () => {
+  const sb = read('small-business.html');
+  const span = deliverySpan(sb);
+  assert.equal(span, '5 days–6 weeks');
+  const readout = parse(sb).querySelectorAll('.readout div').find((d) => d.querySelector('dt')?.text.trim() === 'Live in');
+  assert.equal(readout.querySelector('dd').text.trim(), span);
+  assert.equal(deliverySpan(read('index.html')), span);
+  assert.doesNotMatch(read('index.html') + sb, /(?<!\d)5–21 days/);
+});
+
+test('the Growth Kit card says what it costs on its own and that the price is introductory', () => {
+  for (const p of ['index.html', 'small-business.html']) {
+    const card = parse(read(p)).querySelectorAll('article[data-tier1]').at(-1);
+    assert.match(card.text, /RM 13,000/, p);
+    assert.match(card.text, /first 3 clients/, p);
+    assert.equal(card.querySelector('.headline').text.trim(), 'RM 8,800', p);
+    assert.ok(!card.querySelectorAll('.headline').some((h) => /13,000/.test(h.text)), p);
+  }
+});
+
+test('the story button carries the arrow and every new-tab link is noreferrer', () => {
+  const root = parse(read('small-business.html'));
+  const btn = root.querySelector('a[aria-label^="Open the story"]');
+  assert.match(btn.text, /Open the story ↗/);
+  for (const p of ['index.html', 'small-business.html']) {
+    for (const a of parse(read(p)).querySelectorAll('a[href="demos/growth/"]')) assert.equal(a.getAttribute('rel'), 'noopener noreferrer', p);
+  }
+});
