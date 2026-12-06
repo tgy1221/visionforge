@@ -55,7 +55,14 @@ function update(t) {
   const firstCleared = result.cleared.length ? rows.get(result.cleared[0].id) : null;
   if (cut.parentNode !== list || cut.nextElementSibling !== firstCleared) list.insertBefore(cut, firstCleared);
   cut.querySelector('b').textContent = `${t}%`;
-  for (const fn of listeners) fn(t);
+  // a listener that throws (the 3D scene) must never stop the page's update or the live region
+  for (const fn of listeners) {
+    try {
+      fn(t);
+    } catch (err) {
+      console.warn('Inspection demo: a threshold listener failed', err);
+    }
+  }
   return lines;
 }
 

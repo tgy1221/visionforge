@@ -138,3 +138,6 @@ test('the scene box: a hidden, unfocusable canvas that lets the page scroll, a p
 test('ui.js lets the scene follow the slider', () => {
   assert.match(read('demos/inspection/ui.js'), /export function onThreshold\(/);
 });
+test('a scene listener that throws cannot stop the page update or the live region', () => {
+  assert.match(read('demos/inspection/ui.js'), /for \(const fn of listeners\) \{\s*try \{\s*fn\(t\);\s*\} catch \(err\) \{\s*console\.warn\(/);
+});
