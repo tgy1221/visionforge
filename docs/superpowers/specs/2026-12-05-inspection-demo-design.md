@@ -261,8 +261,11 @@ the scene; any new claims in the copy.
 #### Files (call)
 - `demos/inspection/layout.js`: pure (no DOM, no three.js), unit-tested. Where each board sits for a threshold, and
   which boards move between two thresholds.
-- `demos/inspection/scene3d.js`: three.js. Builds the scene and the board picture atlas, animates, handles taps.
-  Checked in the browser (node has no WebGL).
+- `demos/inspection/motion.js`: pure (no DOM, no three.js, no clock of its own), unit-tested in
+  `scripts/lib/inspection-motion.test.mjs`. The board motion: where each board is and where it is heading at a given
+  scene time, the intro, moves and turns, and when the missed marks show and pulse.
+- `demos/inspection/scene3d.js`: three.js. Builds the scene and the board picture atlas, runs the frames and the scene
+  clock, puts each board where `motion.js` says, handles taps. Checked in the browser (node has no WebGL).
 - `demos/inspection/start3d.js`: the checks, the import and the fallback.
 - `ui.js` gains a small hook: every `update(t)` also tells the scene the new threshold, and a tap in the scene calls
   the same `show(board)` as a row click.
@@ -298,6 +301,12 @@ the scene; any new claims in the copy.
   all 24. Any tap on the scene or any slider move finishes it at once.
 - **Slider change:** each board that changes tray arcs to the same slot in the other tray (about 0.45 s), staggered in
   score order (about 30 ms apart). A new change mid-flight retargets from where boards are; nothing queues.
+- **Where it lives:** the board motion is in `demos/inspection/motion.js`, pure and tested in
+  `scripts/lib/inspection-motion.test.mjs`; `scene3d.js` only draws it. A board that turns mid-air never flies above
+  the top of a normal move from one tray to the other, however fast the slider is moved back and forth. The amber
+  missed marks show only on a real defect lying in the Cleared tray while the slider says Cleared: they come on, with
+  the pulse, when it lands there (or straight away if the slider returns before it has left the tray), and go off at
+  once when the slider sends it back to people, even mid-flight. A board never carries its marks through the air.
 - **Reduced motion** (`prefers-reduced-motion: reduce` or `?motion=reduce`): the 3D still shows, but there is no intro,
   no arcs and no pulse; boards jump to their places. (Call: a still 3D picture is no motion risk, and it keeps the
   scene for those visitors.)
@@ -332,9 +341,14 @@ the scene; any new claims in the copy.
   the people tray holds ranks 0–6 and the cleared tray 7–23; `missed` is true exactly for real defects in the cleared
   tray (none at 50, B15 at 65, B15 and B21 at 75); `moves(50, 65)` is B15 then B09 and nothing else; `moves(t, t)` is
   empty; slot positions are all different and inside the tray.
+- `motion.js`: random slider moves at random times (fixed seeds, 16 ms frames and frames 0–60 ms apart) keep, after
+  every step, each board's tray equal to the slider's, a waiting move exactly when a board is heading elsewhere, the
+  marks only where the page says "Missed", no board above a normal move's peak and no jumps between frames; every board
+  ends in its slot. Fixed cases cover changes undone before a board leaves, turns mid-flight, landing just before a
+  turn back, the pulse, the intro, reduced motion, and the scene clock after a long pause.
 - Page: the import map has an `integrity` entry for every URL it maps, and every three.js `modulepreload` link the
   head script adds carries the same hash; the head script that sets `has-3d`; the canvas is `aria-hidden`; the overclaim scan also reads `layout.js`,
-  `scene3d.js` and `start3d.js`.
+  `motion.js`, `scene3d.js` and `start3d.js`.
 - Browser check (controller, on the built `_site`): the first-screen rule at 320×640, 375×667, 390×844, 375×548 and 360×560 (phone
   emulation) and the layout at 1280×800; the intro plays; slider 50 → 65 → 75 moves only the changed boards, with B15
   and then B21 amber and marked; a tap on a board opens its dialog (at 1280×800 the board under the pointer; on a phone the nearest one) and Esc closes it with no page jump; a finger drag

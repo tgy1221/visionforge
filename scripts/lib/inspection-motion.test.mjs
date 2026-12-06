@@ -75,42 +75,67 @@ function lcg(seed) {
 
 // ------------------------------------------------------------------ the rules under random slider use
 
-for (const seed of [1, 7, 2026]) {
-  test(`fuzz, seed ${seed}: 200 slider moves 0-600 ms apart; the rules hold after every step, every board ends in its tray`, () => {
-    const rand = lcg(seed);
-    const m = make({ intro: true }); // the first move cuts the intro short
-    const seen = { turns: 0, replaced: 0, landings: 0 };
-    let t = 0, top = 0;
-    for (let i = 0; i < 200; i++) {
-      const wait = rand(601);
-      for (let e = FRAME; e <= wait; e += FRAME) {
-        const was = positions(m);
-        t = advanceClock(t, FRAME);
-        if (stepMotion(m, t)) seen.landings++;
-        if (!m.intro) checkRules(m, `move ${i}, ${t} ms`);
-        for (const b of m.boards.values()) if (!m.intro) top = Math.max(top, b.pos.y);
-        for (const b of m.boards.values()) { // a board never jumps between frames: it flies, turns or lands in place
-          must(dist(b.pos, was.get(b.id)) < 1, () => `move ${i}, ${t} ms, ${b.id}: jumped ${dist(b.pos, was.get(b.id))}`);
-        }
-      }
-      const value = rand(21) * 5; // the slider: 0 to 100 in steps of 5
-      const intro = m.intro, was = positions(m), waiting = new Map([...m.boards].map(([id, b]) => [id, b.next]));
-      moveToThreshold(m, value, t);
-      assert.equal(m.intro, false);
-      checkRules(m, `move ${i} to ${value} at ${t} ms`);
+/**
+ * 200 slider moves (0 to 100 in steps of 5) 0-600 ms apart, with frames between them `gapFor(rand)` ms apart, from a
+ * fixed seed. After every frame and every move: the rules, the slider value, and no jumps (a board flies, turns or
+ * lands in place: under 0.5 per 16 ms of scene time, and not at all on a frame that doesn't move the clock). At the
+ * end every board rests in its tray. Returns what happened, so a test can check the sequence covered what it should.
+ */
+function fuzz(seed, gapFor) {
+  const rand = lcg(seed);
+  const m = make({ intro: true }); // the first move cuts the intro short
+  const seen = { turns: 0, replaced: 0, landings: 0, still: 0, clamped: 0 };
+  let t = 0, top = 0;
+  for (let i = 0; i < 200; i++) {
+    const wait = rand(601);
+    for (let e = 0; ;) {
+      const gap = gapFor(rand);
+      e += gap;
+      if (e > wait) break;
+      const was = positions(m), before = t;
+      t = advanceClock(t, gap);
+      const step = t - before;
+      must(Math.abs(step - Math.min(gap, MAX_STEP_MS)) < 1e-9, () => `move ${i}: a ${gap} ms gap moved the clock ${step} ms`);
+      if (step === 0) seen.still++;
+      if (gap > MAX_STEP_MS) seen.clamped++;
+      if (stepMotion(m, t)) seen.landings++;
+      if (!m.intro) checkRules(m, `move ${i}, ${t} ms`);
       for (const b of m.boards.values()) {
-        if (!intro) must(b.pos === was.get(b.id), () => `move ${i}, ${b.id}: a change moved it at once`);
-        if (waiting.get(b.id) && b.next !== waiting.get(b.id)) seen.replaced++;
-        if (b.flight && b.next) seen.turns++;
+        if (!m.intro) top = Math.max(top, b.pos.y);
+        const d = dist(b.pos, was.get(b.id));
+        must(step === 0 ? d === 0 : d < 0.5 * Math.max(1, step / FRAME), () => `move ${i}, ${t} ms (+${step}), ${b.id}: jumped ${d}`);
       }
     }
-    t = run(m, t, t + SETTLED_MS + 100, (now) => checkRules(m, `settling, ${now} ms`));
-    checkAtRest(m, 'the end');
-    assert.ok(top <= PEAK + 1e-6, `highest board ${top}, single-move peak ${PEAK}`); // fast reversals never climb
-    // the sequence really did turn boards mid-flight, replace waiting moves and land boards
-    assert.ok(seen.turns > 10 && seen.replaced > 10 && seen.landings > 10, JSON.stringify(seen));
+    const value = rand(21) * 5; // the slider
+    const intro = m.intro, was = positions(m), waiting = new Map([...m.boards].map(([id, b]) => [id, b.next]));
+    moveToThreshold(m, value, t);
+    assert.equal(m.threshold, value, `move ${i}`);
+    assert.equal(m.intro, false);
+    checkRules(m, `move ${i} to ${value} at ${t} ms`);
+    for (const b of m.boards.values()) {
+      if (!intro) must(b.pos === was.get(b.id), () => `move ${i}, ${b.id}: a change moved it at once`);
+      if (waiting.get(b.id) && b.next !== waiting.get(b.id)) seen.replaced++;
+      if (b.flight && b.next) seen.turns++;
+    }
+  }
+  t = run(m, t, t + SETTLED_MS + 100, (now) => checkRules(m, `settling, ${now} ms`));
+  checkAtRest(m, 'the end');
+  assert.ok(top <= PEAK + 1e-6, `highest board ${top}, single-move peak ${PEAK}`); // fast reversals never climb
+  // the sequence really did turn boards mid-flight, replace waiting moves and land boards
+  assert.ok(seen.turns > 10 && seen.replaced > 10 && seen.landings > 10, JSON.stringify(seen));
+  return seen;
+}
+
+for (const seed of [1, 7, 2026]) {
+  test(`fuzz, seed ${seed}: 200 slider moves 0-600 ms apart, 16 ms frames; the rules hold after every step, every board ends in its tray`, () => {
+    fuzz(seed, () => FRAME);
   });
 }
+
+test('fuzz with frames 0-60 ms apart (seed 3): the same, through frames that stand still and frames the clock clamps', () => {
+  const seen = fuzz(3, (rand) => rand(61));
+  assert.ok(seen.still > 10 && seen.clamped > 100, JSON.stringify(seen)); // 0 ms gaps and gaps over MAX_STEP_MS
+});
 
 test('fuzz with reduced motion: no intro, every change puts every board straight into its slot', () => {
   const rand = lcg(5);
@@ -119,7 +144,9 @@ test('fuzz with reduced motion: no intro, every change puts every board straight
   let t = 0;
   for (let i = 0; i < 100; i++) {
     t = run(m, t, t + rand(601));
-    moveToThreshold(m, rand(21) * 5, t);
+    const value = rand(21) * 5;
+    moveToThreshold(m, value, t);
+    assert.equal(m.threshold, value);
     checkAtRest(m, `move ${i}`);
   }
 });
