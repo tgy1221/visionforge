@@ -97,3 +97,12 @@ test('review focus 4: fitDistance fits the width at every phone and desktop aspe
   }
   assert.ok(fitDistance(1.2, 8, 35) > fitDistance(2.4, 8, 35));
 });
+
+test('arcPoint ease "out" leaves a at speed, ends at b, and the default is unchanged', () => {
+  const a = { x: 0, y: 0, z: 0 }, b = { x: 10, y: 0, z: 0 };
+  assert.ok(close(arcPoint(a, b, 0, 1, 'out'), a));
+  assert.ok(close(arcPoint(a, b, 1, 1, 'out'), b));
+  assert.ok(arcPoint(a, b, 0.1, 0, 'out').x > arcPoint(a, b, 0.1, 0).x);
+  assert.ok(close(arcPoint(a, b, 0.3, 1), arcPoint(a, b, 0.3, 1, undefined)));
+  assert.ok(Math.abs(arcPoint(a, b, 0.3, 0).x - 10 * (0.09 * (3 - 0.6))) < 1e-9);
+});

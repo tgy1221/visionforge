@@ -9,6 +9,7 @@ const SHADOW_SIZE = { mid: 1024, high: 2048 }; // the low tier draws no shadows
 const RIM_COLOUR = { people: '#62cc86', cleared: '#5b6068' };
 const SIGN_INK = { people: '#62cc86', cleared: '#d4d8dd' };
 const AMBER = '#ffb020';
+const LAMP_GREEN = '#62cc86'; // a calm "running" light; amber is kept for missed defects
 const ATLAS = { cols: 6, rows: 4 }; // one tile per board
 
 // Sizes in tray units: a slot is PITCH.x by PITCH.z, a board BOARD.w by BOARD.d and BOARD.h thick
@@ -87,13 +88,13 @@ function addLights(scene, tier, shadows) {
   scene.add(key);
 }
 
-// A plain grey box with a dark opening for the belt and a small amber status light. No text, no logo.
+// A plain grey box with a dark opening for the belt and a small green status light. No text, no logo.
 function addMachine(scene) {
   const body = mesh(new THREE.BoxGeometry(MACHINE.w, MACHINE.h, MACHINE.d), solid('#8b929b', 0.5));
   body.position.set(0, MACHINE.h / 2, MACHINE.z);
   const opening = new THREE.Mesh(new THREE.PlaneGeometry(BELT.w + 0.3, 0.5), new THREE.MeshBasicMaterial({ color: '#0a0b0d' }));
   opening.position.set(0, 0.27, MACHINE_FRONT + 0.002);
-  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), new THREE.MeshStandardMaterial({ color: AMBER, emissive: AMBER, emissiveIntensity: 1 }));
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), new THREE.MeshStandardMaterial({ color: LAMP_GREEN, emissive: LAMP_GREEN, emissiveIntensity: 1 }));
   lamp.position.set(MACHINE.w / 2 - 0.35, MACHINE.h - 0.3, MACHINE_FRONT + 0.05);
   scene.add(body, opening, lamp);
 }

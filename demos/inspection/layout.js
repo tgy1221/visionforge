@@ -54,9 +54,10 @@ export function pickNearest(points, x, y, radius) {
   return best;
 }
 
-export function arcPoint(a, b, p, height) {
+// ease: default is a smoothstep (starts and ends at rest); 'out' starts at speed and settles (for boards leaving the belt)
+export function arcPoint(a, b, p, height, ease) {
   const c = Math.min(1, Math.max(0, p));
-  const e = c * c * (3 - 2 * c);
+  const e = ease === 'out' ? 1 - (1 - c) ** 2 : c * c * (3 - 2 * c);
   return {
     x: a.x + (b.x - a.x) * e,
     y: a.y + (b.y - a.y) * e + height * 4 * e * (1 - e),

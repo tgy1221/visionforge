@@ -131,9 +131,16 @@ test('the scene box: a hidden, unfocusable canvas that lets the page scroll, a p
   assert.ok(canvas);
   assert.equal(canvas.getAttribute('tabindex'), undefined);
   assert.ok(scene.text.includes('Loading the 3D view'));
-  assert.match(css, /#scene-canvas\s*\{[^}]*touch-action:\s*pan-y/);
+  assert.match(css, /#scene-canvas\s*\{[^}]*touch-action:\s*pan-y pinch-zoom\s*;/);
   assert.ok(css.includes('html.has-3d #scene'));
   assert.equal(root.querySelector('script[type="module"][src="start3d.js"]')?.getAttribute('onerror'), "__noScene('broken')");
+});
+test('F1: a short-phone tier gives portrait phones under 600 px a 110 px scene and no kicker', () => {
+  const m = css.match(/@media \(max-width: 899px\) and \(max-height: 600px\) and \(orientation: portrait\)\s*\{([\s\S]*?\n    \})/);
+  assert.ok(m, 'the short-phone @media block exists');
+  assert.match(m[1], /html\.has-3d #scene\s*\{[^}]*clamp\(110px,\s*20svh,\s*240px\)/);
+  assert.match(m[1], /html\.has-3d \.kicker\s*\{\s*display:\s*none/);
+  assert.ok(css.indexOf('max-height: 600px') > css.indexOf('max-height: 660px'), 'it comes after the 660 px tier');
 });
 test('ui.js lets the scene follow the slider', () => {
   assert.match(read('demos/inspection/ui.js'), /export function onThreshold\(/);

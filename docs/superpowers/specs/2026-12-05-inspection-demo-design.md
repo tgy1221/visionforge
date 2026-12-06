@@ -222,7 +222,8 @@ the scene; any new claims in the copy.
 ### Anti-goals (fail even if it works)
 - **The 3D hides the point.** On load a phone must still show the headline, the scene, "With an AI re-check: people
   check 7" and the whole slider: its label, value and track; the hint line may fall below (checked at 320×640,
-  375×667 and 390×844).
+  375×667, 390×844, and the short phones 375×548 and 360×560, where the slider track must end at least 8 px above
+  the fold). Short portrait phones (under 600 px tall) get a lower tier: a 110 px scene, no kicker line, tighter gaps.
 - **A scroll trap.** A finger dragged over the scene scrolls the page.
 - **A busy phone.** No endless render loop: frames are drawn only while something moves, and never while the scene is
   off screen or the tab is hidden.
@@ -280,7 +281,7 @@ the scene; any new claims in the copy.
 #### The scene (call; exact shapes, colours and camera are the builder's)
 - A fixed camera looking down at the front at about 40–50°. No orbit or zoom. On tall phone screens the camera moves
   back with the aspect ratio so both trays fit across.
-- Back: the AOI machine, a plain grey box with a dark opening and a small amber status light.
+- Back: the AOI machine, a plain grey box with a dark opening and a small green status light.
 - Middle: a short belt from the machine towards the camera, splitting left and right into two shallow trays: left
   **To people** (green edge), right **Cleared** (grey edge). Each tray has a small sign with its count ("To people ·
   7", "Cleared · 17") that redraws on every change.
@@ -315,7 +316,7 @@ the scene; any new claims in the copy.
   The canvas fades in on its first frame (instantly under reduced motion).
 
 #### Taps, scrolling and accessibility
-- The canvas has `touch-action: pan-y`, so the page scrolls through it. A tap is one pointer moving under 6 px; it
+- The canvas has `touch-action: pan-y pinch-zoom`, so the page scrolls through it and a pinch still zooms. A tap is one pointer moving under 6 px; it
   ray-casts to the boards and opens that board's dialog; on touch, when the ray hits no board, the nearest board
   within about 24 px of the finger counts (call). On a mouse, hovering a board shows a pointer cursor and lifts
   the board a little (call).
@@ -334,7 +335,7 @@ the scene; any new claims in the copy.
 - Page: the import map has an `integrity` entry for every URL it maps, and every three.js `modulepreload` link the
   head script adds carries the same hash; the head script that sets `has-3d`; the canvas is `aria-hidden`; the overclaim scan also reads `layout.js`,
   `scene3d.js` and `start3d.js`.
-- Browser check (controller, on the built `_site`): the first-screen rule at 320×640, 375×667 and 390×844 (phone
+- Browser check (controller, on the built `_site`): the first-screen rule at 320×640, 375×667, 390×844, 375×548 and 360×560 (phone
   emulation) and the layout at 1280×800; the intro plays; slider 50 → 65 → 75 moves only the changed boards, with B15
   and then B21 amber and marked; a tap on a board opens its dialog (at 1280×800 the board under the pointer; on a phone the nearest one) and Esc closes it with no page jump; a finger drag
   over the scene scrolls the page; `?3d=off` gives today's page; `?motion=reduce` gives a still scene; `?quality=low`

@@ -255,7 +255,7 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
       if (t < 0) continue;
       const u = t / RIDE_S;
       if (u < ON_BELT) moveTo(p, { x: 0, y: BELT_Y, z: OPENING_Z + (BELT_END.z - OPENING_Z) * (u / ON_BELT) });
-      else if (u < 1) moveTo(p, arcPoint(BELT_END, slot(p), (u - ON_BELT) / (1 - ON_BELT), ARC.intro));
+      else if (u < 1) moveTo(p, arcPoint(BELT_END, slot(p), (u - ON_BELT) / (1 - ON_BELT), ARC.intro, 'out'));
       else {
         if (!p.at) {
           moveTo(p, slot(p));
@@ -415,7 +415,7 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
     sight = new IntersectionObserver(safe((entries) => {
       onScreen = entries[entries.length - 1].isIntersecting;
       schedule(); // back on screen: finish what is still moving
-    }));
+    }), { rootMargin: '64px' }); // wakes just before the box scrolls in
     sight.observe(canvas.parentElement);
     sizeTo();
     loadAtlas(boards, tier, renderer).then((texture) => {
