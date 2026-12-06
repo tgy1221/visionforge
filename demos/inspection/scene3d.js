@@ -1,14 +1,16 @@
 // The 3D sorting scene at the top of the AOI review demo (three.js; start3d.js loads it with a dynamic import, so the
 // page works without it): the AOI machine at the back, its belt, and two trays, "To people" and "Cleared", holding the
 // 24 boards (built in scene-parts.js). Where everything sits comes from layout.js.
-// Motion: on load the boards come out of the machine, along the belt and into their slots; on a slider change only the
-// boards whose tray changes fly across; a board that becomes missed has its marker pulse. All of it runs on the scene's
-// own clock, which moves only on drawn frames. Frames are drawn only while something moves, and after a resize, a hover
-// or a pixel-ratio change; never while the tab is hidden or the scene is off screen.
+// Motion (motion.js, pure and tested): on load the boards come out of the machine, along the belt and into their slots;
+// on a slider change only the boards whose tray changes fly across; a board that becomes missed has its marker pulse.
+// All of it runs on the scene's own clock, which moves only on drawn frames; this file moves the clock, asks motion.js
+// where each board is and puts the meshes there. Frames are drawn only while something moves, and after a resize, a
+// hover or a pixel-ratio change; never while the tab is hidden or the scene is off screen.
 import * as THREE from 'three';
 import { pickTier, createGovernor, wantsAntialias } from '../cafe-3d/perf.js';
-import { BOARD, TRAY_X, TRAY_Z, MOVE_MS, INTRO_RIDE_MS, TAP_RADIUS_PX, placement, boardXZ, moves, introSchedule, arcPoint, pickNearest, fitDistance } from './layout.js';
+import { BOARD, TRAY_X, TRAY_Z, TAP_RADIUS_PX, placement, pickNearest, fitDistance } from './layout.js';
 import { TRAYS, TRAY_W, TRAY_D, RIM, FLOOR_Y, MACHINE, MACHINE_FRONT, BELT, SIGN, SIN, COS, addSet, addBoards, loadAtlas } from './scene-parts.js';
+import { advanceClock, createMotion, stepMotion, moveToThreshold, endIntro, isMoving, landedCounts } from './motion.js';
 
 const MAX_DPR = { low: 1.5, mid: 2, high: 2 };
 
@@ -45,16 +47,13 @@ function cameraDistance(aspect) {
   return d;
 }
 
-// Motion, in scene seconds
-const MOVE_S = MOVE_MS / 1000, RIDE_S = INTRO_RIDE_MS / 1000;
-const MAX_STEP_S = 1 / 30; // the scene clock never moves more than this in one frame
-const REST_Y = FLOOR_Y + BOARD.h / 2; // a board's centre, lying in a tray
-const BELT_Y = BELT.h + BOARD.h / 2; // a board's centre, on the belt
-const OPENING_Z = MACHINE_FRONT - BOARD.d / 2; // a board just inside the machine, behind its opening
-const BELT_END = { x: 0, y: BELT_Y, z: BELT.to - BOARD.d / 2 };
-const ON_BELT = 0.4; // the share of the intro ride spent sliding along the belt; the rest is the arc into the slot
-const ARC = { intro: 0.9, move: 1.2 }; // how high a board rises above the straight line, mid-way
-const PULSE = { s: 0.8, grow: 0.35 }; // the marker grows to 1.35× and back, twice, in 0.8 s
+// Where the boards move between, for motion.js
+const GEOMETRY = {
+  restY: FLOOR_Y + BOARD.h / 2, // a board's centre, lying in a tray
+  beltY: BELT.h + BOARD.h / 2, // a board's centre, on the belt
+  openingZ: MACHINE_FRONT - BOARD.d / 2, // a board just inside the machine, behind its opening
+  beltEndZ: BELT.to - BOARD.d / 2, // a board at the belt's end
+};
 const LIFT = BOARD.h * 2; // a board under the mouse rises this much
 const TAP_SLOP_PX = 6; // a pointer that moves this far is a drag or a scroll, not a tap
 
@@ -64,15 +63,14 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
   const shadows = tier !== 'low';
   const governor = createGovernor({ minDpr: 0.75, maxDpr: Math.min(devicePixelRatio, MAX_DPR[tier]) });
   const ranked = placement(boards, 0).map((p) => p.id); // a board's rank never changes with the threshold
-  // Per board id: its meshes; `tray`, where the threshold sends it; `at`, the tray it last landed in (null while still
-  // in the machine); `pos`, where it is (before a hover lift); `flight`, a move under way; `next`, a move waiting for its
-  // start; `pulse`, its marker pulsing.
+  // Per board id, in rank order: its meshes ({ group, marks, marker, hits }). Where each board is, and where it is
+  // heading, lives in `motion` (motion.js); the meshes follow it after every change.
   const pieces = new Map();
   const hits = []; // the board meshes a tap can hit
   const textures = [];
   const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2(), v = new THREE.Vector3();
   let renderer = null, scene = null, camera = null, topMat = null, signs = null, sizes = null, sight = null;
-  let current = null, intro = !reduceMotion, sceneTime = 0, hovered = null, tap = null, picked = null;
+  let motion = null, sceneMs = 0, hovered = null, tap = null, picked = null;
   let ready = false, dead = false, lost = false, onScreen = true, wantFrame = false, scheduled = false, frames = 0;
   let raf = 0, timer = 0, lostTimer = 0, lastStamp = null;
 
@@ -90,11 +88,6 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
   };
 
   // ------------------------------------------------------------------ frames on demand
-  function isMoving() {
-    if (intro) return true;
-    for (const p of pieces.values()) if (p.flight || p.next || p.pulse) return true;
-    return false;
-  }
   const canRun = () => ready && !dead && !lost && !document.hidden && onScreen;
 
   function schedule() {
@@ -107,7 +100,7 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
       else raf = requestAnimationFrame(frame);
       return;
     }
-    if (!canRun() || !(wantFrame || isMoving())) return;
+    if (!canRun() || !(wantFrame || isMoving(motion))) return;
     scheduled = true;
     raf = requestAnimationFrame(frame);
   }
@@ -131,17 +124,19 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
     }
     try {
       const now = stamp ?? performance.now();
-      // the time since the previous frame of this run; the first frame of a run (after idle, hidden, off screen) gets 0
-      const dt = lastStamp === null ? 0 : Math.max(0, (now - lastStamp) / 1000);
+      // the time since the previous frame of this run, in ms; the first frame of a run (after idle, hidden, off screen)
+      // gets 0
+      const gap = lastStamp === null ? 0 : Math.max(0, now - lastStamp);
+      const dt = gap / 1000;
       if (lastStamp !== null && dt < 0.25 && governor.sample(dt)) sizeTo(); // a new pixel ratio, before this frame
-      const moved = isMoving();
-      sceneTime += Math.min(dt, MAX_STEP_S);
-      if (intro) stepIntro();
-      stepMoves();
+      const moved = isMoving(motion);
+      sceneMs = advanceClock(sceneMs, gap);
+      if (stepMotion(motion, sceneMs)) countSigns();
+      syncBoards();
       if (moved && shadows) renderer.shadowMap.needsUpdate = true;
       draw();
       if (document.hidden) wantFrame = true; // drawn in a background tab: draw it again once the tab is in front
-      if (isMoving() && canRun()) {
+      if (isMoving(motion) && canRun()) {
         lastStamp = now;
         schedule();
       } else lastStamp = null;
@@ -200,114 +195,31 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
   });
 
   // ------------------------------------------------------------------ where the boards are
-  const slot = (p) => {
-    const { x, z } = boardXZ(p.tray, p.rank);
-    return { x, y: REST_Y, z };
-  };
-  /** Puts a board's meshes where it is; a resting board under the mouse sits a little higher. */
-  function pose(p) {
-    p.group.position.set(p.pos.x, p.pos.y + (p.id === hovered && !p.flight ? LIFT : 0), p.pos.z);
+  /** Puts a board's meshes where motion.js says it is, its missed marks and marker to match; a resting board under the
+   * mouse sits a little higher. */
+  function syncBoard(id) {
+    const b = motion.boards.get(id), { group, marks, marker } = pieces.get(id);
+    group.visible = b.visible;
+    group.position.set(b.pos.x, b.pos.y + (id === hovered && !b.flight ? LIFT : 0), b.pos.z);
+    marks.visible = b.missed;
+    marker.scale.setScalar(b.scale);
   }
-  function moveTo(p, pos) {
-    p.pos = pos;
-    pose(p);
-  }
-  /** A board arrives in `tray`: its marks follow, and its marker pulses if it has just become missed (`animate`). */
-  function land(p, tray, animate) {
-    p.at = tray;
-    const missed = tray === 'cleared' && p.real;
-    p.pulse = missed && animate && !p.marks.visible && !reduceMotion ? { start: sceneTime } : null;
-    if (!p.pulse) p.marker.scale.setScalar(1);
-    p.marks.visible = missed;
+  function syncBoards() {
+    for (const id of pieces.keys()) syncBoard(id);
   }
   /** Each sign counts the boards that have landed in its tray; a board in flight counts where it came from. */
   function countSigns() {
-    const n = { people: 0, cleared: 0 };
-    for (const p of pieces.values()) if (p.at) n[p.at]++;
+    const n = landedCounts(motion);
     for (const tray of TRAYS) signs[tray](n[tray]);
   }
 
-  /** Every board straight into its slot, the marks and signs to match, no pulse: no intro, or one cut short. */
-  function settle() {
-    for (const p of pieces.values()) {
-      p.group.visible = true;
-      p.flight = p.next = null;
-      moveTo(p, slot(p));
-      land(p, p.tray, false);
-    }
+  /** Ends the intro if it still plays: every board straight into its slot, the marks and signs to match, no pulse. */
+  function finishIntro() {
+    if (!endIntro(motion)) return;
+    syncBoards();
     countSigns();
     if (shadows) renderer.shadowMap.needsUpdate = true;
-  }
-  function finishIntro() {
-    if (!intro) return;
-    intro = false;
-    settle();
     request();
-  }
-
-  /** The intro at sceneTime: each board appears at the machine's opening at its delay, slides along the belt to its
-   * end, then arcs up into its slot, RIDE_S in all. It ends when every board has landed. */
-  function stepIntro() {
-    let landed = 0, arrived = false;
-    for (const p of pieces.values()) {
-      const t = sceneTime - p.introDelay;
-      p.group.visible = t >= 0;
-      if (t < 0) continue;
-      const u = t / RIDE_S;
-      if (u < ON_BELT) moveTo(p, { x: 0, y: BELT_Y, z: OPENING_Z + (BELT_END.z - OPENING_Z) * (u / ON_BELT) });
-      else if (u < 1) moveTo(p, arcPoint(BELT_END, slot(p), (u - ON_BELT) / (1 - ON_BELT), ARC.intro, 'out'));
-      else {
-        if (!p.at) {
-          moveTo(p, slot(p));
-          land(p, p.tray, true);
-          arrived = true;
-        }
-        landed++;
-      }
-    }
-    if (arrived) countSigns();
-    if (landed === pieces.size) intro = false;
-  }
-
-  /** Moves and pulses at sceneTime. A waiting move starts from wherever the board is when its delay is up. */
-  function stepMoves() {
-    let arrived = false;
-    for (const p of pieces.values()) {
-      if (p.next && sceneTime >= p.next.start) {
-        p.flight = { from: p.pos, to: slot(p), tray: p.tray, start: p.next.start };
-        p.next = null;
-      }
-      if (p.flight) {
-        const k = (sceneTime - p.flight.start) / MOVE_S;
-        if (k < 1) moveTo(p, arcPoint(p.flight.from, p.flight.to, k, ARC.move));
-        else {
-          const { to, tray } = p.flight;
-          p.flight = null;
-          moveTo(p, to);
-          land(p, tray, true);
-          arrived = true;
-        }
-      }
-      if (p.pulse) {
-        const k = (sceneTime - p.pulse.start) / PULSE.s;
-        p.marker.scale.setScalar(k < 1 ? 1 + PULSE.grow * Math.sin(Math.PI * ((2 * k) % 1)) : 1);
-        if (k >= 1) p.pulse = null;
-      }
-    }
-    if (arrived) countSigns();
-  }
-
-  /** A board whose tray changed: with reduced motion it jumps there; otherwise it flies there after `delay` ms, unless
-   * it is already there or on its way. Nothing queues: a newer target replaces a waiting one. */
-  function retarget(p, delay) {
-    if (reduceMotion) {
-      p.flight = p.next = null;
-      moveTo(p, slot(p));
-      land(p, p.tray, false);
-      return;
-    }
-    const heading = p.flight ? p.flight.tray : p.at;
-    p.next = heading === p.tray ? null : { start: sceneTime + delay / 1000 };
   }
 
   // ------------------------------------------------------------------ taps and hover
@@ -322,9 +234,9 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
     if (hit) return hit.object.userData.id;
     if (!nearest) return null;
     const points = [];
-    for (const p of pieces.values()) {
+    for (const [id, p] of pieces) {
       v.copy(p.group.position).project(camera);
-      points.push({ id: p.id, x: ((v.x + 1) / 2) * r.width, y: ((1 - v.y) / 2) * r.height });
+      points.push({ id, x: ((v.x + 1) / 2) * r.width, y: ((1 - v.y) / 2) * r.height });
     }
     return pickNearest(points, x, y, TAP_RADIUS_PX);
   }
@@ -332,7 +244,7 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
     if (id === hovered) return;
     const was = hovered;
     hovered = id;
-    for (const k of [was, id]) if (k) pose(pieces.get(k));
+    for (const k of [was, id]) if (k) syncBoard(k);
     canvas.style.cursor = id ? 'pointer' : '';
     if (shadows) renderer.shadowMap.needsUpdate = true;
     request();
@@ -347,14 +259,14 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
   };
   const onMove = safe((e) => {
     if (tap && e.pointerId === tap.id && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) >= TAP_SLOP_PX) tap = null;
-    if (e.pointerType === 'mouse' && frames && !intro) setHover(boardAt(e, false));
+    if (e.pointerType === 'mouse' && frames && !motion.intro) setHover(boardAt(e, false));
   });
   const onUp = safe((e) => {
     const down = tap;
     tap = null;
     if (!down || e.pointerId !== down.id || Math.hypot(e.clientX - down.x, e.clientY - down.y) >= TAP_SLOP_PX) return;
     if (!frames) return;
-    if (intro) return finishIntro(); // a tap during the intro only ends it
+    if (motion.intro) return finishIntro(); // a tap during the intro only ends it
     picked = boardAt(e, e.pointerType === 'touch' || e.pointerType === 'pen');
   });
   const onCancel = () => {
@@ -371,6 +283,8 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
 
   // ------------------------------------------------------------------ setup
   function build() {
+    // reduced motion has no intro: the boards start in their slots
+    motion = createMotion({ boards, threshold, intro: !reduceMotion, reduceMotion, geometry: GEOMETRY });
     renderer = new THREE.WebGLRenderer({ canvas, antialias: wantsAntialias(devicePixelRatio, MAX_DPR[tier]), alpha: false });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     if (shadows) {
@@ -385,22 +299,13 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
     signs = addSet(scene, renderer, { tier, shadows, textures });
     const made = addBoards(scene, boards);
     topMat = made.topMat;
-    const delays = new Map(introSchedule(boards).map((s) => [s.id, s.delay / 1000]));
-    const real = new Set(boards.filter((b) => b.truth === 'real').map((b) => b.id));
-    current = Number(threshold);
-    for (const p of placement(boards, current)) {
-      const part = made.parts.get(p.id);
-      pieces.set(p.id, { ...part, id: p.id, rank: p.rank, real: real.has(p.id), introDelay: delays.get(p.id), tray: p.tray,
-        at: null, pos: null, flight: null, next: null, pulse: null });
+    for (const id of motion.boards.keys()) { // in rank order
+      const part = made.parts.get(id);
+      pieces.set(id, part);
       hits.push(...part.hits);
     }
-    if (intro) {
-      for (const p of pieces.values()) {
-        p.group.visible = false; // inside the machine until its turn
-        moveTo(p, { x: 0, y: BELT_Y, z: OPENING_Z });
-      }
-      countSigns(); // both trays start empty
-    } else settle();
+    syncBoards(); // hidden inside the machine until its turn, or (no intro) in its slot
+    countSigns(); // with the intro, both trays start empty
     canvas.addEventListener('webglcontextlost', onLost);
     canvas.addEventListener('webglcontextrestored', onRestored);
     canvas.addEventListener('pointerdown', onDown);
@@ -432,17 +337,12 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
     /** Boards to their trays for threshold t (a number or a numeric string): only the boards whose tray changes move.
      * During the intro, the intro ends first. */
     setThreshold(t) {
-      if (dead || Number(t) === current) return;
+      if (dead || Number(t) === motion.threshold) return;
       try {
         finishIntro();
         setHover(null); // a board flying away must not stay lifted
-        const list = moves(boards, current, t);
-        current = Number(t);
-        for (const m of list) {
-          const p = pieces.get(m.id);
-          p.tray = m.to;
-          retarget(p, m.delay);
-        }
+        moveToThreshold(motion, t, sceneMs);
+        syncBoards(); // with reduced motion the boards jumped; otherwise they set off on the next frames
         if (reduceMotion) {
           countSigns(); // the boards jumped: signs and shadows now
           if (shadows) renderer.shadowMap.needsUpdate = true;
@@ -456,7 +356,7 @@ export function createSortScene({ canvas, boards, threshold, gpu, quality, reduc
       if (!dead) finishIntro();
     }),
     get stats() {
-      return { tier, frames, dpr: renderer ? renderer.getPixelRatio() : 0, moving: isMoving() };
+      return { tier, frames, dpr: renderer ? renderer.getPixelRatio() : 0, moving: Boolean(motion && isMoving(motion)) };
     },
     /** For browser checks: which tray each board is really in, read from where its mesh is (the people tray is on the
      * left, x < 0), in rank order. */

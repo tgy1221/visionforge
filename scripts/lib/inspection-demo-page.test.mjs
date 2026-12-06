@@ -88,7 +88,7 @@ test('the home page links the demo from card 01 and the defect classification pa
 test('the page and its scripts avoid the overclaims', () => {
   assert.deepEqual(site.overclaims[PAGE], ['guaranteed', 'never misses', 'zero escapes', '100% accurate', '+15%',
     'production-ready', 'production ready']);
-  for (const f of ['index.html', 'boards.js', 'review.js', 'draw.js', 'ui.js', 'layout.js', 'scene3d.js', 'scene-parts.js', 'start3d.js']) {
+  for (const f of ['index.html', 'boards.js', 'review.js', 'draw.js', 'ui.js', 'layout.js', 'motion.js', 'scene3d.js', 'scene-parts.js', 'start3d.js']) {
     const text = read(`demos/inspection/${f}`).toLowerCase();
     for (const phrase of site.overclaims[PAGE]) assert.ok(!text.includes(phrase), `${f}: ${phrase}`);
   }
