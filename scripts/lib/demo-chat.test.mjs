@@ -35,3 +35,16 @@ test('"closest" is not opening hours, "closes" is', () => {
   assert.match(reply('u closes at 6?'), /Monday to Saturday/);
   assert.match(reply('what time do you close'), /Monday to Saturday/);
 });
+
+test('Malay pain words get the pain reply; a Malay treatment question goes to the dentists', () => {
+  for (const q of ['gigi saya sakit', 'gusi berdarah', 'gigi bengkak']) assert.match(reply(q), /Sorry you're in pain/, q);
+  assert.doesNotMatch(reply('whitening sakit tak?'), /Sorry you're in pain|hospital/);
+  assert.match(reply('whitening sakit tak?'), /dentists/);
+});
+
+test('"close to" and "near" ask where the clinic is, not when it opens', () => {
+  for (const q of ['is it close to the LRT?', 'are you near Sunway?']) {
+    assert.match(reply(q), /Taman Contoh/, q);
+    assert.doesNotMatch(reply(q), /Monday to Saturday/, q);
+  }
+});

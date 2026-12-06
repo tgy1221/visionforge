@@ -9,10 +9,10 @@
 // idea as the WhatsApp clinic demo's: it fires only when nobody says the pain is theirs, and stops at a comma.
 const TREATMENT = 'whitening|whiten|fillings?|cleaning|clean|scaling|check-?up|child|kid';
 const CLINICAL_RE = new RegExp(
-  '^(?!.*\\b(my|i\'?m|i am|im|i have|in pain|hurting)\\b)(?:' +
+  '^(?!.*\\b(my|i\'?m|i am|im|i have|in pain|hurting|gigi saya)\\b)(?:' +
     '.*?\\b(does|do|will|would|is|are|can)\\b[^.?!,]*\\b(hurt|hurts|painful|pain)\\b' +
     '|.*\\bhow painful\\b' +
-    `|.*\\b(${TREATMENT})\\b[^.?!,]*\\b(hurt|hurts|painful)\\b)`,
+    `|.*\\b(${TREATMENT})\\b[^.?!,]*\\b(hurt|hurts|painful|sakit)\\b)`,
 );
 const SCRIPT = [
   {
@@ -21,9 +21,14 @@ const SCRIPT = [
       "Our dentists can answer that one. Please email hello@example.com and the clinic will get back to you as soon as it can.",
   },
   {
-    keys: ['pain', 'toothache', 'emergency', 'urgent', 'bleed', 'swollen', 'hurt'],
+    keys: ['pain', 'toothache', 'emergency', 'urgent', 'bleed', 'swollen', 'hurt', 'sakit', 'bengkak', 'berdarah'],
     answer:
       "Sorry you're in pain. Please email hello@example.com and the clinic will get back to you as soon as it can. For a medical emergency, go to the nearest hospital.",
+  },
+  {
+    // "close to the LRT" / "near Sunway" ask where, not when: checked before opening hours.
+    keys: ['close to', 'near'],
+    answer: "We're in Taman Contoh, Selangor (a made-up place for this demo).",
   },
   {
     keys: ['hour', 'open', '=close', '=closes', 'time', 'sunday', 'weekend', 'holiday'],

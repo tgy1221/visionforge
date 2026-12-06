@@ -505,7 +505,7 @@ test('"closes" counts as an hours word, "closest" does not', () => {
     assert.notEqual(matchIntent(biz, 'which is your closest branch'), 'hours');
   }
 });
-test('"close to" is a location questions; a traffic jam is not an hours question', () => {
+test('"close to" is a location question; a traffic jam is not an hours question', () => {
   for (const biz of [cafe, clinic, workshop]) {
     for (const q of ['is it close to the LRT?', 'are you close to Sunway?']) {
       assert.equal(matchIntent(biz, q), 'where', `${biz.id}: ${q}`);
