@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { fmtTime, fmtDay, isoDay, openDays, slots, taken } from '../../demos/whatsapp/calendar.js';
 import {
   money, rm, norm, matchIntent, start, step, chatTag, takeOver, staffReply, handBack,
-  historyText, exampleChats, inbox, today,
+  historyText, exampleChats, inbox, today, FALLBACK_TEXT,
 } from '../../demos/whatsapp/engine.js';
 import { BUSINESSES } from '../../demos/whatsapp/businesses.js';
 
@@ -473,4 +473,14 @@ test('the café menu has an Opening hours button with the café hours', () => {
   assert.ok(chat.choices.some((c) => c.label === 'Opening hours'));
   const { said } = go(cafe, chat, ['Opening hours'], SAT_10AM);
   assert.match(said[0].text, /Tuesday/);
+});
+test('a clinical "will it hurt" question is handed to a person, not answered with prices', () => {
+  for (const q of ['does whitening hurt', 'will a filling hurt', 'will cleaning be painful', 'does a filling hurt?']) {
+    const { chat, said } = step(clinic, start(clinic, MON_9AM), { text: q }, MON_9AM);
+    assert.equal(said[0].text, FALLBACK_TEXT, q);
+    assert.equal(chatTag(chat), 'person', q);
+  }
+  for (const q of ['my tooth hurts', 'it hurts when I chew', 'swollen', 'bleeding']) {
+    assert.match(step(clinic, start(clinic, MON_9AM), { text: q }, MON_9AM).said[0].text, /nearest hospital/, q);
+  }
 });

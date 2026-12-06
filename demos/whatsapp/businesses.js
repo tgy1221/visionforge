@@ -222,6 +222,8 @@ const clinic = {
     { id: 'hours', label: 'Opening hours' },
   ],
   intents: [
+    // A question about whether a treatment hurts is clinical; the page has no answer, so a person takes it.
+    { id: 'clinical', keys: [], re: /^\s*(does|do|will|is|are|can|would)\b[^.?!]*\b(hurt|hurts|painful|pain)\b/ },
     { id: 'pain', keys: ['pain', 'toothache', 'sakit', 'emergency', 'urgent', 'bleed', 'berdarah', 'swollen', 'bengkak'],
       re: /\b(my|i|it|tooth|teeth|gum|gums|gigi)\b[^.?!]*\bhurts?\b|\bhurts?\b[^.?!]*\b(a lot|badly|so much|terribly)\b/ },
     { id: 'person', keys: PERSON_KEYS },
@@ -236,6 +238,7 @@ const clinic = {
     { id: 'greet', keys: GREET_KEYS },
   ],
   answers: {
+    clinical: { text: FALLBACK_TEXT, person: true },
     pain: { text: PAIN_TEXT, person: true },
     services: `${CLINIC_SERVICES.map((x) => `${x.name} from ${rm(x.from)}`).join(' · ')}. Our dentists: ${DENTISTS.map((d) => `${d.name} (${d.does})`).join(', ')}.`,
     hours: "We're open Monday to Saturday, 9am to 6pm, and closed on Sundays and public holidays.",
