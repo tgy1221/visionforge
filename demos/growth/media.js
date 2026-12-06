@@ -91,12 +91,16 @@ function probeWebGL() {
 }
 
 let menu = null; // one viewer for the page's life: { holder, promise }
+/** A CDN that never answers (no error either) gives up after this long: the list and the photo come back. */
+const LOAD_MS = 8000;
 
 /**
  * Puts the 3D menu into `box` (chapter 3's empty .menu3d). The first call probes WebGL2 and loads the café's
  * viewer and three.js; later calls move the same viewer into the new box, so leaving chapter 3 keeps it.
- * Resolves to the viewer ({ show(id) }) or null: without WebGL2 or on a load error, the box keeps a one-line
- * note and box[data-state="off"] shows the menu photo again.
+ * Resolves to the viewer ({ show(id) }) or null: without WebGL2, on a load error or after LOAD_MS without an
+ * answer, the box keeps a one-line note and box[data-state="off"] shows the menu photo again.
+ * A viewer made while chapter 3 is off screen starts at 1×1; its ResizeObserver on `view` sizes it once the
+ * holder is back in a box (demos/cafe/menu3d/viewer.js).
  */
 export function loadMenu3d(box, { reducedMotion = false } = {}) {
   if (!menu) menu = startMenu3d(reducedMotion);
@@ -130,19 +134,31 @@ function startMenu3d(reducedMotion) {
     return m;
   }
   set('loading', NOTES.loading);
-  m.promise = import('../cafe/menu3d/viewer.js')
-    .then(({ createMenuViewer }) => createMenuViewer({
-      box: view,
-      gpu,
-      reducedMotion,
-      onReady: () => set('ready', NOTES.ready),
-      onLost: () => set('lost', NOTES.lost),
-    }))
+  let done = false;
+  let timer = 0;
+  const load = import('../cafe/menu3d/viewer.js').then(({ createMenuViewer }) => (done ? null : createMenuViewer({
+    box: view,
+    gpu,
+    reducedMotion,
+    onReady: () => set('ready', NOTES.ready),
+    onLost: () => set('lost', NOTES.lost),
+  })));
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      done = true;
+      reject(new Error(`The 3D menu did not load in ${LOAD_MS / 1000} s`));
+    }, LOAD_MS);
+  });
+  m.promise = Promise.race([load, late])
     .catch((err) => {
       console.error(err);
       view.replaceChildren();
       set('off', NOTES.failed);
       return null;
+    })
+    .finally(() => {
+      done = true; // a viewer module that arrives after giving up never makes a viewer
+      clearTimeout(timer);
     });
   return m;
 }

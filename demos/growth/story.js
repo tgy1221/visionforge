@@ -1,5 +1,7 @@
 // Story engine for the growth demo: pure, no DOM, no timers, no clock (callers pass `now`).
 // A trade (see cafe.js) is data: chapters made of beats. State only says where we are.
+// The page's own decisions live here too, so they are tested: the Latest event, the caption, what pauses play mode
+// and what the Play control offers.
 
 export const DEFAULT_NAME = 'Kopi Contoh';
 const ZERO = { seen: 0, listingViews: 0, directions: 0, visits: 0, fromAd: 0, fromSearch: 0, fromOther: 0, orders: 0, revenue: 0, cameBack: 0, newsSent: 0, reviews: 0, rating: 0 };
@@ -63,3 +65,59 @@ export function parseHash(hash, trades) {
 }
 
 export const toHash = (tradeId, chapter) => `#/${tradeId}/${chapter}`;
+
+/** The owner's Latest box: the newest event at or before this beat (null before the first one). */
+export function latestEvent(trade, chapter, beat) {
+  for (let c = chapter; c >= 0; c--) {
+    const beats = trade.chapters[c].beats;
+    for (let b = c === chapter ? beat : beats.length - 1; b >= 0; b--) if (beats[b].event) return beats[b].event;
+  }
+  return null;
+}
+
+/**
+ * The spoken caption. `heard` is every beat from `from` (where the visitor arrived in this chapter) to the current
+ * one, for the live region. `shown` is the same on wide screens, but only the current beat on narrow ones, where the
+ * caption sits in the sticky controls. Without 3D, a beat's `sayWithout3d` replaces a line that talks about it.
+ */
+export function caption(trade, state, from, name, { narrow = false, has3d = true } = {}) {
+  const beats = trade.chapters[state.chapter].beats;
+  const start = from.chapter === state.chapter ? Math.min(from.beat, state.beat) : state.beat;
+  const line = (b) => fillName(!has3d && b.sayWithout3d ? b.sayWithout3d : b.say, name);
+  const heard = beats.slice(start, state.beat + 1).map(line).join(' ');
+  return { heard, shown: narrow ? line(beats[state.beat]) : heard };
+}
+
+const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Fn']);
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
+const STEER_KEYS = new Set(['Enter', 'Tab', ...SCROLL_KEYS]);
+/** How far (px) a touch may travel and still count as a tap rather than a scroll or a drag. */
+export const TAP_SLOP = 10;
+
+/**
+ * Does this input pause play mode? A tap or a key does; a scroll does not. The steering controls (Back, Next,
+ * Play / Pause and the rail: `targetIsSteer`) move the story themselves, and Tab moves along them.
+ * - pointer: `{ pointerType, phase: 'down' | 'up', moved (px), cancelled }`. Mouse and pen pause on the way down;
+ *   a touch only on the way up, if it stayed put and the browser did not take it for a scroll.
+ * - key: `{ key, focusOnControl }`. Scroll keys on the page do not pause; on a control in the story they work it.
+ * - focus: `{ focus: true }`, focus arriving on something in the story (Tab from Next into the phone).
+ */
+export function shouldPause({ pointerType, phase, moved = 0, cancelled = false, key, focus = false, targetIsSteer = false, focusOnControl = false }) {
+  if (key !== undefined) {
+    if (MODIFIERS.has(key)) return false;
+    if (targetIsSteer) return !STEER_KEYS.has(key);
+    return focusOnControl || !SCROLL_KEYS.has(key);
+  }
+  if (targetIsSteer) return false;
+  if (focus) return true;
+  if (pointerType === 'touch') return phase === 'up' && !cancelled && moved <= TAP_SLOP;
+  return phase === 'down';
+}
+
+/** What the Play control offers: Pause while playing, Resume after an interruption, Restart once the story ended. */
+export function playControl({ playing, interrupted, chapter, last }) {
+  if (playing) return 'pause';
+  if (interrupted && chapter > 0) return 'resume';
+  if (chapter === last) return 'restart';
+  return 'play';
+}

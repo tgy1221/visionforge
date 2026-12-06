@@ -190,7 +190,7 @@ function feedScreen({ trade, chapter }) {
   v.update = (state, ctx) => {
     v.sync(state, ctx);
     v.root.querySelector('.avatar').textContent = [...ctx.name][0];
-    pressLang(langs.buttons, ctx.lang);
+    pressLang(langs.buttons, picked ? ctx.lang : null); // the silent preview is in no language
     if (!picked || shown === ctx.lang) return;
     shown = ctx.lang;
     const l = LANGS.find((x) => x.id === ctx.lang) ?? LANGS[0];
@@ -247,7 +247,13 @@ function siteScreen({ trade, chapter }) {
     if (first) v.ctx.onChoice(); // trying the switch is her step in this chapter
   });
   const headline = el('h3');
-  const rows = trade.menu.map((m) => el('li', { 'data-dish': m.id }, el('span', { class: 'dish' }), el('span', { class: 'price', text: money(m.price) })));
+  // Each row: the dish name and price, inside a whole-row button while the 3D menu can show the dish.
+  const rows = trade.menu.map((m) => {
+    const name = el('span', { class: 'dish' });
+    const price = el('span', { class: 'price', text: money(m.price) });
+    const pick = el('button', { type: 'button', class: 'dish-pick', onclick: () => v.ctx.onDish(m.id) });
+    return { id: m.id, li: el('li', { 'data-dish': m.id }, name, price), name, price, pick };
+  });
   const hero = video(HERO, 'Kopi poured in slow motion (AI-generated)');
   v.videos = [hero];
   // Empty until ui.js puts the 3D menu in (media.js loadMenu3d); the kaya photo stands in when 3D can't run.
@@ -260,7 +266,7 @@ function siteScreen({ trade, chapter }) {
       el('h4', { text: 'Menu' }),
       v.menuBox,
       el('figure', { class: 'menu-photo' }, photo(PHOTOS[0]), el('figcaption', { text: 'Kaya butter toast · AI-generated photo' })),
-      el('ul', { class: 'menu-list' }, rows),
+      el('ul', { class: 'menu-list' }, rows.map((r) => r.li)),
       el('p', { class: 'site-foot', text: 'Questions: hello@example.com' })));
   v.update = (state, ctx) => {
     v.sync(state, ctx);
@@ -270,22 +276,20 @@ function siteScreen({ trade, chapter }) {
     for (const b of langs.buttons) b.toggleAttribute('data-choice', state.beat === 0 && b === next);
     headline.textContent = trade.site.headline[l.id];
     headline.lang = l.lang;
-    // While the 3D menu can show them (ctx.onDish), the dish names are buttons; the shown dish is pressed.
-    rows.forEach((row, i) => {
-      const id = trade.menu[i].id;
-      const cell = row.firstChild;
-      let pick = cell.firstChild?.tagName === 'BUTTON' ? cell.firstChild : null;
-      if (ctx.onDish && !pick) {
-        pick = el('button', { type: 'button', class: 'dish-pick', onclick: () => v.ctx.onDish(id) });
-        cell.replaceChildren(pick);
-      } else if (!ctx.onDish && pick) {
-        pick = null;
+    // While the 3D menu can show them (ctx.onDish), the rows are buttons and the shown dish is pressed.
+    const on3d = Boolean(ctx.onDish);
+    for (const r of rows) {
+      if (on3d && r.pick.parentNode !== r.li) {
+        r.pick.append(r.name, r.price);
+        r.li.replaceChildren(r.pick);
+      } else if (!on3d && r.pick.parentNode === r.li) {
+        r.li.replaceChildren(r.name, r.price);
       }
-      (pick ?? cell).textContent = trade.site.menuNames[id][l.id];
-      cell.lang = l.lang;
-      pick?.setAttribute('aria-pressed', String(id === ctx.dish));
-      row.toggleAttribute('data-on', Boolean(pick) && id === ctx.dish);
-    });
+      r.name.textContent = trade.site.menuNames[r.id][l.id];
+      r.name.lang = l.lang;
+      r.pick.setAttribute('aria-pressed', String(r.id === ctx.dish));
+      r.li.toggleAttribute('data-on', on3d && r.id === ctx.dish);
+    }
   };
   return v;
 }

@@ -3,7 +3,8 @@
 // the videos and loads the 3D menu.
 import { CAFE } from './cafe.js';
 import {
-  DEFAULT_NAME, initialState, advanceBeat, goToChapter, settle, play, pause, tick, countersAt, cleanName, fillName, money, count, parseHash, toHash,
+  DEFAULT_NAME, initialState, advanceBeat, goToChapter, settle, play, pause, tick, countersAt, cleanName, money, count, parseHash, toHash,
+  latestEvent, caption, shouldPause, playControl,
 } from './story.js';
 import { drawChapter } from './screens.js';
 import { stopAllVideos, playMuted, loadMenu3d } from './media.js';
@@ -71,7 +72,8 @@ const onDish = (id) => { pickDish(id); render({ quiet: true }); };
 function onPlay() {
   if (!motionOk.matches) return; // reduced motion: step through only
   const t = now();
-  const from = state.chapter === 0 || state.chapter === LAST ? goToChapter(trade, state, 1, t) : state;
+  const fresh = state.chapter === 0 || controlMode() === 'restart'; // Resume on chapter 7 goes on with chapter 7
+  const from = fresh ? goToChapter(trade, state, 1, t) : state;
   interrupted = false;
   moveTo(play(from, t)); // play() starts the beat clock afresh, so a resumed beat gets its full time
   render();
@@ -81,7 +83,7 @@ function halt(target) {
   if (!state.playing) return false;
   state = pause(state);
   interrupted = true;
-  if (!target?.closest?.('video, [data-video]')) stopAllVideos(phone);
+  if (!target?.closest?.('video[controls], [data-video]')) stopAllVideos(phone);
   return true;
 }
 const interrupt = (e) => { if (halt(e?.target)) render(); };
@@ -104,16 +106,29 @@ function onTimer() {
   render();
 }
 
-// Any tap inside the story or any key pauses play mode, and the Play control reads Resume. Not on the controls
-// that steer it: Back, Next and the rail keep playing from the new chapter; Play / Pause has its own click.
+// A tap inside the story or a key pauses play mode, and the Play control reads Resume; a scroll does not
+// (story.js shouldPause decides). The controls that steer it keep playing: Back, Next and the rail go on from the
+// new chapter; Play / Pause has its own click.
 const STEER = '#back, #next, #play, #rail button';
-const RAIL_KEYS = new Set(['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End']);
-$('main').addEventListener('pointerdown', (e) => { if (!e.target.closest?.(STEER)) interrupt(e); });
-addEventListener('keydown', (e) => {
-  const steer = e.target.closest?.(STEER);
-  if (steer && (e.key === 'Enter' || e.key === ' ' || (RAIL_KEYS.has(e.key) && steer.closest('#rail')))) return;
-  interrupt(e);
+const CONTROL = 'a[href], button, input, select, textarea, summary, video[controls], [contenteditable="true"]';
+const story = $('main');
+const pauseIf = (e, input) => { if (shouldPause({ targetIsSteer: Boolean(e.target?.closest?.(STEER)), ...input })) interrupt(e); };
+let touch = null; // the touch going on: where it went down and how far it has moved since
+story.addEventListener('pointerdown', (e) => {
+  touch = e.pointerType === 'touch' ? { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 } : null;
+  pauseIf(e, { pointerType: e.pointerType, phase: 'down' });
 });
+story.addEventListener('pointermove', (e) => {
+  if (touch?.id === e.pointerId) touch.moved = Math.max(touch.moved, Math.hypot(e.clientX - touch.x, e.clientY - touch.y));
+});
+story.addEventListener('pointercancel', (e) => { if (touch?.id === e.pointerId) touch = null; }); // the browser is scrolling
+story.addEventListener('pointerup', (e) => {
+  const t = touch?.id === e.pointerId ? touch : null;
+  touch = null;
+  pauseIf(e, { pointerType: e.pointerType, phase: 'up', moved: t?.moved ?? 0, cancelled: e.pointerType === 'touch' && !t });
+});
+story.addEventListener('focusin', (e) => pauseIf(e, { focus: true }));
+addEventListener('keydown', (e) => pauseIf(e, { key: e.key, focusOnControl: Boolean(e.target?.closest?.(CONTROL)) }));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') interrupt(); });
 motionOk.addEventListener('change', () => {
   if (!motionOk.matches) halt();
@@ -121,10 +136,11 @@ motionOk.addEventListener('change', () => {
 });
 
 const MODES = { play: ['▶', 'Play'], pause: ['❚❚', 'Pause'], resume: ['▶', 'Resume'], restart: ['↺', 'Restart'] };
+const controlMode = () => playControl({ playing: state.playing, interrupted, chapter: state.chapter, last: LAST });
 function renderPlay() {
   const b = $('play');
   b.hidden = !motionOk.matches; // reduced motion: Back / Next step through, nothing plays by itself
-  const mode = state.playing ? 'pause' : state.chapter === LAST ? 'restart' : interrupted && state.chapter > 0 ? 'resume' : 'play';
+  const mode = controlMode();
   if (b.dataset.mode === mode) return;
   b.dataset.mode = mode;
   b.querySelector('.ctl-i').textContent = MODES[mode][0];
@@ -141,7 +157,7 @@ function attachMenu(box) {
     if (v) v.show(dish);
     else {
       has3d = false;
-      render({ quiet: true });
+      render(); // the dish names stop being buttons, and the caption stops talking about 3D
     }
   });
 }
@@ -213,14 +229,6 @@ function flash(node) {
   node.classList.add('flash');
 }
 
-function latestEvent(c, b) {
-  for (let i = c; i >= 0; i--) {
-    const beats = trade.chapters[i].beats;
-    for (let j = i === c ? b : beats.length - 1; j >= 0; j--) if (beats[j].event) return beats[j].event;
-  }
-  return null;
-}
-
 function renderOwner(k) {
   $('owner-name').textContent = name;
   for (const t of TILES) {
@@ -231,7 +239,7 @@ function renderOwner(k) {
     const tag = trade.chapters[t.index].tag;
     t.node.querySelector('[data-by]').textContent = where === 'now' && tag ? `Done by: ${tag.text.replace(/^This step: /, '')}` : '';
   }
-  const event = latestEvent(state.chapter, state.beat);
+  const event = latestEvent(trade, state.chapter, state.beat);
   const box = $('event');
   if (box.textContent !== (event ?? box.dataset.empty)) {
     box.textContent = event ?? box.dataset.empty;
@@ -257,7 +265,10 @@ addEventListener('keydown', (e) => {
     $('owner-toggle').focus();
   }
 });
-narrow.addEventListener('change', () => setSheet(false));
+narrow.addEventListener('change', () => {
+  setSheet(false);
+  render(); // the caption: one beat on phones, every beat passed on wide screens
+});
 
 // ---------------------------------------------------------------- drawing
 /** Draws everything for the current state. `quiet` leaves the spoken caption alone (the visitor is typing). */
@@ -286,12 +297,9 @@ function render({ quiet = false } = {}) {
   $('next').setAttribute('aria-disabled', String(state.chapter === LAST));
   $('next').classList.toggle('nudge', !state.playing && !interrupted && state.chapter < LAST && !phone.querySelector('[data-choice]'));
   renderPlay();
-  // The caption shows the beat she is on; the hidden live region also says the beats passed on the way here.
-  const from = said.chapter === state.chapter ? Math.min(said.beat, state.beat) : state.beat;
-  const line = (b) => fillName(b.say, name);
-  const say = line(chapter.beats[state.beat]);
-  const heard = chapter.beats.slice(from, state.beat + 1).map(line).join(' ');
-  if (!quiet && $('say').textContent !== say) $('say').textContent = say;
+  // The live region says every beat passed on the way here; on phones the caption shows only the current one.
+  const { shown, heard } = caption(trade, state, said, name, { narrow: narrow.matches, has3d });
+  if (!quiet && $('say').textContent !== shown) $('say').textContent = shown;
   if (!quiet && $('say-live').textContent !== heard) $('say-live').textContent = heard;
 
   $('tag').textContent = chapter.tag?.text ?? '';

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'node-html-parser';
 import {
   initialState, advanceBeat, goToChapter, play, pause, tick, countersAt, settle,
-  cleanName, fillName, money, count, parseHash, toHash,
+  cleanName, fillName, money, count, parseHash, toHash, latestEvent, caption, shouldPause, playControl,
 } from '../../demos/growth/story.js';
 import { CAFE } from '../../demos/growth/cafe.js';
 import { findPhoneNumbers } from './contact-rules.mjs';
@@ -416,7 +416,9 @@ test('every video the feed and the site use is there, with its poster and captio
     assert.ok(read(media + f).length > 0, f);
   }
   const src = read('demos/growth/screens.js');
-  for (const m of src.matchAll(/el\('video', \{([^}]*)\}/g)) {
+  const made = [...src.matchAll(/el\('video', \{([^}]*)\}/g)];
+  assert.ok(made.length >= 1, 'found the video builder');
+  for (const m of made) {
     assert.match(m[1], /playsinline: true/);
     assert.match(m[1], /preload: 'none'/);
     assert.match(m[1], /muted: true/);
@@ -445,16 +447,12 @@ test("the owner's Latest box never lags the counters beside it", () => {
   CAFE.chapters.forEach((ch, c) => ch.beats.forEach((b) => {
     if (b.set) assert.ok(b.event, `${ch.id}/${b.id} changes a counter, so Latest says so`);
   }));
-  // What ui.js shows: the newest event at or before this beat. Its numbers are the counters at this beat.
-  const latest = (c, b) => {
-    for (let i = c; i >= 0; i--) {
-      const beats = CAFE.chapters[i].beats;
-      for (let j = i === c ? b : beats.length - 1; j >= 0; j--) if (beats[j].event) return beats[j].event;
-    }
-    return null;
-  };
+  // What ui.js shows (story.js latestEvent): the newest event at or before this beat. Its numbers are the counters here.
+  assert.equal(latestEvent(CAFE, 0, 0), null);
+  assert.equal(latestEvent(CAFE, 5, 0), CAFE.chapters[5].beats[0].event);
+  assert.equal(latestEvent(CAFE, 7, 0), CAFE.chapters[7].beats[0].event);
   CAFE.chapters.forEach((ch, c) => ch.beats.forEach((_, b) => {
-    const event = latest(c, b);
+    const event = latestEvent(CAFE, c, b);
     if (!event) return;
     const counters = Object.values(countersAt(CAFE, c, b));
     const rest = event.replace(/RM [\d,]+\.\d{2}/g, '').replace(/\b\d{1,2}(?::\d{2})?\s?(?:am|pm)\b/gi, '').replace(/K-\d{4}/g, '');
@@ -476,7 +474,7 @@ test("in play mode her taps happen by themselves: a real language and a real dis
   }
 });
 
-test('the caption shows the landing beat; a hidden live region says every beat passed', () => {
+test('the visible caption is hidden from screen readers; a polite live region says it instead', () => {
   const root = parse(read(PAGE));
   const say = root.querySelector('#say');
   assert.equal(say.getAttribute('aria-hidden'), 'true');
@@ -485,4 +483,82 @@ test('the caption shows the landing beat; a hidden live region says every beat p
   assert.ok(live, '#say-live');
   assert.equal(live.getAttribute('aria-live'), 'polite');
   assert.ok(live.classList.contains('sr-only'));
+});
+
+// ---------------------------------------------------------------- fix round 1 (Task 3)
+test('caption: phones show only the landing beat, wide screens and the live region every beat passed', () => {
+  const ch5 = settle(CAFE, goToChapter(CAFE, initialState(), 5, 0), 1); // step mode lands on the first choice
+  const from = { chapter: 5, beat: 0 };
+  const says = CAFE.chapters[5].beats.slice(0, ch5.beat + 1).map((b) => b.say);
+  const wide = caption(CAFE, ch5, from, 'Soleh', { narrow: false });
+  const narrow = caption(CAFE, ch5, from, 'Soleh', { narrow: true });
+  assert.equal(wide.heard, says.join(' '));
+  assert.equal(wide.shown, wide.heard);
+  assert.equal(narrow.heard, wide.heard, 'the live region says the same at every width');
+  assert.equal(narrow.shown, says.at(-1));
+  // in play mode the caption starts where the story is: one beat
+  const playing = play(goToChapter(CAFE, initialState(), 1, 0), 0);
+  assert.equal(caption(CAFE, playing, { chapter: 1, beat: 0 }, 'x').heard, CAFE.chapters[1].beats[0].say);
+  // a caption from another chapter never leaks in, and {name} is filled
+  assert.equal(caption(CAFE, initialState(), { chapter: 4, beat: 2 }, 'Soleh').heard, CAFE.chapters[0].beats[0].say.replace('{name}', 'Soleh'));
+});
+
+test('caption: a beat that talks about 3D has a line for when 3D cannot run', () => {
+  const beats = CAFE.chapters.flatMap((ch) => ch.beats).filter((b) => /3D/.test(b.say));
+  assert.ok(beats.length > 0);
+  for (const b of beats) {
+    assert.ok(b.sayWithout3d && !/3D/.test(b.sayWithout3d), b.id);
+    const c = CAFE.chapters.findIndex((ch) => ch.beats.includes(b));
+    const state = { ...initialState(), chapter: c, beat: CAFE.chapters[c].beats.indexOf(b) };
+    assert.equal(caption(CAFE, state, state, 'x', { has3d: false }).shown, b.sayWithout3d);
+    assert.equal(caption(CAFE, state, state, 'x', { has3d: true }).shown, b.say);
+  }
+});
+
+test('shouldPause: a tap or a key pauses play mode; a scroll does not, and neither do the steering controls', () => {
+  // touch: only a tap (lifted where it went down) pauses; a scroll moves or is cancelled by the browser
+  assert.equal(shouldPause({ pointerType: 'touch', phase: 'down' }), false, 'touch down: could be a scroll');
+  assert.equal(shouldPause({ pointerType: 'touch', phase: 'up', moved: 3 }), true, 'touch tap');
+  assert.equal(shouldPause({ pointerType: 'touch', phase: 'up', moved: 40 }), false, 'touch drag or scroll');
+  assert.equal(shouldPause({ pointerType: 'touch', phase: 'up', moved: 0, cancelled: true }), false, 'browser took it as a scroll');
+  // mouse and pen pause as they go down, not again on the way up
+  assert.equal(shouldPause({ pointerType: 'mouse', phase: 'down' }), true);
+  assert.equal(shouldPause({ pointerType: 'pen', phase: 'down' }), true);
+  assert.equal(shouldPause({ pointerType: 'mouse', phase: 'up', moved: 0 }), false);
+  // Back, Next, Play / Pause and the rail steer the story themselves
+  for (const pointerType of ['mouse', 'touch']) for (const phase of ['down', 'up']) assert.equal(shouldPause({ pointerType, phase, targetIsSteer: true }), false);
+  // keys that only scroll the page
+  for (const key of ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'PageDown', 'PageUp', 'Home', 'End', ' ']) {
+    assert.equal(shouldPause({ key }), false, `${key} on the page`);
+    assert.equal(shouldPause({ key, focusOnControl: true }), true, `${key} on a control in the story`);
+  }
+  // keys on a steering control: activate it, move along the controls, or (rail) pick a chapter
+  for (const key of ['Enter', ' ', 'Tab', 'ArrowRight', 'Home']) assert.equal(shouldPause({ key, targetIsSteer: true, focusOnControl: true }), false, key);
+  // Shift held for Shift+Tab, and other bare modifiers, do nothing by themselves
+  for (const key of ['Shift', 'Control', 'Alt', 'Meta']) assert.equal(shouldPause({ key, targetIsSteer: true, focusOnControl: true }), false, key);
+  // any other key pauses
+  for (const [key, where] of [['Enter', {}], ['Tab', {}], ['Escape', { targetIsSteer: true }], ['a', {}], ['Enter', { focusOnControl: true }]]) {
+    assert.equal(shouldPause({ key, ...where }), true, `${key} ${JSON.stringify(where)}`);
+  }
+  // focus arriving on something in the story (Tab from Next into the phone) pauses; on a steering control it does not
+  assert.equal(shouldPause({ focus: true }), true);
+  assert.equal(shouldPause({ focus: true, targetIsSteer: true }), false);
+});
+
+test('playControl: Play, Pause, Resume after an interruption (even on chapter 7), Restart only when the story ended', () => {
+  const at = (chapter, extra = {}) => playControl({ playing: false, interrupted: false, chapter, last: 7, ...extra });
+  assert.equal(at(0), 'play');
+  assert.equal(at(3), 'play');
+  assert.equal(at(3, { playing: true }), 'pause');
+  assert.equal(at(7, { playing: true }), 'pause');
+  assert.equal(at(3, { interrupted: true }), 'resume');
+  assert.equal(at(7, { interrupted: true }), 'resume');
+  assert.equal(at(0, { interrupted: true }), 'play', 'nothing to resume on the start screen');
+  assert.equal(at(7), 'restart');
+});
+
+test('the dish rows are whole buttons, at least 44 px high', () => {
+  const css = read('demos/growth/growth.css');
+  assert.match(css, /\.dish-pick\s*\{[^}]*width:\s*100%[^}]*\}/);
+  assert.match(css, /\.dish-pick\s*\{[^}]*min-height:\s*44px[^}]*\}/);
 });

@@ -4,6 +4,7 @@
 // `{name}` is replaced with the visitor's own café name by fillName.
 // Every beat that changes a counter has an `event` for the owner's Latest box, so it never lags the counters.
 // `lang` and `dish` are her taps on the site, which play mode makes by itself (step mode waits for the visitor's).
+// `sayWithout3d` is the caption when this browser can't show the 3D menu.
 
 const tag = (text, parts = []) => ({ text, parts });
 const festive = { name: 'Festive ad', page: 'ai-ads.html', price: 2500 };
@@ -76,7 +77,7 @@ export const CAFE = {
       link: { href: '../cafe/', text: 'Open the full café site' },
       beats: [
         { id: 'site-opens', ms: 6000, say: 'The café\'s own site opens. Of those visits, 58% came from the ad, 31% from search and 11% from elsewhere.', set: { visits: 371, fromAd: 58, fromSearch: 31, fromOther: 11 }, event: 'New site visit · 371 this week · 58% from the ad' },
-        { id: 'language', ms: 6000, say: 'She switches the language and turns a dish in 3D.', set: { visits: 412 }, event: 'Site visits · 412 this week · 58% from the ad', lang: 'bm', dish: 'kaya-toast' },
+        { id: 'language', ms: 6000, say: 'She switches the language and turns a dish in 3D.', sayWithout3d: 'She switches the language and reads the menu.', set: { visits: 412 }, event: 'Site visits · 412 this week · 58% from the ad', lang: 'bm', dish: 'kaya-toast' },
       ],
     },
     {
@@ -84,7 +85,7 @@ export const CAFE = {
       tag: tag('This step: WhatsApp AI Assistant · RM 4,000', [whatsapp]),
       link: { href: '../whatsapp/#cafe', text: 'Chat with the full assistant' },
       beats: [
-        { id: 'ask', ms: 2200, say: 'She asks to order for pickup. The assistant answers at once.', set: { orders: 94, revenue: 1229.5 }, event: 'New chat · answered at once · 94 orders ahead this week' },
+        { id: 'ask', ms: 2200, say: 'She asks to order for pickup. The assistant answers at once.', set: { orders: 94, revenue: 1229.5 }, event: 'New chat · answered at once · 94 orders this week' },
         { id: 'pick-toast', ms: 1800, say: 'She picks a dish.', choice: 'Kaya butter toast' },
         { id: 'pick-teh', ms: 1800, say: 'And a drink.', choice: 'Iced teh tarik' },
         { id: 'pick-done', ms: 1600, say: 'Nothing else.', choice: "That's all" },
