@@ -15,7 +15,7 @@ const COLOURS = {
   band: EMBER,
 };
 const SIZES = { pending: 1.3, captured: 1.6, band: 2.2 };
-const MONO = '"JetBrains Mono", ui-monospace, monospace';
+const FONT = 'Inter, system-ui, sans-serif';
 const FRAME_MS = 1000 / 30; // decorative: no need for the display's full refresh rate
 
 export function mountScene(canvas, presetName) {
@@ -117,7 +117,7 @@ export function mountScene(canvas, presetName) {
     if (preset.contacts) contacts(project, scanY);
     if (preset.viewfinder) viewfinder(t);
     if (preset.label) {
-      ctx.font = `500 12px ${MONO}`;
+      ctx.font = `600 13px ${FONT}`;
       ctx.fillStyle = BONE;
       ctx.textAlign = 'center';
       ctx.fillText(preset.label, width / 2, height * 0.3);
@@ -147,7 +147,7 @@ export function mountScene(canvas, presetName) {
     ctx.beginPath();
     corners(x0 - pad, y0 - pad, x1 + pad, y1 + pad, 12);
     ctx.stroke();
-    ctx.font = `500 10px ${MONO}`;
+    ctx.font = `600 13px ${FONT}`;
     const tw = ctx.measureText(label).width;
     ctx.fillStyle = EMBER;
     ctx.fillRect(x0 - pad, y0 - pad - 17, tw + 10, 15);
@@ -181,7 +181,7 @@ export function mountScene(canvas, presetName) {
     ctx.beginPath();
     corners(inset, inset, width - inset, height - inset, 22);
     ctx.stroke();
-    ctx.font = `500 11px ${MONO}`;
+    ctx.font = `600 13px ${FONT}`;
     ctx.fillStyle = 'rgba(242, 240, 235, 0.7)';
     const top = inset + 22;
     ctx.fillText(`REC  ${timecode(t)}`, inset + 34, top);
@@ -219,7 +219,7 @@ export function mountScene(canvas, presetName) {
   }).observe(canvas);
   document.addEventListener('visibilitychange', update);
   reducedMotion.addEventListener('change', update);
-  // Still frames are drawn once; redraw when the mono font arrives.
+  // Still frames are drawn once; redraw when the text font arrives.
   document.fonts?.ready.then(() => {
     if (!raf) draw(STILL_T);
   });

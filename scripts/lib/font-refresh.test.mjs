@@ -27,7 +27,7 @@ test('main pages load only Space Grotesk and Inter', () => {
 
 const css = read('src/tailwind.css');
 const rule = (sel) => {
-  const m = css.match(new RegExp(`(?:^|\\n)\\s*${sel.replace('.', '\\.')}\\s*\\{([^}]*)\\}`));
+  const m = css.match(new RegExp(`(?:^|\\n)\\s*${sel.replace(/[.()]/g, '\\$&')}\\s*\\{([^}]*)\\}`));
   assert.ok(m, `rule ${sel} not found`);
   return m[1];
 };
@@ -38,6 +38,9 @@ test('type classes are normal case and readable', () => {
     const body = rule(sel);
     assert.doesNotMatch(body, /text-transform:\s*uppercase/, `${sel} is uppercase`);
     assert.doesNotMatch(body, /font-stretch/, `${sel} stretches`);
+  }
+  for (const sel of ['.mono-label', '.section-index', '.tag', '.btn', '.readout']) {
+    assert.match(rule(sel), /font-family:\s*Inter/, `${sel} must set Inter (headings otherwise win)`);
   }
   assert.ok(rem(rule('.mono-label')) >= 0.875);
   assert.ok(rem(rule('.section-index')) >= 0.875);
@@ -63,4 +66,16 @@ test('the check rejects the old fonts', () => {
   assert.ok(findLegacy(link('JetBrains+Mono')).some((f) => /JetBrains/.test(f)));
   assert.ok(findLegacy("<style>p{font-family:'JetBrains Mono'}</style>").some((f) => /JetBrains/.test(f)));
   assert.deepEqual(findLegacy(link('Inter')), []);
+});
+
+test('scripts and canvas text do not use the old fonts', () => {
+  for (const f of readdirSync(new URL('assets/', root)).filter((f) => f.endsWith('.js'))) {
+    assert.doesNotMatch(read(`assets/${f}`), /Archivo|JetBrains/i, `assets/${f}`);
+  }
+});
+
+test('long inline code and wide tables cannot widen a 320 px article', () => {
+  assert.match(rule('.prose-vf code:not(pre code)'), /overflow-wrap:\s*anywhere/);
+  const html = read('blog/gaussian-splatting-property-showroom.html');
+  assert.match(html, /<div class="overflow-x-auto"><table class="compare-table">/);
 });
