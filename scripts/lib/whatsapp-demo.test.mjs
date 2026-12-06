@@ -464,7 +464,10 @@ test('"closest" and "jammed" are not opening-hours questions', () => {
 });
 test('"does whitening hurt" is not an emergency, but real pain still is', () => {
   assert.notEqual(matchIntent(clinic, 'Does whitening hurt'), 'pain');
-  for (const q of ['my tooth hurts', 'my gums hurt a lot', 'it hurts when I chew', 'swollen face', 'bleeding gums']) {
+  for (const q of ['my tooth hurts', 'my gums hurt a lot', 'it hurts when I chew', 'swollen face', 'bleeding gums',
+    'can you help, my tooth hurts', 'Can you see me today, my tooth hurts so much', 'are you open today, im in pain',
+    'do you take walk-ins, my gum is swollen and it hurts', 'my tooth is hurting', 'its hurting so much',
+    'hurts when i chew', 'hurt', 'i am scared it will hurt']) {
     assert.equal(matchIntent(clinic, q), 'pain', q);
   }
 });
@@ -477,10 +480,77 @@ test('the café menu has an Opening hours button with the café hours', () => {
 test('a clinical "will it hurt" question is handed to a person, not answered with prices', () => {
   for (const q of ['does whitening hurt', 'will a filling hurt', 'will cleaning be painful', 'does a filling hurt?']) {
     const { chat, said } = step(clinic, start(clinic, MON_9AM), { text: q }, MON_9AM);
-    assert.equal(said[0].text, FALLBACK_TEXT, q);
+    assert.match(said[0].text, /^Our dentists can answer that\./, q);
     assert.equal(chatTag(chat), 'person', q);
   }
   for (const q of ['my tooth hurts', 'it hurts when I chew', 'swollen', 'bleeding']) {
     assert.match(step(clinic, start(clinic, MON_9AM), { text: q }, MON_9AM).said[0].text, /nearest hospital/, q);
+  }
+});
+
+// ---- Review fixes (small-fixes) ----
+test('treatment "will it hurt" questions hand over to a person wherever they sit in the message', () => {
+  for (const q of ['Hi, does whitening hurt?', 'hello will a filling hurt', 'whitening hurts?',
+    'Can I book a cleaning? Will it hurt?', 'How painful is whitening?', 'whitening sakit tak?']) {
+    assert.equal(matchIntent(clinic, q), 'clinical', q);
+    const { chat, said } = step(clinic, start(clinic, MON_9AM), { text: q }, MON_9AM);
+    assert.equal(said[0].text, "Our dentists can answer that. I've passed your question to the team.", q);
+    assert.equal(chatTag(chat), 'person', q);
+    assert.doesNotMatch(said[0].text, /nearest hospital|RM/, q);
+  }
+});
+test('"closes" counts as an hours word, "closest" does not', () => {
+  for (const biz of [cafe, clinic, workshop]) {
+    for (const q of ['when it closes ah', 'u closes at 6?']) assert.equal(matchIntent(biz, q), 'hours', `${biz.id}: ${q}`);
+    assert.notEqual(matchIntent(biz, 'which is your closest branch'), 'hours');
+  }
+});
+test('"close to" is a location questions; a traffic jam is not an hours question', () => {
+  for (const biz of [cafe, clinic, workshop]) {
+    for (const q of ['is it close to the LRT?', 'are you close to Sunway?']) {
+      assert.equal(matchIntent(biz, q), 'where', `${biz.id}: ${q}`);
+    }
+    assert.notEqual(matchIntent(biz, 'stuck in traffic jam'), 'hours', biz.id);
+    const { chat } = step(biz, start(biz, MON_9AM), { text: 'stuck in traffic jam' }, MON_9AM);
+    assert.equal(chatTag(chat), 'person', biz.id);
+    assert.equal(matchIntent(biz, 'what time do you close today'), 'hours', biz.id);
+  }
+});
+test('after "Another number" the message box is asked for, and an unreadable reply goes to a person', () => {
+  const { chat: asking } = go(workshop, start(workshop, MON_9AM), ['Is my car ready?'], MON_9AM);
+  const { chat, said } = step(workshop, asking, { choice: 'other' }, MON_9AM);
+  assert.ok(said.some((m) => m.ask === 'type'), 'the message is marked as asking for typing');
+  assert.equal(said.length, 1);
+  for (const q of ['I lost my receipt', 'tak ingat']) {
+    const r = step(workshop, chat, { text: q }, MON_9AM);
+    assert.equal(chatTag(r.chat), 'person', q);
+    assert.doesNotMatch(r.said.map((m) => m.text).join(' '), /pick one of the options/, q);
+  }
+  assert.match(lastBot(step(workshop, chat, { text: 'J-2041' }, MON_9AM).chat), /Ready to collect/);
+  // a plain unreadable reply when no "Another number" was pressed still just re-asks
+  assert.match(lastBot(step(workshop, asking, { text: 'blah blah' }, MON_9AM).chat), /pick one of the options/);
+});
+test('typing a taken slot (number or time) says it is taken and keeps the step', () => {
+  const asking = go(clinic, start(clinic, MON_9AM), ['Book a visit', 'Fillings', 'Dr. Ravi'], MON_9AM).chat;
+  const times = go(clinic, asking, [asking.choices[0].label], MON_9AM).chat;
+  const shown = times.choices.filter((c) => c.id !== 'back');
+  const i = shown.findIndex((c) => c.disabled);
+  const clock = shown[i].label.split(' · ')[0];
+  for (const text of [String(i + 1), clock]) {
+    const r = step(clinic, times, { text }, MON_9AM);
+    assert.equal(lastBot(r.chat), `${clock} is taken, please pick another time.`, text);
+    assert.equal(r.chat.flow.i, times.flow.i);
+  }
+});
+test('a typed number at the opening menu picks that menu option', () => {
+  for (const biz of [cafe, clinic, workshop]) {
+    const first = start(biz, MON_9AM).choices[0];
+    const viaButton = step(biz, start(biz, MON_9AM), { choice: first.id }, MON_9AM);
+    const viaNumber = step(biz, start(biz, MON_9AM), { text: '1' }, MON_9AM);
+    assert.deepEqual(viaNumber.said.map((m) => m.text), viaButton.said.map((m) => m.text), biz.id);
+    assert.notEqual(chatTag(viaNumber.chat), 'person', biz.id);
+    const last = start(biz, MON_9AM).choices.length;
+    assert.equal(chatTag(step(biz, start(biz, MON_9AM), { text: String(last) }, MON_9AM).chat), 'person', biz.id);
+    assert.equal(chatTag(step(biz, start(biz, MON_9AM), { text: '99' }, MON_9AM).chat), 'person', biz.id);
   }
 });

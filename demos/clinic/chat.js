@@ -4,14 +4,29 @@
 // Order matters: the first entry whose keyword starts a word in the question wins, so
 // pain comes before opening hours ("toothache, are you open now?"). Answers only state
 // what the page itself says.
+//
+// "Does whitening hurt?" is a question for the dentists (the page has no answer), not pain. The pattern is the same
+// idea as the WhatsApp clinic demo's: it fires only when nobody says the pain is theirs, and stops at a comma.
+const TREATMENT = 'whitening|whiten|fillings?|cleaning|clean|scaling|check-?up|child|kid';
+const CLINICAL_RE = new RegExp(
+  '^(?!.*\\b(my|i\'?m|i am|im|i have|in pain|hurting)\\b)(?:' +
+    '.*?\\b(does|do|will|would|is|are|can)\\b[^.?!,]*\\b(hurt|hurts|painful|pain)\\b' +
+    '|.*\\bhow painful\\b' +
+    `|.*\\b(${TREATMENT})\\b[^.?!,]*\\b(hurt|hurts|painful)\\b)`,
+);
 const SCRIPT = [
+  {
+    re: CLINICAL_RE,
+    answer:
+      "Our dentists can answer that one. Please email hello@example.com and the clinic will get back to you as soon as it can.",
+  },
   {
     keys: ['pain', 'toothache', 'emergency', 'urgent', 'bleed', 'swollen', 'hurt'],
     answer:
       "Sorry you're in pain. Please email hello@example.com and the clinic will get back to you as soon as it can. For a medical emergency, go to the nearest hospital.",
   },
   {
-    keys: ['hour', 'open', 'close', 'time', 'sunday', 'weekend', 'holiday'],
+    keys: ['hour', 'open', '=close', '=closes', 'time', 'sunday', 'weekend', 'holiday'],
     answer: "We're open Monday to Saturday, 9am to 6pm, and closed on Sundays and public holidays.",
   },
   {
@@ -46,8 +61,11 @@ export function reply(question) {
   const q = ` ${question.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()} `;
   if (!q.trim()) return PROMPT;
   // A keyword must start a word: "time" doesn't match "sometimes", "bleed" matches "bleeding".
-  for (const { keys, answer } of SCRIPT) {
-    if (keys.some((k) => q.includes(` ${k}`))) return answer;
+  const raw = question.toLowerCase();
+  // A keyword written "=close" must be a whole word ("closest" is not "close").
+  const hit = (k) => (k.startsWith('=') ? q.includes(` ${k.slice(1)} `) : q.includes(` ${k}`));
+  for (const { keys = [], re, answer } of SCRIPT) {
+    if (keys.some(hit) || re?.test(raw)) return answer;
   }
   return FALLBACK;
 }

@@ -96,7 +96,9 @@ export function step(biz, chat, input, now) {
       const typed = typedChoice(biz, c, text) ?? stepWords(biz, c, text);
       const intent = typed ? null : matchIntent(biz, text);
       const info = intent && intent !== PERSON.id && !biz.flows[intent] ? biz.answers[intent] : undefined;
+      const takenLabel = typed ? null : takenPick(c, text);
       if (typed) applyFlowChoice(biz, c, typed, now, bot, text);
+      else if (takenLabel) bot(`${takenLabel} is taken, please pick another time.`);
       else if (typeof info === 'string') {
         // A side question ("where are you?") gets its answer; the flow and its buttons stay.
         bot(info);
@@ -104,9 +106,16 @@ export function step(biz, chat, input, now) {
       } else if (intent) {
         c.flow = null;
         handleIntent(biz, c, intent, now, bot, text);
+      } else if (c.flow.typing) {
+        // We asked the customer to type something (a job number) and this is not it: a person takes over.
+        c.person = true;
+        toMenu(biz, c, bot, FALLBACK_TEXT);
       } else bot(REASK_TEXT);
     } else {
-      const intent = matchIntent(biz, text);
+      // A typed "1" or "2" at the opening menu picks that menu option, like in other numbered lists.
+      const n = Number(text.trim());
+      const picked = Number.isInteger(n) ? c.choices.filter((x) => x.id !== BACK.id)[n - 1] : null;
+      const intent = picked ? picked.id : matchIntent(biz, text);
       if (intent) handleIntent(biz, c, intent, now, bot, text);
       else {
         c.person = true;
@@ -175,6 +184,17 @@ function typedChoice(biz, c, text) {
   return id ? enabled.find((x) => x.id === id) ?? null : null;
 }
 
+/** The clock time of a taken slot the customer typed (its number in the list, or its time), else null. */
+function takenPick(c, text) {
+  const options = c.choices.filter((x) => x.id !== BACK.id);
+  const n = Number(text.trim());
+  const q = norm(text);
+  const hit = Number.isInteger(n) && n >= 1 && n <= options.length && !options.some((x) => /^\d+$/.test(x.label))
+    ? options[n - 1]
+    : options.find((x) => x.disabled && norm(x.label.split(' · ')[0]) === q);
+  return hit?.disabled ? hit.label.split(' · ')[0] : null;
+}
+
 /** Words the current step understands beyond its buttons: an item's name in a cart
  *  (also while asking how many, to switch item), yes or no at a confirm. */
 function stepWords(biz, c, text) {
@@ -232,7 +252,11 @@ function applyFlowChoice(biz, c, choice, now, bot, text) {
   const ctx = c.flow.ctx;
   // A button that only asks for typing ("Another number") keeps the step and says what to type,
   // unless the customer already typed something the step reads.
-  if (choice.again && !(text && s.freeText?.(text, ctx))) return bot(choice.again);
+  if (choice.again && !(text && s.freeText?.(text, ctx))) {
+    c.flow.typing = true;
+    return bot(choice.again, { ask: 'type' });
+  }
+  delete c.flow.typing;
   if (s.kind === 'cart') {
     if (choice.id === 'done') c.flow.i++;
     else if (s.items.some((x) => x.id === choice.id)) {

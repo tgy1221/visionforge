@@ -3,6 +3,11 @@
 import { fmtDay, fmtTime, isoDay, openDays, slots, taken } from './calendar.js';
 import { money, rm, cartText, cartTotal, FALLBACK_TEXT } from './engine.js';
 
+// Checked before the hours words: "close to the LRT" asks where we are, and "traffic jam" is not "jam" (o'clock).
+const LOCATION_NEAR = { id: 'where', keys: [], re: /\bclose to\b/ };
+const TRAFFIC = { id: 'traffic', keys: ['traffic'] };
+const TRAFFIC_ANSWER = { text: FALLBACK_TEXT, person: true };
+
 const H60 = { every: 60, lead: 60, lastGap: 60 };
 const P15 = { every: 15, lead: 30, lastGap: 15 };
 const pad = (n) => String(n).padStart(2, '0');
@@ -63,7 +68,9 @@ const cafe = {
     { id: 'hamper', keys: ['hamper', 'cny', 'chinese new year', 'tahun baru cina', 'gift'] },
     { id: 'table', keys: ['table', 'reserve', 'reservation', 'book', 'tempah', 'meja', 'seat'] },
     { id: 'order', keys: ['order', 'pickup', 'pick up', 'takeaway', 'take away', 'tapau', 'bungkus', 'pesan'] },
-    { id: 'hours', keys: ['hour', 'open', '=close', 'closed', 'closing', 'buka', 'tutup', 'pukul', 'what time', '=jam'] },
+    LOCATION_NEAR,
+    TRAFFIC,
+    { id: 'hours', keys: ['hour', 'open', '=close', '=closes', 'closed', 'closing', 'buka', 'tutup', 'pukul', 'what time', '=jam'] },
     { id: 'where', keys: ['where', 'address', 'location', 'alamat', 'mana', 'direction', 'map'] },
     {
       id: 'menu',
@@ -76,6 +83,7 @@ const cafe = {
     menu: `Our menu: ${CAFE_ITEMS.map((x) => `${x.name} ${money(x.price)}`).join(' · ')}.`,
     hours: "We're open Monday 7.30am to 6pm, closed on Tuesday, Wednesday to Friday 7.30am to 6pm, and Saturday and Sunday 8am to 8pm.",
     where: "We're in Taman Contoh, Selangor (a made-up place for this demo).",
+    traffic: TRAFFIC_ANSWER,
     greet: 'Hi! Ask me about the menu, opening hours or where we are, or order for pickup.',
   },
   flows: {
@@ -179,7 +187,7 @@ const cafe = {
 
 // ---------------------------------------------------------------- shared by the clinic and the workshop
 const MON_SAT_9_6 = [null, [540, 1080], [540, 1080], [540, 1080], [540, 1080], [540, 1080], [540, 1080]];
-const HOURS_KEYS = ['hour', 'open', '=close', 'closed', 'closing', 'buka', 'tutup', 'pukul', 'what time', '=jam', 'sunday', 'ahad', 'holiday', 'cuti'];
+const HOURS_KEYS = ['hour', 'open', '=close', '=closes', 'closed', 'closing', 'buka', 'tutup', 'pukul', 'what time', '=jam', 'sunday', 'ahad', 'holiday', 'cuti'];
 const WHERE_KEYS = ['where', 'address', 'location', 'alamat', 'mana', 'direction', 'map'];
 const PERSON_KEYS = ['person', 'human', 'staff', 'manager', 'boss', 'complain', 'orang'];
 const GREET_KEYS = ['hi', 'hello', 'hai', 'helo', 'hey', 'salam', 'good morning', 'selamat'];
@@ -199,6 +207,14 @@ const DENTISTS = [
 ];
 const CLINIC_HOLIDAYS = ['2026-12-25', '2027-01-01', '2027-02-06', '2027-02-07', '2027-02-08'];
 const PAIN_TEXT = "Sorry you're in pain. I've told the team and someone will reply here soon. For a medical emergency, go to the nearest hospital.";
+const CLINICAL_TEXT = "Our dentists can answer that. I've passed your question to the team.";
+const TREATMENT = 'whitening|whiten|fillings?|cleaning|clean|scaling|check-?up|tampal|putih';
+const CLINICAL_RE = new RegExp(
+  '^(?!.*\\b(my|i\'?m|i am|im|i have|in pain|hurting|gigi saya)\\b)(?:' +
+    '.*?\\b(does|do|will|would|is|are|can)\\b[^.?!,]*\\b(hurt|hurts|painful|pain)\\b' +
+    '|.*\\bhow (painful|sakit)\\b' +
+    `|.*\\b(${TREATMENT})\\b[^.?!,]*\\b(hurt|hurts|painful|sakit)\\b)`,
+);
 const withWhom = (ctx) => (ctx.dentist === 'any' ? 'the first free dentist' : ctx.dentistLabel);
 
 const clinic = {
@@ -223,10 +239,13 @@ const clinic = {
   ],
   intents: [
     // A question about whether a treatment hurts is clinical; the page has no answer, so a person takes it.
-    { id: 'clinical', keys: [], re: /^\s*(does|do|will|is|are|can|would)\b[^.?!]*\b(hurt|hurts|painful|pain)\b/ },
-    { id: 'pain', keys: ['pain', 'toothache', 'sakit', 'emergency', 'urgent', 'bleed', 'berdarah', 'swollen', 'bengkak'],
-      re: /\b(my|i|it|tooth|teeth|gum|gums|gigi)\b[^.?!]*\bhurts?\b|\bhurts?\b[^.?!]*\b(a lot|badly|so much|terribly)\b/ },
+    // It only fires when nobody says it is theirs (my, I'm, I have, hurting...), and its search stops at a comma,
+    // so "can you help, my tooth hurts" is still pain.
+    { id: 'clinical', keys: [], re: CLINICAL_RE },
+    { id: 'pain', keys: ['pain', 'toothache', 'sakit', 'emergency', 'urgent', 'bleed', 'berdarah', 'swollen', 'bengkak', 'hurt'] },
     { id: 'person', keys: PERSON_KEYS },
+    LOCATION_NEAR,
+    TRAFFIC,
     { id: 'book', keys: ['book', 'appointment', 'temujanji', 'slot', 'reserve', 'schedule', 'tempah', 'visit'] },
     { id: 'hours', keys: HOURS_KEYS },
     { id: 'where', keys: WHERE_KEYS },
@@ -238,7 +257,8 @@ const clinic = {
     { id: 'greet', keys: GREET_KEYS },
   ],
   answers: {
-    clinical: { text: FALLBACK_TEXT, person: true },
+    clinical: { text: CLINICAL_TEXT, person: true },
+    traffic: TRAFFIC_ANSWER,
     pain: { text: PAIN_TEXT, person: true },
     services: `${CLINIC_SERVICES.map((x) => `${x.name} from ${rm(x.from)}`).join(' · ')}. Our dentists: ${DENTISTS.map((d) => `${d.name} (${d.does})`).join(', ')}.`,
     hours: "We're open Monday to Saturday, 9am to 6pm, and closed on Sundays and public holidays.",
@@ -377,6 +397,8 @@ const workshop = {
     { id: 'person', keys: [...PERSON_KEYS, 'mechanic', 'mekanik', 'foreman'] },
     { id: 'ready', keys: ['ready', 'siap', 'collect', 'ambil', 'status'], re: /\bj\s*-?\s*\d{4}\b/ },
     { id: 'book', keys: ['book', 'appointment', 'tempah', 'hantar', 'send my car', 'slot'] },
+    LOCATION_NEAR,
+    TRAFFIC,
     { id: 'hours', keys: HOURS_KEYS },
     {
       id: 'quote',
@@ -389,6 +411,7 @@ const workshop = {
   answers: {
     hours: "We're open Monday to Saturday, 9am to 6pm, and closed on Sundays.",
     where: WHERE_TEXT,
+    traffic: TRAFFIC_ANSWER,
     greet: 'Hi! Ask me for a price, book a service, or check if your car is ready.',
   },
   flows: {

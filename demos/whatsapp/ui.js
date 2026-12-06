@@ -93,6 +93,10 @@ function renderChoices({ focus = false } = {}) {
 }
 
 // ---------------------------------------------------------------- customer input
+// When the bot asks the customer to type (e.g. a job number), the message box gets focus, not the first button.
+const asksToType = (said) => said.some((m) => m.ask === 'type');
+const focusMessageBox = (said) => { if (asksToType(said)) $('msg').focus(); };
+
 function send(input) {
   if (busy) return;
   const before = board().visitor.chat;
@@ -103,7 +107,8 @@ function send(input) {
   renderOwner();
   if (!said.length || reduced) {
     renderLog();
-    renderChoices({ focus: input.choice !== undefined });
+    renderChoices({ focus: input.choice !== undefined && !asksToType(said) });
+    focusMessageBox(said);
     return;
   }
   // Show the customer's message, a short "typing…", then the reply.
@@ -115,7 +120,8 @@ function send(input) {
   typingTimer = setTimeout(() => {
     stopTyping();
     renderLog();
-    renderChoices({ focus: input.choice !== undefined });
+    renderChoices({ focus: input.choice !== undefined && !asksToType(said) });
+    focusMessageBox(said);
   }, TYPING_MS);
 }
 

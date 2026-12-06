@@ -16,3 +16,22 @@ test('no facts the page does not state', () => {
   assert.doesNotMatch(reply('what services do you have'), /brace/i);
   assert.doesNotMatch(reply('where are you'), /parking/i);
 });
+
+// ---- review fixes: same two misreads as the WhatsApp clinic bot ----
+test('"does whitening hurt" is a question for the clinic, not a pain emergency', () => {
+  for (const q of ['does whitening hurt', 'Hi, does whitening hurt?', 'will a filling hurt', 'whitening hurts?', 'How painful is whitening?']) {
+    assert.doesNotMatch(reply(q), /Sorry you're in pain|hospital/, q);
+    assert.match(reply(q), /dentists can answer that/i, q);
+    assert.match(reply(q), /email/i, q);
+  }
+});
+test('real pain is still pain, even phrased as a question', () => {
+  for (const q of ['my tooth hurts', 'can you help, my tooth hurts', 'are you open today, im in pain', 'my tooth is hurting', 'hurt']) {
+    assert.match(reply(q), /Sorry you're in pain/, q);
+  }
+});
+test('"closest" is not opening hours, "closes" is', () => {
+  assert.doesNotMatch(reply('which is your closest branch'), /Monday to Saturday/);
+  assert.match(reply('u closes at 6?'), /Monday to Saturday/);
+  assert.match(reply('what time do you close'), /Monday to Saturday/);
+});
