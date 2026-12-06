@@ -265,10 +265,25 @@ addEventListener('keydown', (e) => {
     $('owner-toggle').focus();
   }
 });
-narrow.addEventListener('change', () => {
-  setSheet(false);
-  render(); // the caption: one beat on phones, every beat passed on wide screens
-});
+narrow.addEventListener('change', () => setSheet(false));
+
+// Wide screens: the banner and the rail + controls block stay at the top, and growth.css sizes the phone to the
+// space left under them. Their heights change with the width (the banner and the rail wrap) and the caption.
+const banner = document.querySelector('.demo-banner');
+const deck = document.querySelector('.deck');
+function measureTop() {
+  const root = document.documentElement.style;
+  root.setProperty('--banner-h', `${Math.ceil(banner.getBoundingClientRect().height)}px`);
+  root.setProperty('--deck-h', `${Math.ceil(deck.getBoundingClientRect().height)}px`); // 0 on phones: there it is no box
+}
+if (typeof ResizeObserver === 'function') {
+  const watch = new ResizeObserver(measureTop);
+  watch.observe(banner);
+  watch.observe(deck);
+} else {
+  measureTop();
+  addEventListener('resize', measureTop);
+}
 
 // ---------------------------------------------------------------- drawing
 /** Draws everything for the current state. `quiet` leaves the spoken caption alone (the visitor is typing). */
@@ -297,8 +312,9 @@ function render({ quiet = false } = {}) {
   $('next').setAttribute('aria-disabled', String(state.chapter === LAST));
   $('next').classList.toggle('nudge', !state.playing && !interrupted && state.chapter < LAST && !phone.querySelector('[data-choice]'));
   renderPlay();
-  // The live region says every beat passed on the way here; on phones the caption shows only the current one.
-  const { shown, heard } = caption(trade, state, said, name, { narrow: narrow.matches, has3d });
+  // The live region says every beat passed on the way here. The visible caption sits in the sticky controls at every
+  // width now (on wide screens too, under the banner), so it shows only the current beat and keeps that block short.
+  const { shown, heard } = caption(trade, state, said, name, { narrow: true, has3d });
   if (!quiet && $('say').textContent !== shown) $('say').textContent = shown;
   if (!quiet && $('say-live').textContent !== heard) $('say-live').textContent = heard;
 

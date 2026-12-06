@@ -10,6 +10,7 @@ import { findForbidden, loadTerms } from './lib/forbidden.mjs';
 import { findLegacy } from './lib/legacy.mjs';
 import { findPhoneNumbers, tierOnePackages, adsPackages } from './lib/contact-rules.mjs';
 import { videoProblems, overBudget } from './lib/media-rules.mjs';
+import { emberTextOnPaper } from './lib/ember-text.mjs';
 
 const OUT = '_site';
 const errors = [];
@@ -167,6 +168,8 @@ for (const [f, { root, ids, base }] of pages) {
   // Demos are made-up client sites with their own styles: no legacy check, but never indexed.
   const isDemo = f.startsWith('demos/');
   if (!isDemo) for (const finding of findLegacy(html, { fontsOnly: f === 'assets/flag4d-demo.html' })) err(f, finding);
+  // Ember is never text on paper (tokens.mjs): use the tag's own colour or ink there, and keep ember for borders and dots.
+  if (!isDemo) for (const finding of emberTextOnPaper(root)) err(f, `ember text on paper (about 2.6:1): ${finding}`);
   if (isDemo && meta('name', 'robots') !== 'noindex') err(f, 'demo pages need <meta name="robots" content="noindex">');
 
   // Email only: no phone numbers or call links anywhere (Yuan, 2026-12-01).

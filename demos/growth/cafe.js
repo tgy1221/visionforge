@@ -40,8 +40,8 @@ export const CAFE = {
     },
     menuNames: {
       'kopi-o': { en: 'Kopi O', bm: 'Kopi O', zh: '咖啡乌' },
-      'kaya-toast': { en: 'Kaya butter toast', bm: 'Roti bakar kaya mentega', zh: '咖椰牛油烤面包' },
-      'flat-white': { en: 'Flat white', bm: 'Flat white', zh: '馥芮白' },
+      'kaya-toast': { en: 'Kaya butter toast', bm: 'Roti bakar kaya mentega', zh: '咖椰牛油吐司' },
+      'flat-white': { en: 'Flat white', bm: 'Flat white', zh: '澳白' },
       'half-boiled-eggs': { en: 'Half-boiled eggs', bm: 'Telur separuh masak', zh: '半生熟蛋' },
       'pandan-chiffon': { en: 'Pandan chiffon', bm: 'Kek pandan chiffon', zh: '班兰戚风蛋糕' },
       'iced-teh-tarik': { en: 'Iced teh tarik', bm: 'Teh tarik ais', zh: '冰拉茶' },
@@ -101,7 +101,7 @@ export const CAFE = {
         { id: 'collected', ms: 3000, say: 'Thursday. Her order is ready and collected. She has 1 stamp. 9 more and her next drink is free.', set: { cameBack: 32 }, event: 'Order K-1044 collected · stamp card started · 32 came back this week' },
         { id: 'news', ms: 3000, say: 'Friday. The café sends this week\'s news to the 210 people who said yes to messages.', set: { newsSent: 210 }, event: 'News sent · to 210 people who said yes' },
         { id: 'save-one', ms: 2200, say: 'She asks for one for Saturday.', choice: 'Yes, save one for Saturday' },
-        { id: 'saved', ms: 3000, say: 'Saved for Saturday 10am.', set: { orders: 96, revenue: 1248, cameBack: 33 }, event: 'Order K-1051 · Pandan chiffon · RM 7.50 · Sat 10am' },
+        { id: 'saved', ms: 3000, say: 'Saved for Saturday 10am.', set: { orders: 96, revenue: 1248, cameBack: 33 }, event: 'Order K-1045 · Pandan chiffon · RM 7.50 · Sat 10am' },
       ],
     },
     {

@@ -116,9 +116,14 @@ function video({ poster, video: src }, label) {
 }
 const photo = (p) => el('img', { src: p.src, width: p.size, height: p.size, alt: p.alt, loading: 'lazy', decoding: 'async' });
 const aiTag = (text) => el('span', { class: 'ai-tag', text });
-/** A reply button: the story's pick is highlighted and moves the story on; the others only say so. */
-function pickButton(label, on, onPick, onOther, cls = 'pick') {
-  return el('button', { type: 'button', class: cls, 'data-choice': on, 'aria-disabled': on ? null : 'true', onclick: on ? onPick : onOther, text: label });
+/**
+ * A reply button: the story's pick is highlighted and moves the story on; the others only say so.
+ * The second click of a double-click (event.detail 2 or more) is ignored: it would land on the next question's
+ * button, drawn in the same spot, and skip it. A key press has detail 0 and always counts.
+ */
+export function pickButton(label, on, onPick, onOther, cls = 'pick') {
+  const pick = (e) => { if (!(e?.detail > 1)) onPick(e); };
+  return el('button', { type: 'button', class: cls, 'data-choice': on, 'aria-disabled': on ? null : 'true', onclick: on ? pick : onOther, text: label });
 }
 const closesAt = (trade, day) => trade.hours.find((h) => h.day === day)?.hours.split('–')[1]?.trim();
 
@@ -128,7 +133,8 @@ function startScreen({ trade, chapter }) {
   // With reduced motion there is no play mode: Step through is the only way in, and the highlighted one.
   const playBtn = el('button', { type: 'button', class: 'btn-play', onclick: () => v.ctx.onPlay(), text: 'Play the story' });
   const stepBtn = el('button', { type: 'button', class: 'btn-ghost', onclick: () => v.ctx.onChoice(), text: 'Step through' });
-  const field = el('input', { id: 'cafe-name', type: 'text', maxlength: 40, autocomplete: 'off', spellcheck: 'false', placeholder: trade.name });
+  // maxlength counts UTF-16 units, so it leaves room for 30 letters with vowel signs; story.js cleanName cuts at 30.
+  const field = el('input', { id: 'cafe-name', type: 'text', maxlength: 120, autocomplete: 'off', spellcheck: 'false', placeholder: trade.name });
   const form = el('form', { class: 'name-form', onsubmit: (e) => {
     e.preventDefault();
     v.ctx.onName(field.value);

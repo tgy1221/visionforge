@@ -43,7 +43,7 @@ consistent: seen ≥ visits ≥ orders ≥ came back ≥ reviews.
 
 Chapter 7 also carries the offer: **"Start with one piece from RM 1,500, or get the whole story as a Growth Kit."**
 The Growth Kit = one AI video ad in all 3 languages + Corporate Landing Page with an EN / BM / 中文 switch + a 3D menu
-(up to 6 dishes) + WhatsApp AI Assistant (order ahead, stamps) + business listing set-up + come-back messages + review
+(up to 12 dishes, the same as the RM 5,000 3D menu; owner's decision 2026-12-06) + WhatsApp AI Assistant (order ahead, stamps) + business listing set-up + come-back messages + review
 requests + a weekly owner report for the first 3 months. On their own the four priced products come to RM 13,000
 (RM 2,500 + RM 1,500 + RM 5,000 + RM 4,000) before the extras. Kit price: **RM 8,800, introductory, first 3
 clients** (Yuan, 2026-12-06: "RM 8,800 kit"). Ad budget and WhatsApp's message fees are paid by the business, and the page says so.

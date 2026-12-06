@@ -28,12 +28,13 @@ h1 { margin-top: 8px; max-width: 24ch; font: 700 clamp(1.7rem, 3.6vw, 2.8rem)/1.
 .noscript a { color: var(--ember); }
 
 /* Chapter rail and controls */
-.rail { padding: 6px; border-radius: 18px; background: var(--ink); }
+.rail { padding: 4px; border-radius: 16px; background: var(--ink); }
 .rail ol { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
-.rail button { display: grid; gap: 3px; justify-items: start; width: 100%; height: 100%; padding: 10px 12px 12px; border: 0; border-radius: 13px;
+/* One line per chapter (the number beside the title), so the sticky block above the phone stays short. */
+.rail button { display: flex; align-items: baseline; gap: 6px; width: 100%; height: 100%; padding: 8px 10px; border: 0; border-radius: 12px;
   background: transparent; color: var(--bone); text-align: left; }
 .rail button:hover { background: var(--ink-2); }
-.rail-n { font: 600 13px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--mute); }
+.rail-n { flex: none; font: 600 13px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--mute); }
 .rail-t { font-size: 16px; font-weight: 600; line-height: 1.2; }
 .rail button[data-done='true'] .rail-n { color: var(--ember); }
 .rail button[aria-current='step'] { background: var(--ember); color: var(--ink); }
@@ -134,12 +135,14 @@ h1 { margin-top: 8px; max-width: 24ch; font: 700 clamp(1.7rem, 3.6vw, 2.8rem)/1.
 
 .scr-feed { background: #120c08; color: var(--bone); }
 .feed-top { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 16px 10px; }
-.feed-name { font-size: 14.5px; font-weight: 700; line-height: 1.2; }
+/* A 30-letter name with no spaces wraps instead of running out of the phone. */
+.feed-top > div, .chat-top > div { min-width: 0; }
+.feed-name { font-size: 14.5px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .feed-sub { font-size: 12px; color: #b9b0a6; }
 .feed-media { position: relative; flex: 1; min-height: 160px; margin: 0 12px; border-radius: 18px; overflow: hidden; background: #000; }
 .feed-media video { width: 100%; height: 100%; object-fit: cover; }
 .feed-foot { flex: none; display: grid; gap: 8px; padding: 10px 16px 14px; }
-.feed-caption { font-size: 14px; line-height: 1.4; }
+.feed-caption { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .chips-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #b9b0a6; }
 .chips { display: flex; gap: 6px; }
 .chips button { padding: 5px 12px; border-radius: 999px; border: 1.5px solid rgba(242, 240, 235, 0.45); background: transparent; color: var(--bone); font: 700 13px/1.3 var(--cafe); }
@@ -172,6 +175,8 @@ h1 { margin-top: 8px; max-width: 24ch; font: 700 clamp(1.7rem, 3.6vw, 2.8rem)/1.
 .site-langs { flex: none; display: flex; gap: 4px; }
 .site-langs button { padding: 4px 9px; border-radius: 999px; border: 1.5px solid var(--bean); background: transparent; color: var(--bean); font: 700 12px/1.3 var(--cafe); }
 .site-langs button[aria-pressed='true'] { background: var(--bean); color: var(--cream); }
+/* Her step in chapter 3: the language to try. Filled, with a dark ring that reads on cream (an ember ring is 2.7:1). */
+.site-langs button[data-choice] { background: var(--kaya); color: var(--bean); box-shadow: 0 0 0 3px var(--kaya-deep); }
 .site-body { padding: 0 14px 18px; }
 .hero { position: relative; height: 270px; border-radius: 18px; overflow: hidden; background: #1c0f09; }
 .hero video { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
@@ -208,7 +213,7 @@ h1 { margin-top: 8px; max-width: 24ch; font: 700 clamp(1.7rem, 3.6vw, 2.8rem)/1.
 .scr-chat { background: #efe6d8; }
 .scr-chat .status, .chat-top { background: var(--bean); color: var(--cream); }
 .chat-top { flex: none; display: flex; align-items: center; gap: 10px; padding: 4px 14px 12px; }
-.chat-name { font-size: 15px; font-weight: 700; line-height: 1.2; }
+.chat-name { font-size: 15px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .chat-sub { font-size: 12px; color: rgba(246, 239, 228, 0.8); }
 .chat-log { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 8px; overflow-y: auto; overscroll-behavior: contain; }
 .msg { max-width: 86%; padding: 8px 12px; border-radius: 16px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
@@ -277,7 +282,18 @@ h1 { margin-top: 8px; max-width: 24ch; font: 700 clamp(1.7rem, 3.6vw, 2.8rem)/1.
 .fine { font-size: 11.5px; }
 
 @media (min-width: 900px) {
+  /* The banner, then the rail and the controls with the caption, stay at the top while the page scrolls; the phone
+     is sized to the space left under them (ui.js measures the two into --banner-h and --deck-h). */
   .demo-banner { position: sticky; top: 0; }
+  .intro { padding-top: 20px; padding-bottom: 12px; }
+  h1 { max-width: none; font-size: clamp(1.7rem, 3vw, 2.5rem); }
+  .deck { position: sticky; top: var(--banner-h, 37px); z-index: 15; margin: 0 -20px; padding: 6px 20px 0; background: var(--paper);
+    box-shadow: 0 1px 0 rgba(11, 11, 12, 0.12); }
+  .controls { margin: 6px 0 0; padding-bottom: 6px; }
+  .say { display: flex; align-items: center; min-height: 48px; } /* two lines: the row keeps its height */
+  .stage { padding-top: 14px; }
+  .phone { height: min(740px, calc(100vh - var(--banner-h, 37px) - var(--deck-h, 116px) - 44px));
+    height: min(740px, calc(100svh - var(--banner-h, 37px) - var(--deck-h, 116px) - 44px)); max-height: none; min-height: 460px; }
 }
 @media (min-width: 1180px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 899px) {
@@ -287,6 +303,7 @@ h1 { margin-top: 8px; max-width: 24ch; font: 700 clamp(1.7rem, 3.6vw, 2.8rem)/1.
   h1 { font-size: clamp(1.35rem, 6vw, 1.9rem); }
   .lede { font-size: 15px; }
   .rail { display: none; }
+  .deck { display: contents; }
   .controls { position: sticky; top: 0; z-index: 15; flex-wrap: wrap; gap: 8px; margin: 0 -16px; padding: 8px 16px 10px;
     border-bottom: 1px solid rgba(11, 11, 12, 0.12); background: var(--paper); }
   .ctl { padding: 9px 14px; }
@@ -308,6 +325,11 @@ h1 { margin-top: 8px; max-width: 24ch; font: 700 clamp(1.7rem, 3.6vw, 2.8rem)/1.
   .strip-arrow { margin-left: auto; color: var(--ember); }
   #owner-toggle[aria-expanded='true'] .strip-arrow { transform: rotate(180deg); }
 }
+@media (max-width: 899px), (pointer: coarse) {
+  .site-langs { gap: 6px; }
+  .site-langs button, .chips button { min-width: 40px; min-height: 40px; padding: 0 12px; }
+  .rail button { padding-top: 12px; padding-bottom: 12px; }
+}
 @media (max-width: 419px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 599px) {
   .controls { gap: 6px; }
@@ -322,6 +344,8 @@ h1 { margin-top: 8px; max-width: 24ch; font: 700 clamp(1.7rem, 3.6vw, 2.8rem)/1.
   @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
   .screen [data-choice], .ctl.nudge { animation: nudge 1.6s ease-in-out infinite; }
   @keyframes nudge { 50% { box-shadow: 0 0 0 3px var(--ember), 0 0 0 9px rgba(255, 91, 31, 0.25); } }
+  .site-langs button[data-choice] { animation-name: nudge-deep; }
+  @keyframes nudge-deep { 50% { box-shadow: 0 0 0 3px var(--kaya-deep), 0 0 0 8px rgba(138, 90, 18, 0.3); } }
   .event.flash { animation: flash 0.7s ease-out; }
   @keyframes flash { from { background: rgba(255, 91, 31, 0.28); } }
   #owner-toggle.flash .strip-dot { animation: ping 0.8s ease-out; }

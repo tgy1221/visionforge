@@ -46,14 +46,17 @@
   </noscript>
 
   <main id="main" class="story wrap">
-    <nav class="rail" aria-label="Story chapters"><ol id="rail"></ol></nav>
-    <div class="controls">
-      <button type="button" id="back" class="ctl"><span aria-hidden="true">←</span><span class="ctl-t">Back</span></button>
-      <p id="where" class="where">Start</p>
-      <button type="button" id="play" class="ctl ctl-play" data-mode="play"><span class="ctl-i" aria-hidden="true">▶</span><span class="ctl-t">Play</span></button>
-      <button type="button" id="next" class="ctl"><span class="ctl-t">Next</span><span aria-hidden="true">→</span></button>
-      <p id="say" class="say" aria-hidden="true"></p>
-      <p id="say-live" class="sr-only" aria-live="polite"></p>
+    <!-- On wide screens the rail and the controls stay under the banner as one block (growth.css .deck). -->
+    <div class="deck">
+      <nav class="rail" aria-label="Story chapters"><ol id="rail"></ol></nav>
+      <div class="controls">
+        <button type="button" id="back" class="ctl"><span aria-hidden="true">←</span><span class="ctl-t">Back</span></button>
+        <p id="where" class="where">Start</p>
+        <button type="button" id="play" class="ctl ctl-play" data-mode="play"><span class="ctl-i" aria-hidden="true">▶</span><span class="ctl-t">Play</span></button>
+        <button type="button" id="next" class="ctl"><span class="ctl-t">Next</span><span aria-hidden="true">→</span></button>
+        <p id="say" class="say" aria-hidden="true"></p>
+        <p id="say-live" class="sr-only" aria-live="polite"></p>
+      </div>
     </div>
 
     <div class="stage">

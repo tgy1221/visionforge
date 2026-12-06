@@ -48,9 +48,33 @@ export function countersAt(trade, chapter, beat) {
   return out;
 }
 
-/** The visitor's own café name: letters, digits, spaces and & ' - . only, 30 characters at most. */
+const NAME_MAX = 30; // letters as seen (graphemes), not UTF-16 units
+const MARKS_MAX = 3; // combining marks kept on one letter: Tamil, Devanagari, Thai and Burmese need up to 3
+const KEPT = /[\p{L}\p{N}&'\-.]/u;
+const GRAPHEMES = typeof Intl === 'object' && typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('en', { granularity: 'grapheme' }) : null;
+/** The name split into letters as seen. Without Intl.Segmenter: a letter and the marks on it (all that is left after cleaning). */
+const letters = (s) => (GRAPHEMES ? Array.from(GRAPHEMES.segment(s), (g) => g.segment) : s.match(/\P{M}\p{M}*/gu) ?? []);
+
+/**
+ * The visitor's own café name: letters (with up to 3 combining marks each, so Tamil and Indic vowel signs stay),
+ * digits, spaces and & ' - . only, 30 letters at most. Curly apostrophes become '; markup characters, quotes, $,
+ * emoji and control characters go; a mark goes with the character it sat on.
+ */
 export function cleanName(raw) {
-  const cut = String(raw ?? '').replace(/[^\p{L}\p{N} &'\-.\s]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 30).trim();
+  let out = '';
+  let marks = -1; // marks on the last letter kept; -1 when there is no letter to put a mark on
+  for (const ch of String(raw ?? '').normalize('NFC').replace(/[‘’]/g, "'")) {
+    if (/\p{M}/u.test(ch)) {
+      if (marks >= 0 && marks < MARKS_MAX) { out += ch; marks++; }
+    } else if (KEPT.test(ch)) {
+      out += ch;
+      marks = /\p{L}/u.test(ch) ? 0 : -1;
+    } else {
+      if (/\s/u.test(ch)) out += ' ';
+      marks = -1;
+    }
+  }
+  const cut = letters(out.replace(/ +/g, ' ').trim()).slice(0, NAME_MAX).join('').trim();
   return /[\p{L}\p{N}]/u.test(cut) ? cut : DEFAULT_NAME;
 }
 

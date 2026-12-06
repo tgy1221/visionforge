@@ -227,7 +227,7 @@ test('come-back chat: 1 stamp of 10, news only to people who said yes, Saturday 
   assert.equal(news.note, 'you said yes to news');
   const saved = chatStep(CAFE, c, beats.length - 1).add.map((x) => x.text).join('\n');
   const chiffon = money(CAFE.menu.find((m) => m.name === 'Pandan chiffon').price);
-  assert.ok(saved.includes(chiffon) && saved.includes('K-1051') && beats.at(-1).event.includes(chiffon));
+  assert.ok(saved.includes(chiffon) && saved.includes('K-1045') && beats.at(-1).event.includes(chiffon));
   beats.forEach((b, i) => assert.deepEqual(chatStep(CAFE, c, i).choices.filter((x) => x.on).map((x) => x.label), b.choice ? [b.choice] : []));
 });
 
@@ -623,4 +623,148 @@ test('the story button carries the arrow and every new-tab link is noreferrer', 
   for (const p of ['index.html', 'small-business.html']) {
     for (const a of parse(read(p)).querySelectorAll('a[href="demos/growth/"]')) assert.equal(a.getAttribute('rel'), 'noopener noreferrer', p);
   }
+});
+
+// ---- final whole-branch review fixes ----
+test('cleanName keeps real names whole: curly apostrophes, vowel signs, composed or not', () => {
+  assert.equal(cleanName('Ah Seng’s Kopi'), "Ah Seng's Kopi"); // iOS Smart Punctuation types ’
+  assert.equal(cleanName('‘Kopi’ Corner'), "'Kopi' Corner");
+  assert.equal(cleanName('காபி கடை'), 'காபி கடை'); // Tamil: the vowel signs are combining marks
+  assert.equal(cleanName('ਸਿੰਘ ਕੈਫ਼ੇ'), 'ਸਿੰਘ ਕੈਫ਼ੇ'.normalize('NFC'));
+  assert.equal(cleanName('Café Lumière'), 'Café Lumière');
+  assert.equal(cleanName('Café'), cleanName('Café'));
+});
+
+test('cleanName: combining marks stay small (at most 3 on a letter) and never stand alone', () => {
+  assert.equal(cleanName(`K${'̶̷̸'.repeat(10)}opi`), 'K̶̷̸opi');
+  assert.equal(cleanName(' ́̂Kopi'), 'Kopi');
+  assert.equal(cleanName('́́'), 'Kopi Contoh');
+  assert.equal(cleanName('Kopi ☕️'), 'Kopi', 'the emoji goes, and its variation selector with it');
+});
+
+test('cleanName cuts at 30 letters, never inside a letter or a surrogate pair', () => {
+  assert.equal(cleanName('b'.repeat(31)), 'b'.repeat(30));
+  assert.equal([...cleanName('Kopi '.repeat(12))].length, 29, 'cut at 30, then the trailing space trimmed');
+  const wide = cleanName(`${'a'.repeat(29)}𠀀bc`); // 𠀀 is one letter in two UTF-16 units
+  assert.equal(wide, `${'a'.repeat(29)}𠀀`);
+  assert.ok(wide.isWellFormed());
+  assert.equal(cleanName('கா'.repeat(31)), 'கா'.repeat(30), 'the 30th letter keeps its vowel sign');
+  for (const raw of ['☕☕ Kopi ☕', `${'x'.repeat(28)}👨‍👩‍👧 Kopi`, '🇲🇾 Kopi', `${'y'.repeat(29)}😀😀`]) {
+    const out = cleanName(raw);
+    assert.ok(out.isWellFormed(), raw);
+    assert.doesNotMatch(out, /\p{Extended_Pictographic}|\p{Regional_Indicator}|‍|️/u, raw);
+  }
+});
+
+test('cleanName still strips markup, quotes, $ and control characters', () => {
+  assert.equal(cleanName('<img src=x onerror=alert(1)>'), 'img srcx onerroralert1');
+  assert.equal(cleanName('"Kopi" $5 <b>Co</b>'), 'Kopi 5 bCob');
+  assert.equal(cleanName('Kopi\u0000‮ Contoh​'), 'Kopi Contoh');
+  assert.equal(cleanName('Kopi\nContoh\t'), 'Kopi Contoh');
+  assert.equal(cleanName(''), 'Kopi Contoh');
+  assert.equal(cleanName(null), 'Kopi Contoh');
+});
+
+test('every RM amount in a chapter tag is the price of one of its parts', () => {
+  let amounts = 0;
+  for (const ch of CAFE.chapters) {
+    const prices = (ch.tag?.parts ?? []).map((p) => p.price);
+    for (const m of (ch.tag?.text ?? '').matchAll(/RM\s*([\d,]+(?:\.\d+)?)(k?)/gi)) {
+      const amount = Number(m[1].replaceAll(',', '')) * (m[2] ? 1000 : 1);
+      assert.ok(prices.includes(amount), `${ch.id}: "${m[0]}" is not the price of a part (${prices.join(', ') || 'none'})`);
+      amounts++;
+    }
+  }
+  assert.equal(amounts, 4);
+});
+
+test('order numbers follow the order count: K-1044 is the 95th order this week, so the next is K-1045', async () => {
+  const offsets = new Set();
+  CAFE.chapters.forEach((ch, c) => ch.beats.forEach((b, j) => {
+    const no = /K-(\d{4})/.exec(b.event ?? '')?.[1];
+    if (no) offsets.add(Number(no) - countersAt(CAFE, c, j).orders);
+  }));
+  assert.deepEqual([...offsets], [1044 - 95]);
+  const { chatStep } = await import('../../demos/growth/screens.js');
+  const c = CAFE.chapters.findIndex((ch) => ch.id === 'back');
+  assert.match(chatStep(CAFE, c, CAFE.chapters[c].beats.length - 1).add.map((x) => x.text).join('\n'), /order K-1045,/);
+});
+
+test("the site's Chinese menu uses everyday names, and the toast matches the headline", () => {
+  const zh = (id) => CAFE.site.menuNames[id].zh;
+  assert.equal(zh('flat-white'), '澳白');
+  assert.equal(zh('kaya-toast'), '咖椰牛油吐司');
+  assert.ok(CAFE.site.headline.zh.includes('咖椰吐司'));
+});
+
+test('a double-click on a choice moves the story once: the second click of it is ignored', async () => {
+  const { pickButton } = await import('../../demos/growth/screens.js');
+  const saved = globalThis.document;
+  globalThis.document = {
+    createElement: (tag) => ({ tag, className: '', listeners: {}, set textContent(v) { this.text = v; }, setAttribute() {}, append() {},
+      addEventListener(t, f) { (this.listeners[t] ??= []).push(f); } }),
+  };
+  try {
+    let picked = 0;
+    let others = 0;
+    const on = pickButton("That's all", true, () => picked++, () => others++);
+    const off = pickButton('Add something else', false, () => picked++, () => others++);
+    const click = (b, detail) => b.listeners.click.forEach((f) => f({ type: 'click', detail }));
+    click(on, 1);
+    click(on, 2); // the second click of a double-click, landing on the next question's button
+    click(on, 3);
+    click(on, 0); // Enter or Space on the button
+    assert.equal(picked, 2);
+    click(off, 1);
+    click(off, 2);
+    assert.equal(others, 2, 'the other buttons only say what she taps instead');
+  } finally {
+    globalThis.document = saved;
+  }
+});
+
+test('ember is never text on paper: the rule, and the main pages', async () => {
+  const { emberTextOnPaper } = await import('./ember-text.mjs');
+  const found = (html) => emberTextOnPaper(parse(html)).length;
+  assert.equal(found('<section class="surface-paper"><div><span class="tag self-start text-ember">Best value</span></div></section>'), 1);
+  assert.equal(found('<section class="surface-paper"><div class="surface-ink viewfinder"><a class="mono-label text-ember">Book</a></div></section>'), 0, 'an ink panel on paper');
+  assert.equal(found('<section class="surface-ink"><p class="mono-label text-ember">Step 01</p></section>'), 0, 'ember on ink');
+  assert.equal(found('<section class="surface-paper"><span class="h-1.5 w-1.5 bg-ember"></span><article class="border-t-2 border-ember">x</article></section>'), 0, 'ember dots and borders');
+  for (const p of ['index.html', 'small-business.html', 'ai-ads.html', '3d-4d.html', 'interactive-3d.html', 'physical-ai.html', '404.html']) {
+    assert.deepEqual(emberTextOnPaper(parse(read(p))), [], p);
+  }
+  assert.match(read('scripts/check.mjs'), /emberTextOnPaper\(root\)/, 'the site check runs the rule on the main pages');
+});
+
+const growthCss = () => read('demos/growth/growth.css');
+const rule = (css, sel) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').map((s) => s.trim()).includes(sel)).map((m) => m[2]).join(';');
+
+test('long café names wrap in the feed and the chat instead of being cut off', () => {
+  const css = growthCss();
+  for (const sel of ['.feed-name', '.chat-name', '.feed-caption']) assert.match(rule(css, sel), /overflow-wrap:\s*anywhere/, sel);
+  for (const sel of ['.feed-top > div', '.chat-top > div']) assert.match(rule(css, sel), /min-width:\s*0/, sel);
+});
+
+test('phones: the language switch and the feed chips are 40 px taps; the nudged language is filled, not only ringed in ember', () => {
+  const css = growthCss();
+  for (const sel of ['.site-langs button', '.chips button']) {
+    const px = [...rule(css, sel).matchAll(/min-height:\s*(\d+)px/g)].map((m) => Number(m[1]));
+    assert.ok(px.some((n) => n >= 40), `${sel}: min-height ${px.join(', ') || 'none'}`);
+  }
+  const nudged = rule(css, ".site-langs button[data-choice]");
+  assert.match(nudged, /background:\s*var\(--kaya\)/);
+  assert.match(nudged, /box-shadow:[^;]*var\(--kaya-deep\)/);
+});
+
+test('wide screens: the rail and the controls stay under the banner, and the phone fits the space left', () => {
+  const css = growthCss();
+  const page = parse(read(PAGE));
+  const deck = page.querySelector('.deck');
+  assert.ok(deck?.querySelector('#rail') && deck.querySelector('.controls #say'), 'rail, controls and caption share one sticky block');
+  const wide = css.slice(css.indexOf('@media (min-width: 900px)'));
+  assert.match(rule(wide, '.deck'), /position:\s*sticky/);
+  assert.match(rule(wide, '.deck'), /top:\s*var\(--banner-h/);
+  assert.match(rule(wide, '.phone'), /height:\s*min\(740px,\s*calc\(100svh - /);
+  assert.match(rule(wide, '.phone'), /min-height:\s*(4[4-9]\d|5[0-2]\d)px/); // 1366 × 650: the phone fits under the block
+  assert.match(rule(css, '.deck'), /display:\s*contents/, 'phones keep their sticky controls as they are');
 });
