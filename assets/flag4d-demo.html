@@ -5,27 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FLAG-4D reconstruction you can turn · Vision Forge</title>
   <meta name="robots" content="noindex" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { width: 100%; height: 100%; background: #0B0B0C; overflow: hidden;
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; color: #F2F0EB; }
+      font-family: Inter, system-ui, sans-serif; color: #F2F0EB; }
     #wrap { position: relative; width: 100%; height: 100vh; cursor: grab; touch-action: pan-y pinch-zoom; }
     #wrap:active { cursor: grabbing; }
     canvas { display: block; width: 100%; height: 100%; }
-    .hud { position: absolute; pointer-events: none; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .hud { position: absolute; pointer-events: none; font-size: 14px; font-weight: 500; line-height: 1.35; }
     .tl { top: 14px; left: 14px; } .tr { top: 14px; right: 14px; text-align: right; }
-    .label { color: #FF5B1F; font-size: 10px; letter-spacing: 0.12em; margin-bottom: 4px; }
-    .value { color: #F2F0EB; font-size: 12px; letter-spacing: 0; text-transform: none; }
-    .muted { color: #A9A59D; font-size: 10px; letter-spacing: 0.04em; text-transform: none; margin-top: 4px; }
+    .label { color: #FF5B1F; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .value { color: #F2F0EB; font-size: 14px; }
+    .muted { color: #A9A59D; font-size: 13px; margin-top: 4px; }
     #time { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 14px 12px; display: flex; gap: 10px; align-items: center;
       background: linear-gradient(transparent, rgba(11, 11, 12, 0.85) 45%);
-      font-size: 11px; color: #F2F0EB; }
+      font-size: 14px; color: #F2F0EB; }
     #time button { font: inherit; color: #0B0B0C; background: #F2F0EB; border: 0; padding: 6px 10px; cursor: pointer; min-width: 64px; }
     #time button:focus-visible { outline: 2px solid #FF5B1F; outline-offset: 2px; }
-    #time .hint { color: #A9A59D; font-size: 10px; letter-spacing: 0.04em; }
+    #time .hint { color: #A9A59D; font-size: 13px; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     #msg { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 10px; padding: 24px;
-      font-size: 12px; color: #A9A59D; line-height: 1.6; background: #0B0B0C; }
+      font-size: 14px; color: #A9A59D; line-height: 1.6; background: #0B0B0C; }
     #msg[hidden] { display: none; }
     #msg a { color: #FF5B1F; }
     .hud { text-shadow: 0 1px 3px #0B0B0C, 0 0 10px #0B0B0C; }

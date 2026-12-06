@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { findLegacy } from './legacy.mjs';
 
 test('old font families are flagged', () => {
-  assert.deepEqual(findLegacy('<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400">'), ['loads old font Inter']);
+  assert.deepEqual(findLegacy('<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400">'), ['loads old font Archivo']);
   assert.ok(findLegacy("<style>body{font-family:'Newsreader'}</style>").some((f) => f.includes('Newsreader')));
 });
 

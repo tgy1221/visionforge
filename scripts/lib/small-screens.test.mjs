@@ -43,12 +43,13 @@ test('small-business: the hero column cannot grow, and its buttons fit a 320 px 
   const root = parse(read('small-business.html'));
   const grid = root.querySelector('main section .wrap');
   assert.ok(hasClass(grid, 'grid-cols-1'), 'base column must be minmax(0, 1fr), not auto');
-  // Buttons never wrap. Mono at 0.72 em a character (0.6 em + 0.12em tracking), plus 42 px of padding and border.
+  // Buttons do not wrap, except the long one below 375 px, which may (Inter 600 at 16 px is about 0.58 em a
+  // character, plus 42 px of padding and border; the old 11 px shrink was too small to read).
   for (const btn of grid.querySelectorAll('.btn')) {
     const label = btn.text.replace(/\s+/g, ' ').trim();
     assert.doesNotMatch(btn.getAttribute('class'), REACHES_375, 'small size reaches 375 px');
-    const font = hasClass(btn, `${SMALL}text-[11px]`) ? 11 : 12;
-    const width = label.length * 0.72 * font + 42;
-    assert.ok(width <= COLUMN_AT_320, `"${label}" is about ${Math.round(width)} px at ${font} px`);
+    if (hasClass(btn, `${SMALL}whitespace-normal`)) continue;
+    const width = label.length * 0.58 * 16 + 42;
+    assert.ok(width <= COLUMN_AT_320, `"${label}" is about ${Math.round(width)} px`);
   }
 });
