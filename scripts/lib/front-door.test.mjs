@@ -358,6 +358,6 @@ test('clinics: patient messages are promised in writing', () => {
 test('sellers: links to the AI ads questions', () => {
   const a = page('sellers.html').querySelectorAll('a').find((x) => x.getAttribute('href') === 'ai-ads.html#questions');
   assert.ok(a, 'link to ai-ads.html#questions');
-  assert.ok(text(a).includes('What you send us, revisions and video sizes: see the AI ads questions'));
+  assert.ok(text(a).includes('What you send us and how many revisions: see the AI ads questions'));
   assert.ok(page('ai-ads.html').querySelector('#questions'), 'target id exists');
 });
