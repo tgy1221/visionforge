@@ -32,9 +32,44 @@ test('each package card has its own enquiry subject', () => {
   }
 });
 
-test('seven packages, same as the home page', () => {
-  assert.equal(tierOnePackages(page).length, 7);
+test('eight packages, same as the home page, starter first', () => {
+  assert.equal(tierOnePackages(page).length, 8);
   assert.deepEqual(tierOnePackages(page), tierOnePackages(home));
+  assert.deepEqual(tierOnePackages(page)[0], { name: 'Google Listing Starter', price: 'RM 600' });
+});
+
+test('price range starts at RM 600', () => {
+  const root = parse(page);
+  assert.equal(root.querySelector('[data-price-range]').text.trim(), 'RM 600–8,800');
+  for (const sel of ['meta[name="description"]', 'meta[property="og:description"]']) {
+    assert.ok(root.querySelector(sel).getAttribute('content').includes('RM 600 to RM 8,800'), sel);
+  }
+  assert.doesNotMatch(visibleText(page) + visibleText(home) + page + home, /RM 1,500\s*(–|to RM )\s*8,800/);
+});
+
+test('free listing check: 3 free fixes and an email button on the starter strip', () => {
+  const strip = parse(page).querySelector('article[data-tier1]');
+  assert.match(strip.text.replace(/\s+/g, ' '), /Not sure\? Email us your shop's name and we'll reply with 3 free fixes for your listing\./);
+  const link = strip.querySelectorAll('a[href^="mailto:"]').map((a) => new URL(a.getAttribute('href')))
+    .find((u) => /free listing check/i.test(u.searchParams.get('subject')));
+  assert.ok(link, 'no free-check mailto');
+  assert.match(link.searchParams.get('body'), /Area:/);
+  assert.ok(visibleText(home).includes("3 free fixes for your listing"));
+});
+
+test('care plan block on small-business, not in the hero price list; home has the one line', () => {
+  const root = parse(page);
+  const block = root.querySelector('[data-care-plan]');
+  assert.ok(block, 'no care plan block');
+  const t = block.text.replace(/\s+/g, ' ');
+  assert.match(t, /Care plan/);
+  assert.match(t, /RM 150 a month/);
+  assert.match(t, /RM 300 a month/);
+  assert.match(t, /1 working day/);
+  assert.match(t, /cancel any month/i);
+  assert.match(t, /Not included/);
+  assert.ok(!root.querySelector('[data-price-list]').text.includes('Care plan'));
+  assert.ok(visibleText(home).includes('After the 30-day support: care plan, RM 150 or RM 300 a month.'));
 });
 
 // ---- review fixes ----
