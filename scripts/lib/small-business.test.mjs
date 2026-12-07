@@ -1,4 +1,4 @@
-// The small-business page: every enquiry is an email to Yuan, and the packages match home.
+// The small-business page: every enquiry is an email to Yuan; it holds the full Tier 1 price list.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -32,9 +32,9 @@ test('each package card has its own enquiry subject', () => {
   }
 });
 
-test('eight packages, same as the home page, starter first', () => {
+test('eight packages, starter first', () => {
+  // The home page no longer repeats the cards; any page that shows one must copy this page's (check.mjs).
   assert.equal(tierOnePackages(page).length, 8);
-  assert.deepEqual(tierOnePackages(page), tierOnePackages(home));
   assert.deepEqual(tierOnePackages(page)[0], { name: 'Google Listing Starter', price: 'RM 600' });
 });
 
@@ -55,9 +55,10 @@ test('free listing check: 3 free fixes and an email button on the starter strip'
   assert.ok(link, 'no free-check mailto');
   assert.match(link.searchParams.get('body'), /Area:/);
   assert.ok(visibleText(home).includes("3 free fixes for your listing"));
+  assert.ok(mailtos(home).some((h) => /free listing check/i.test(new URL(h).searchParams.get('subject'))), 'home: free-check mailto');
 });
 
-test('care plan block on small-business, not in the hero price list; home has the one line', () => {
+test('care plan block on small-business, not in the hero price list, after the 30-day support', () => {
   const root = parse(page);
   const block = root.querySelector('[data-care-plan]');
   assert.ok(block, 'no care plan block');
@@ -69,7 +70,9 @@ test('care plan block on small-business, not in the hero price list; home has th
   assert.match(t, /cancel any month/i);
   assert.match(t, /Not included/);
   assert.ok(!root.querySelector('[data-price-list]').text.includes('Care plan'));
-  assert.ok(visibleText(home).includes('After the 30-day support: care plan, RM 150 or RM 300 a month.'));
+  // The home page's one line ("After the 30-day support: care plan, RM 150 or RM 300 a month.") is pinned on
+  // clinics.html by front-door.test.mjs; here the block says the same.
+  assert.match(t, /After the 30-day support/);
 });
 
 // ---- review fixes ----

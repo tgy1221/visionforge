@@ -14,7 +14,10 @@ const REACHES_375 = /max-\[(37[5-9]|3[89]\d|[4-9]\d\d)px\]/;
 test('home: the hero headline fits a 320 px screen and is unchanged from 375 px', () => {
   const h1 = parse(read('index.html')).querySelector('h1');
   assert.ok(hasClass(h1, 'text-[clamp(2rem,5.2vw,4.5rem)]'), 'size from 375 px up must stay as it was');
-  // Measured in the browser (2026-12-02): the widest line, "RESEARCHERS.", is 10.28 em (329 px at 32 px).
+  // Measured in the browser (2026-12-02): the widest line then, "RESEARCHERS.", was 10.28 em (329 px at 32 px).
+  // The front-door h1 (2026-12-07), "AI and web tools for your business, set up and looked after.", wraps at
+  // max-w-[17ch] (an estimated 10.5 em, about 270 px at 25.6 px); its widest word, "business,", is about 5 em.
+  // Not yet re-measured in the browser, so the old 10.28 em bound stays.
   assert.doesNotMatch(h1.getAttribute('class'), REACHES_375, 'small size reaches 375 px');
   const m = h1.getAttribute('class').match(/(?:^|\s)max-\[374px\]:text-\[([\d.]+)vw\](?:\s|$)/);
   assert.ok(m, 'no smaller headline size below 375 px');
@@ -22,11 +25,12 @@ test('home: the hero headline fits a 320 px screen and is unchanged from 375 px'
   assert.ok(px * 10.28 <= COLUMN_AT_320, `${px} px type makes a ${Math.round(px * 10.28)} px line`);
 });
 
-test('home: the hero stats fit their two columns on phones, and are unchanged from 485 px', () => {
+test('about: the hero stats fit their two columns on phones, and are unchanged from 485 px', () => {
   // Measured in the browser (2026-12-03): "ROBOTICS" is 6.84 em (175 px at 25.6 px) and overflowed every
   // width below about 470 px. A cell's text box is (100vw − 121px) / 2: 40 px of gutters, a 1 px line and
   // 40 px of cell padding per column. The size scales with the screen and is capped at the old 1.6rem.
-  const stats = parse(read('index.html')).querySelectorAll('.hairline-grid.grid-cols-2.border-y-0 .headline');
+  // The stats strip moved from the home page to about.html (front door, 2026-12-07).
+  const stats = parse(read('about.html')).querySelectorAll('.hairline-grid.grid-cols-2.border-y-0 .headline');
   assert.equal(stats.length, 4);
   for (const p of stats) {
     const m = p.getAttribute('class').match(/(?:^|\s)text-\[length:min\(1\.6rem,calc\(\(100vw_-_121px\)\/([\d.]+)\)\)\](?:\s|$)/);

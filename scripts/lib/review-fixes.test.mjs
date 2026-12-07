@@ -50,7 +50,7 @@ test('no page uppercases Greek letters or units', () => {
 test('home: the hero CTA is on the first screen, next to the h1', () => {
   const root = parse(read('index.html'));
   const h1 = root.querySelector('h1');
-  assert.ok(h1.parentNode.querySelector('a.btn-primary[href="#contact"]'), 'Book a Discovery Call sits with the h1');
+  assert.ok(h1.parentNode.querySelector('a.btn-primary[href="#contact"]'), 'the Book a call button sits with the h1');
 });
 
 test('embedded demo: 30 fps cap and a still frame when nothing moves', () => {

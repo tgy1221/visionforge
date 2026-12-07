@@ -1,5 +1,5 @@
-// The 3D & 4D page: prices that match the home page, real research results labelled as research
-// (never as client work), light video, and a home-page demo that shows real data, not a stand-in.
+// The 3D & 4D page: prices that match the old home-page cards, real research results labelled as research
+// (never as client work), light video, and an About-page demo that shows real data, not a stand-in.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
@@ -14,7 +14,7 @@ const root = parse(page);
 const text = (r) => r.querySelector('body').text.replace(/\s+/g, ' ');
 const visible = text(root);
 const home = parse(read('index.html'));
-const homeText = text(home);
+const aboutText = text(parse(read('about.html')));
 
 const OFFERS = [
   { name: '3D product model', price: 'RM 1,200 / product' },
@@ -35,11 +35,14 @@ test('the hero price list says the same as the cards', () => {
   assert.deepEqual(rows, OFFERS.map((o) => [o.name, o.price]));
 });
 
-test('space and motion prices match the home page Tier 2 cards', () => {
-  const tier2 = Object.fromEntries(home.querySelectorAll('article').filter((a) => a.querySelector('h4'))
-    .map((a) => [a.querySelector('h4').text.trim(), a.querySelector('p').text.trim()]));
-  assert.equal(tier2['3D Property Capture'].replace('/ unit', '/ space'), OFFERS[1].price);
-  assert.equal(tier2['Sports Motion Analytics'], OFFERS[2].price);
+// The home page's Tier 2 cards "3D Property Capture" and "Sports Motion Analytics" (as at 37ac0f7) left the home
+// page; this page is where those two offers live now, as "3D space you can walk through" and "4D motion analysis".
+const OLD_HOME_PRICES = { '3D Property Capture': 'RM 3k–5k / unit', 'Sports Motion Analytics': 'RM 5k–15k + monthly' };
+
+test('space and motion prices match the old home page Tier 2 cards', () => {
+  assert.equal(OLD_HOME_PRICES['3D Property Capture'].replace('/ unit', '/ space'), OFFERS[1].price);
+  assert.equal(OLD_HOME_PRICES['Sports Motion Analytics'], OFFERS[2].price);
+  assert.deepEqual(offers().slice(1), OFFERS.slice(1));
 });
 
 test('each card keeps the detail behind a Details button', () => {
@@ -133,7 +136,7 @@ test('published, in the sitemap, and linked from the home page', () => {
   assert.ok(home.querySelectorAll('a[href="3d-4d.html"]').length >= 3);
 });
 
-test('home demo shows the real FLAG-4D point cloud, not a generated stand-in', () => {
+test('the About page demo shows the real FLAG-4D point cloud, not a generated stand-in', () => {
   const demo = read('assets/flag4d-demo.html');
   assert.doesNotMatch(demo, /Math\.random|TorusKnot/);
   assert.match(demo, /fetch\('flag4d-bell\.bin'\)/);
@@ -142,6 +145,6 @@ test('home demo shows the real FLAG-4D point cloud, not a generated stand-in', (
   const n = bin.readUInt32LE(4);
   assert.equal(bin.length, 32 + n * 9, 'header + u16 xyz + u8 rgb per point');
   assert.ok(bin.length <= MEDIA_BUDGET.perFile['.bin']);
-  assert.match(homeText, new RegExp(`${n.toLocaleString('en')} points`), 'home caption states the real point count');
-  assert.doesNotMatch(homeText, /38k points/);
+  assert.match(aboutText, new RegExp(`${n.toLocaleString('en')} points`), 'About caption states the real point count');
+  assert.doesNotMatch(aboutText, /38k points/);
 });

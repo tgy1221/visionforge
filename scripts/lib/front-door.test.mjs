@@ -168,3 +168,153 @@ test('small-business: DIY box, clinic pointer, no tool names', () => {
   const faq = root.querySelectorAll('details').find((d) => text(d.querySelector('summary')).includes('Why is this priced lower'));
   assert.ok(text(faq).includes('a person designs, checks and tests everything'));
 });
+
+// ---- Task 5: the home page is the front door ----
+// Visible text only: scripts (the cal.com embed, JSON-LD), styles and templates are not read by a visitor.
+const HIDDEN = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
+const visibleText = (el) => {
+  const out = [];
+  (function walk(node) {
+    for (const child of node.childNodes) {
+      if (child.nodeType === 3) out.push(child.text);
+      else if (child.nodeType === 1 && !HIDDEN.has(child.tagName)) walk(child);
+    }
+  })(el);
+  return squash(out.join(' '));
+};
+const DOORS = [
+  ['small-business.html', 'Shop, café or service'],
+  ['clinics.html', 'Clinic'],
+  ['sellers.html', 'Online seller or brand'],
+  ['factories.html', 'Factory or engineering team'],
+];
+const doors = () => page('index.html').querySelectorAll('a[data-door]');
+
+test('home: four doors in order', () => {
+  const root = page('index.html');
+  const all = doors();
+  assert.equal(all.length, 4);
+  assert.equal(root.querySelector('section#services').querySelectorAll('a[data-door]').length, 4, 'doors sit in #services');
+  assert.deepEqual(all.map((d) => d.getAttribute('href')), DOORS.map(([href]) => href));
+  assert.deepEqual(all.map((d) => text(d.querySelector('h3'))), DOORS.map(([, title]) => title));
+  for (const d of all) {
+    assert.equal(d.querySelectorAll('a, button').length, 0, `${d.getAttribute('href')}: nothing clickable inside a door`);
+    assert.ok(d.querySelector('p[data-door-price]'), `${d.getAttribute('href')}: a price`);
+  }
+});
+
+test('home: door prices are the range of the cards behind each door', () => {
+  const num = (s) => Number(s.replace(/,/g, ''));
+  const all = doors();
+  for (const d of all.slice(0, 3)) {
+    const href = d.getAttribute('href');
+    const cards = [...tierOnePackages(read(href)), ...adsPackages(read(href))];
+    assert.ok(cards.length, `${href} has package cards`);
+    const amounts = cards.map((c) => num(c.price.match(/^RM ([\d,]+)/)[1]));
+    const m = text(d.querySelector('[data-door-price]')).match(/^RM ([\d,]+)–([\d,]+)$/);
+    assert.ok(m, `${href}: "${text(d.querySelector('[data-door-price]'))}" is not "RM low–high"`);
+    assert.deepEqual([num(m[1]), num(m[2])], [Math.min(...amounts), Math.max(...amounts)], href);
+  }
+  const audit = page('factories.html').querySelectorAll('article')
+    .find((a) => a.querySelector('h4') && text(a.querySelector('h4')) === 'Vision System Audit');
+  assert.equal(text(all[3].querySelector('[data-door-price]')), `Audit ${text(audit.querySelector('.headline'))}`);
+  assert.equal(text(all[3].querySelector('[data-door-price]')), 'Audit RM 8k–18k');
+});
+
+test('home: hero says what we do, with a call button and a way to the doors', () => {
+  const root = page('index.html');
+  assert.equal(text(root.querySelector('h1')), 'AI and web tools for your business, set up and looked after.');
+  const hero = root.querySelector('h1').parentNode;
+  const primary = hero.querySelector('a.btn-primary');
+  assert.equal(primary.getAttribute('href'), '#contact');
+  assert.equal(text(primary), 'Book a call →');
+  const ghost = hero.querySelector('a.btn-ghost');
+  assert.equal(ghost.getAttribute('href'), '#services');
+  assert.equal(text(ghost), 'Find your page ↓');
+});
+
+test('home: short', () => {
+  const words = visibleText(page('index.html').querySelector('main')).split(' ').filter((w) => /[\p{L}\p{N}]/u.test(w));
+  assert.ok(words.length <= 800, `${words.length} visible words in <main>`);
+});
+
+test('home: no package cards, no research sections', () => {
+  const root = page('index.html');
+  const html = read('index.html');
+  assert.equal(root.querySelectorAll('article[data-tier1]').length, 0);
+  assert.equal(root.querySelectorAll('article[data-ads]').length, 0);
+  for (const s of ['Research and industry projects.', '3–5×', 'Claude Code']) assert.ok(!html.includes(s), s);
+  for (const sel of ['title', 'h1']) {
+    assert.doesNotMatch(text(root.querySelector(sel)), /Malaysia (&|&amp;) USA/, sel);
+    assert.doesNotMatch(root.querySelector(sel).rawText, /Malaysia (&|&amp;) USA/, sel);
+  }
+});
+
+test('home: old links still land', () => {
+  const root = page('index.html');
+  for (const id of ['services', 'faq', 'contact']) assert.ok(root.querySelector(`#${id}`), `id ${id}`);
+  const contact = root.querySelector('#contact');
+  assert.ok(contact.querySelector('#my-cal-inline'), 'cal.com embed target');
+  assert.match(contact.toString(), /app\.cal\.com\/embed\/embed\.js/, 'cal.com embed script');
+  assert.ok(contact.querySelector('a[href="mailto:tguanyuan@gmail.com"]'), 'email');
+});
+
+test('home: something else row', () => {
+  const row = page('index.html').querySelector('[data-something-else]');
+  assert.ok(row, 'a [data-something-else] row');
+  assert.deepEqual(row.querySelectorAll('a').map((a) => a.getAttribute('href')),
+    ['ai-ads.html', 'interactive-3d.html', '3d-4d.html', 'physical-ai.html', 'about.html', 'blog/index.html']);
+});
+
+test('home: four FAQ questions, visible and in the structured data, with the current answers', () => {
+  const root = page('index.html');
+  const faq = root.querySelector('#faq');
+  const visible = faq.querySelectorAll('details').map((d) => [text(d.querySelector('summary')), squash(d.text.replace(d.querySelector('summary').text, ''))]);
+  const ld = [];
+  const walk = (n) => {
+    if (Array.isArray(n)) return n.forEach(walk);
+    if (n && typeof n === 'object') {
+      if (n['@type'] === 'Question') ld.push([n.name, squash(n.acceptedAnswer.text)]);
+      Object.values(n).forEach(walk);
+    }
+  };
+  for (const s of root.querySelectorAll('script[type="application/ld+json"]')) walk(JSON.parse(s.text));
+  assert.deepEqual(visible.map(([q]) => q), ['Are you registered with SSM?', 'Who owns what you make?', 'How do I pay?', 'Where are you based?']);
+  assert.deepEqual(ld, visible, 'JSON-LD FAQPage says the same as the page');
+  const sbAnswer = (q) => {
+    const d = page('small-business.html').querySelectorAll('details').find((x) => text(x.querySelector('summary')) === q);
+    return squash(d.text.replace(d.querySelector('summary').text, ''));
+  };
+  assert.equal(visible[0][1], sbAnswer('Are you registered with SSM?'));
+  assert.equal(visible[1][1], sbAnswer('Who owns the code we build?'));
+  assert.equal(visible[2][1], sbAnswer('How do I pay?'));
+  assert.doesNotMatch(visible[3][1], /Malaysia (&|and) (the )?USA/);
+  assert.ok(read('index.html').includes('<span>Are you registered with SSM?</span>'));
+});
+
+test('privacy: names the About page for the 3D viewer', () => {
+  const root = page('privacy.html');
+  const ms = root.querySelector('article[lang="ms"]');
+  const lis = root.querySelectorAll('li').filter((li) => text(li).startsWith('jsDelivr.'));
+  assert.equal(lis.length, 2, 'one jsDelivr line in each language');
+  const [en, bm] = lis;
+  assert.ok(!ms.querySelectorAll('li').includes(en) && ms.querySelectorAll('li').includes(bm), 'English first, then Malay');
+  assert.ok(text(en).includes('our About page, our 3D & 4D page and some demos'), text(en));
+  assert.doesNotMatch(text(en), /home page/);
+  assert.ok(text(bm).includes('laman Tentang Kami'), text(bm));
+  assert.doesNotMatch(text(bm), /laman utama/);
+  assert.ok(bodyText('privacy.html').includes('7 December 2026'), 'last updated date stays');
+  const home = read('index.html');
+  assert.ok(!home.includes('cdn.jsdelivr.net'), 'home loads nothing from jsDelivr');
+  assert.ok(!home.includes('assets/flag4d-demo.html'), 'the FLAG-4D viewer left the home page');
+});
+
+test('no page says 3–5× or names the AI tools', () => {
+  for (const p of [...MAIN_PAGES, ...BLOG_PAGES]) {
+    assert.deepEqual([...read(p).matchAll(/3–5×|3-5x|Claude Code|\bv0\b|\bCursor\b/g)].map((m) => m[0]), [], p);
+  }
+});
+
+test('home: DIY note', () => {
+  assert.ok(visibleText(page('index.html').querySelector('main')).includes('A lot of this you can now do yourself'));
+});

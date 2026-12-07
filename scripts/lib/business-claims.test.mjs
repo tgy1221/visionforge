@@ -98,20 +98,21 @@ test('ownership wording', () => {
 });
 
 test('case study source', () => {
-  const home = read('index.html');
-  assert.ok(home.includes("Founder's earlier work"));
-  assert.ok(home.includes('Before Vision Forge'));
-  assert.ok(home.includes("(founder's earlier work)"));
-  assert.ok(!home.includes('Confidential Client'));
-  assert.ok(!home.includes('Engagement · Penang'));
-  assert.ok(!home.includes("We've shipped to live inspection lines"));
-  assert.ok(!home.includes("We've worked with semiconductor confidentiality"));
-  assert.ok(home.includes('Our founder has shipped to live inspection lines.'));
+  // The AOI case moved to factories.html (about.html keeps a short card). front-door.test.mjs pins its labels
+  // ("Founder's earlier work", "Before Vision Forge", "(founder's earlier work)", "Our founder has shipped to live
+  // inspection lines.") and the NDA sentence exactly twice (visible + JSON-LD) on factories.html.
+  assert.ok(!read('index.html').includes('Confidential Client'));
+  for (const p of ['factories.html', 'about.html']) {
+    const html = read(p);
+    assert.ok(!html.includes('Confidential Client'), p);
+    assert.ok(!html.includes('Engagement · Penang'), p);
+    assert.ok(!html.includes("We've shipped to live inspection lines"), p);
+    assert.ok(!html.includes("We've worked with semiconductor confidentiality"), p);
+  }
   const blog = read('blog/aoi-defect-classification-methodology.html');
   for (const t of ['real engagements', 'We tell clients', 'we typically see', 'walked into engagements']) {
     assert.ok(!blog.includes(t), t);
   }
-  assert.equal(home.split('Our founder has worked under semiconductor confidentiality requirements before.').length - 1, 2);
 });
 
 test('money and rules FAQ', () => {

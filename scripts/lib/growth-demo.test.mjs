@@ -567,12 +567,11 @@ test('the dish rows are whole buttons, at least 44 px high', () => {
 // ---- Task 4: the Growth Kit and the links into the story ----
 import { tierOnePackages } from './contact-rules.mjs';
 
-test('Growth Kit is a Tier 1 package on both pages at RM 8,800', () => {
+test('Growth Kit is the last Tier 1 package on small-business at RM 8,800', () => {
+  // The home page no longer repeats the package cards (front door, 2026-12-07).
   const price = `RM ${CAFE.kit.price.toLocaleString('en-US')}`;
   assert.equal(price, 'RM 8,800');
-  for (const p of ['index.html', 'small-business.html']) {
-    assert.deepEqual(tierOnePackages(read(p)).at(-1), { name: 'Growth Kit', price }, p);
-  }
+  assert.deepEqual(tierOnePackages(read('small-business.html')).at(-1), { name: 'Growth Kit', price });
 });
 
 test('small-business links to the story', () => {
@@ -603,18 +602,15 @@ test('"Live in" readout and delivery mentions match the longest and shortest Tie
   assert.equal(span, '3 days–6 weeks');
   const readout = parse(sb).querySelectorAll('.readout div').find((d) => d.querySelector('dt')?.text.trim() === 'Live in');
   assert.equal(readout.querySelector('dd').text.trim(), span);
-  assert.equal(deliverySpan(read('index.html')), span);
   assert.doesNotMatch(read('index.html') + sb, /(?<!\d)5–21 days/);
 });
 
 test('the Growth Kit card says what it costs on its own and that the price is introductory', () => {
-  for (const p of ['index.html', 'small-business.html']) {
-    const card = parse(read(p)).querySelectorAll('article[data-tier1]').at(-1);
-    assert.match(card.text, /RM 13,000/, p);
-    assert.match(card.text, /first 3 clients/, p);
-    assert.equal(card.querySelector('.headline').text.trim(), 'RM 8,800', p);
-    assert.ok(!card.querySelectorAll('.headline').some((h) => /13,000/.test(h.text)), p);
-  }
+  const card = parse(read('small-business.html')).querySelectorAll('article[data-tier1]').at(-1);
+  assert.match(card.text, /RM 13,000/);
+  assert.match(card.text, /first 3 clients/);
+  assert.equal(card.querySelector('.headline').text.trim(), 'RM 8,800');
+  assert.ok(!card.querySelectorAll('.headline').some((h) => /13,000/.test(h.text)));
 });
 
 test('the story button carries the arrow and every new-tab link is noreferrer', () => {

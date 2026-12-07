@@ -1,4 +1,4 @@
-// The home page promises: No "starting from" prices — every product has a real number.
+// The site promises: No "starting from" prices — every product has a real number.
 // Home and the small-business page keep that promise, in the visible copy and in the share texts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,24 +28,36 @@ const amounts = (price) => {
   return [m[1], m[2]].filter(Boolean).map((s) => Number(s.replace(/[,k]/g, '')) * (s.endsWith('k') ? 1000 : 1));
 };
 
-test('home: the structured-data offers match the prices on the cards', () => {
-  const root = parse(read('index.html'));
-  const cards = root.querySelectorAll('article').filter((a) => a.querySelector('.headline') && a.querySelector('h4'));
-  const services = [];
-  const walk = (node) => {
-    if (Array.isArray(node)) return node.forEach(walk);
-    if (node && typeof node === 'object') {
-      if (node['@type'] === 'Service' && node.offers) services.push(node);
-      Object.values(node).forEach(walk);
+// The Service nodes followed their cards off the home page: Tier 1 to small-business.html, Tier 2 to factories.html.
+test('small-business and factories: the structured-data offers match the prices on the cards', () => {
+  let total = 0;
+  for (const page of ['small-business.html', 'factories.html']) {
+    const root = parse(read(page));
+    // A package card's name is its h3 (small-business) or h4 (factories); its price is its first .headline.
+    const cards = root.querySelectorAll('article').filter((a) => a.querySelector('.headline') && a.querySelector('h3, h4'));
+    const services = [];
+    const walk = (node) => {
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (node && typeof node === 'object') {
+        if (node['@type'] === 'Service' && node.offers) services.push(node);
+        Object.values(node).forEach(walk);
+      }
+    };
+    for (const s of root.querySelectorAll('script[type="application/ld+json"]')) walk(JSON.parse(s.text));
+    total += services.length;
+    for (const service of services) {
+      const card = cards.find((a) => service.name.startsWith(a.querySelector('h3, h4').text.trim()));
+      assert.ok(card, `${page}: no card for "${service.name}"`);
+      const spec = service.offers.priceSpecification ?? service.offers;
+      const data = spec.price !== undefined ? [spec.price] : [spec.minPrice, spec.maxPrice];
+      assert.deepEqual(data, amounts(card.querySelector('.headline').text.trim()), `${page}: ${service.name}`);
     }
-  };
-  for (const s of root.querySelectorAll('script[type="application/ld+json"]')) walk(JSON.parse(s.text));
-  assert.ok(services.length >= 5, `only ${services.length} services with offers`);
-  for (const service of services) {
-    const card = cards.find((a) => service.name.startsWith(a.querySelector('h4').text.trim()));
-    assert.ok(card, `no card for "${service.name}"`);
-    const spec = service.offers.priceSpecification ?? service.offers;
-    const data = spec.price !== undefined ? [spec.price] : [spec.minPrice, spec.maxPrice];
-    assert.deepEqual(data, amounts(card.querySelector('.headline').text.trim()), service.name);
   }
+  assert.ok(total >= 5, `only ${total} services with offers`);
+});
+
+test('home: no Service nodes left (they live with their cards)', () => {
+  const root = parse(read('index.html'));
+  const types = root.querySelectorAll('script[type="application/ld+json"]').flatMap((s) => [...s.text.matchAll(/"@type":\s*"(\w+)"/g)].map((m) => m[1]));
+  assert.ok(!types.includes('Service'), types.join(', '));
 });

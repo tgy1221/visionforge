@@ -1,9 +1,8 @@
-// The AI ads line is linked in from the bar and menu of every page, the home page and the small-business page.
+// The AI ads line is linked in from the bar and menu of every page, the sellers page and the small-business page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parse } from 'node-html-parser';
-import { adsPackages } from './contact-rules.mjs';
 import { NAV_PAGES } from './site-nav.mjs';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -20,15 +19,8 @@ test('every bar and menu links to the AI ads page', () => {
   }
 });
 
-test('home page has three service lines and three ads cards matching the ads page', () => {
-  const home = read('index.html');
-  assert.ok(home.includes('Three service lines.'));
-  const h = adsPackages(home);
-  assert.deepEqual(h.map((x) => x.name), ['Single ad', 'Brand character', 'Monthly series']);
-  const ads = adsPackages(read('ai-ads.html'));
-  for (const c of h) assert.deepEqual(ads.find((x) => x.name === c.name), c);
-  assert.ok(parse(home).querySelectorAll('a').some((a) => a.getAttribute('href') === 'ai-ads.html' && a.text.includes('See the demo and all prices →')));
-});
+// The home page's ads cards and "See the demo and all prices →" link moved to sellers.html, pinned there by
+// front-door.test.mjs ('sellers: ads first, real product'); check.mjs keeps every ads card equal to ai-ads.html's.
 
 test('bar steps: the Blog link joins the bar at 1280px; the CSS rules for the steps exist', () => {
   const css = read('src/tailwind.css');
