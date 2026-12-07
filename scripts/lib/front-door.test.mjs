@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'node-html-parser';
 import { site } from '../../site.config.mjs';
 import { MAIN_PAGES, BLOG_PAGES } from './site-pages.mjs';
+import { tierOnePackages, adsPackages } from './contact-rules.mjs';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const page = (p) => parse(read(p));
@@ -84,7 +85,7 @@ test('factories: two inspection-demo links, none in the case study', () => {
 });
 
 test('diy box: same three headings on every door page', () => {
-  for (const p of ['factories.html']) {
+  for (const p of ['factories.html', 'small-business.html', 'clinics.html', 'sellers.html']) {
     const boxes = page(p).querySelectorAll('[data-diy]');
     assert.equal(boxes.length, 1, `${p}: one box`);
     const box = boxes[0];
@@ -108,11 +109,62 @@ test('site pages: every main page is published, in the sitemap and has a footer 
 });
 
 test('new pages: skip link first, main landmark, one h1', () => {
-  for (const p of ['about.html', 'factories.html']) {
+  for (const p of ['about.html', 'factories.html', 'clinics.html', 'sellers.html']) {
     const root = page(p);
     const first = root.querySelector('body a');
     assert.equal(first.getAttribute('href'), '#main', p);
     assert.ok(root.querySelector('main#main'), p);
     assert.equal(root.querySelectorAll('h1').length, 1, p);
   }
+});
+
+const cardsOf = (p, fn) => fn(read(p));
+const priceOf = (p, fn, name) => {
+  const c = cardsOf(p, fn).find((x) => x.name === name);
+  assert.ok(c, `${p} has ${name}`);
+  return c.price;
+};
+
+test('clinics: WhatsApp first, never a diagnosis', () => {
+  const root = page('clinics.html');
+  assert.equal(text(root.querySelector('h1')), 'Never miss a booking message, even at lunch.');
+  const names = ['WhatsApp AI Assistant', 'Business Website', 'AI Chatbot Widget', 'Google Listing Starter'];
+  const cards = cardsOf('clinics.html', tierOnePackages);
+  assert.deepEqual(cards.map((c) => c.name), names);
+  for (const c of cards) assert.equal(c.price, priceOf('small-business.html', tierOnePackages, c.name), c.name);
+  const body = bodyText('clinics.html');
+  assert.match(body, /never diagnoses/i);
+  assert.ok(body.includes('Medicine Advertisements Board'));
+  assert.ok(body.includes('Malaysian Dental Council'));
+  assert.ok(body.includes('After the 30-day support: care plan, RM 150 or RM 300 a month.'));
+  assert.ok(root.querySelector('a[href="privacy.html"]'));
+  assert.ok(root.querySelector('a[href="demos/clinic/"]'));
+  assert.ok(root.querySelector('a[href="demos/whatsapp/"]'));
+});
+
+test('sellers: ads first, real product', () => {
+  const root = page('sellers.html');
+  assert.equal(text(root.querySelector('h1')), 'Ads that show your real product.');
+  const ads = cardsOf('sellers.html', adsPackages);
+  assert.deepEqual(ads.map((c) => c.name), ['Single ad', 'Festive ad', 'Brand character', 'Monthly series']);
+  for (const c of ads) assert.equal(c.price, priceOf('ai-ads.html', adsPackages, c.name), c.name);
+  const t1 = cardsOf('sellers.html', tierOnePackages);
+  assert.deepEqual(t1.map((c) => c.name), ['E-commerce Site', 'WhatsApp AI Assistant']);
+  for (const c of t1) assert.equal(c.price, priceOf('small-business.html', tierOnePackages, c.name), c.name);
+  const all = root.querySelector('a[href="ai-ads.html"]');
+  assert.ok(root.querySelectorAll('a[href="ai-ads.html"]').some((a) => text(a) === 'See the demo and all prices →'));
+  assert.ok(all);
+  const body = bodyText('sellers.html');
+  assert.ok(body.includes('TikTok Shop'));
+  assert.ok(body.includes('Shopee'));
+  for (const d of ['demos/ads/', 'demos/shop/', 'demos/app/']) assert.ok(root.querySelector(`a[href="${d}"]`), d);
+});
+
+test('small-business: DIY box, clinic pointer, no tool names', () => {
+  const root = page('small-business.html');
+  assert.equal(root.querySelectorAll('[data-diy]').length, 1);
+  assert.ok(root.querySelector('main section').querySelector('a[href="clinics.html"]'), 'clinic pointer in the first section');
+  assert.doesNotMatch(read('small-business.html'), /Claude Code|3–5×/);
+  const faq = root.querySelectorAll('details').find((d) => text(d.querySelector('summary')).includes('Why is this priced lower'));
+  assert.ok(text(faq).includes('a person designs, checks and tests everything'));
 });

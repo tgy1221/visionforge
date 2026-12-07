@@ -10,7 +10,7 @@ export const site = {
 
   // Only these paths are published. Everything else in the repo (DEPLOY.md,
   // scripts, node_modules, ...) stays out of the deployed site.
-  publish: ['index.html', 'about.html', 'factories.html', 'physical-ai.html', 'small-business.html', 'ai-ads.html', '3d-4d.html', 'interactive-3d.html', 'privacy.html', '404.html', 'robots.txt', 'blog', 'demos', 'assets'],
+  publish: ['index.html', 'about.html', 'factories.html', 'clinics.html', 'sellers.html', 'physical-ai.html', 'small-business.html', 'ai-ads.html', '3d-4d.html', 'interactive-3d.html', 'privacy.html', '404.html', 'robots.txt', 'blog', 'demos', 'assets'],
 
   // Never published, even if they sit inside a published folder.
   exclude: ['assets/.gitkeep', 'assets/tailwind.css', 'assets/og-preview.html'],
@@ -21,6 +21,8 @@ export const site = {
     ['index.html', 'weekly', '1.0'],
     ['about.html', 'monthly', '0.6'],
     ['factories.html', 'monthly', '0.8'],
+    ['clinics.html', 'monthly', '0.8'],
+    ['sellers.html', 'monthly', '0.8'],
     ['physical-ai.html', 'monthly', '0.9'],
     ['small-business.html', 'monthly', '0.9'],
     ['ai-ads.html', 'monthly', '0.9'],
@@ -78,6 +80,10 @@ export const site = {
   overclaims: {
     // The audit and pilots are measured on the client's data, never promised in advance.
     'factories.html': ['guaranteed', 'never misses', 'zero escapes', '100% accurate'],
+    // Clinic copy never promises results or comfort, and never calls a clinic the best.
+    'clinics.html': ['guaranteed', 'painless', 'cure', 'best dentist', 'no risk'],
+    // Seller copy never promises reach, and never passes AI footage off as filmed.
+    'sellers.html': ['guaranteed', 'go viral', 'goes viral', 'real footage', 'indistinguishable'],
     'physical-ai.html': ['real masses', 'guaranteed accuracy', 'production-ready', 'production ready'],
     // Ads never promise results or pass AI footage off as filmed.
     'ai-ads.html': ['guaranteed', 'go viral', 'goes viral', 'indistinguishable', 'real footage'],

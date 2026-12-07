@@ -13,6 +13,7 @@ import { videoProblems, overBudget } from './lib/media-rules.mjs';
 import { isNonSiteFile } from './lib/publish-rules.mjs';
 import { emberTextOnPaper } from './lib/ember-text.mjs';
 import { registrationProblems } from './lib/business-claims.mjs';
+import { packageSubsetProblems } from './lib/package-rules.mjs';
 
 const OUT = '_site';
 const errors = [];
@@ -35,7 +36,7 @@ const htmlFiles = files.filter((f) => f.endsWith('.html'));
 const siteHost = new URL(site.url).host;
 
 // ---------------------------------------------------------------- published set
-for (const f of ['index.html', 'physical-ai.html', 'about.html', 'factories.html', '404.html', 'robots.txt', 'sitemap.xml', 'assets/tailwind.css', 'assets/og.png']) {
+for (const f of ['index.html', 'physical-ai.html', 'about.html', 'factories.html', 'clinics.html', 'sellers.html', '404.html', 'robots.txt', 'sitemap.xml', 'assets/tailwind.css', 'assets/og.png']) {
   if (!fileSet.has(f)) err(f, 'required file missing from build');
 }
 for (const f of files) {
@@ -194,26 +195,12 @@ for (const [f, { root, ids, base }] of pages) {
   for (const msg of registrationProblems(claimPages, site.business)) err('site', msg);
 }
 
-// The small-business page repeats the home page's Tier 1 packages: names and prices must match.
-if (pages.has('index.html') && pages.has('small-business.html')) {
-  const home = tierOnePackages(pages.get('index.html').root.toString());
-  const sme = tierOnePackages(pages.get('small-business.html').root.toString());
-  if (!home.length || !sme.length) err('small-business.html', 'Tier 1 packages (article[data-tier1]) missing on the home page or this page');
-  else if (JSON.stringify(home) !== JSON.stringify(sme)) {
-    err('small-business.html', `Tier 1 packages differ from the home page: home ${JSON.stringify(home)} vs this page ${JSON.stringify(sme)}`);
-  }
-}
-
-// The home page shows three of the AI ads packages: each must exist on ai-ads.html with the same price.
-if (pages.has('index.html') && pages.has('ai-ads.html')) {
-  const home = adsPackages(pages.get('index.html').root.toString());
-  const ads = adsPackages(pages.get('ai-ads.html').root.toString());
-  if (!home.length) err('index.html', 'AI ads packages (article[data-ads]) missing on the home page');
-  for (const c of home) {
-    const match = ads.find((a) => a.name === c.name);
-    if (!match) err('index.html', `AI ads package "${c.name}" is not on ai-ads.html`);
-    else if (match.price !== c.price) err('index.html', `AI ads package "${c.name}" price differs: home ${c.price} vs ai-ads.html ${match.price}`);
-  }
+// Package cards may appear on any page, but each is a copy of the owning page's card: Tier 1 from
+// small-business.html, AI ads from ai-ads.html (names and prices must match; a subset is fine).
+{
+  const cardPages = [...pages].filter(([f]) => sitemapPages.has(f)).map(([f, { root }]) => ({ file: f, html: root.toString() }));
+  if (pages.has('small-business.html')) for (const msg of packageSubsetProblems(cardPages, 'small-business.html', tierOnePackages)) err('site', msg);
+  if (pages.has('ai-ads.html')) for (const msg of packageSubsetProblems(cardPages, 'ai-ads.html', adsPackages)) err('site', msg);
 }
 
 // 404 page is served at any URL depth, so it must anchor relative URLs with <base>.
