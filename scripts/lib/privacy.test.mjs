@@ -11,13 +11,13 @@ const squash = (s) => s.replace(/\s+/g, ' ');
 test('privacy page has both languages', () => {
   const root = parse(read('privacy.html'));
   assert.equal(root.querySelector('html').getAttribute('lang'), 'en');
-  const ms = root.querySelector('[lang="ms"]');
+  const ms = root.querySelector('article[lang="ms"]');
   assert.ok(ms, 'a section with lang="ms"');
   assert.ok(root.querySelector('h1'), 'an h1');
   const mails = root.querySelectorAll('a[href^="mailto:tguanyuan@gmail.com"]');
   assert.ok(mails.length >= 1, 'the site email as a mailto');
   const text = squash(root.querySelector('body').text);
-  for (const w of ['no analytics', 'cal.com', 'GitHub Pages', 'outside Malaysia', '2 years', '7 years', 'Last updated']) {
+  for (const w of ['no analytics', 'cal.com', 'GitHub Pages', 'outside Malaysia', '2 years', '7 years', 'Last updated', 'may set its own cookies', '3D & 4D page', '7 December 2026']) {
     assert.ok(text.includes(w), `English text has "${w}"`);
   }
   const msText = squash(ms.text);

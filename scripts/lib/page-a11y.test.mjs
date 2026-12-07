@@ -6,7 +6,7 @@ import { parse } from 'node-html-parser';
 
 const base = new URL('../../', import.meta.url);
 const pages = [
-  'index.html', 'small-business.html', 'physical-ai.html', '3d-4d.html', 'ai-ads.html', 'interactive-3d.html', '404.html',
+  'index.html', 'small-business.html', 'physical-ai.html', '3d-4d.html', 'ai-ads.html', 'interactive-3d.html', 'privacy.html', '404.html',
   ...readdirSync(new URL('blog/', base)).filter((f) => f.endsWith('.html')).map((f) => `blog/${f}`),
 ];
 const text = (el) => el.text.replace(/\s+/g, ' ').trim();

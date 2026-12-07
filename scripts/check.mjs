@@ -187,13 +187,13 @@ for (const [f, { root, ids, base }] of pages) {
   for (const m of text.matchAll(/©\s*(20\d\d)/g)) if (+m[1] < year) warn(f, `copyright year ${m[1]} is out of date`);
 }
 
-// The small-business page repeats the home page's Tier 1 packages: names and prices must match.
 // Registration claims: no claim without an SSM number; with one, every footer shows it.
 {
   const claimPages = new Map([...pages].filter(([f]) => sitemapPages.has(f)).map(([f, { root }]) => [f, root.toString()]));
   for (const msg of registrationProblems(claimPages, site.business)) err('site', msg);
 }
 
+// The small-business page repeats the home page's Tier 1 packages: names and prices must match.
 if (pages.has('index.html') && pages.has('small-business.html')) {
   const home = tierOnePackages(pages.get('index.html').root.toString());
   const sme = tierOnePackages(pages.get('small-business.html').root.toString());

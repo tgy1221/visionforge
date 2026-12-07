@@ -84,8 +84,8 @@
           <p>
             This post is written for inspection engineers, yield engineers, and process owners
             at OSAT and EMS companies who already run an AOI line and suspect their defect
-            classifier is leaving accuracy on the table. We get asked variants of "can you
-            actually deliver a 10% gain in six weeks?" often enough that it's worth writing
+            classifier is leaving accuracy on the table. Inspection engineers often ask variants of
+            "can you actually deliver a 10% gain in six weeks?", so it's worth writing
             down the methodology in public.
           </p>
 
@@ -139,10 +139,10 @@
           </div>
 
           <p>
-            We have walked into engagements where the "training set" turned out to be 70% the
+            In earlier industry work, our founder has met training sets that turned out to be 70% the
             same product line, with a 12% label disagreement rate when re-annotated by a
             second engineer. In that case, the right answer is not "train a new model" — it's
-            "fix your labels and broaden the dataset." We tell clients that, even if it means
+            "fix your labels and broaden the dataset." We would say that to you, even if it means
             the engagement scope shifts.
           </p>
 
@@ -265,7 +265,7 @@ baseline_metrics = trainer.fit(epochs=30, early_stop_patience=5)
           <h3>Ensembling</h3>
 
           <p>
-            We typically train 3–5 models with different seeds and average their predictions.
+            A common approach is to train 3–5 models with different seeds and average their predictions.
             This gives 1–3% additional accuracy at the cost of ~3× inference latency. For
             inspection lines that already have GPU resources, this is almost always a win.
             If inference latency is constrained, we skip it.
@@ -285,7 +285,7 @@ baseline_metrics = trainer.fit(epochs=30, early_stop_patience=5)
             <li><strong>Resolution mismatch</strong> — model expects 384×384, deployment feeds
             it 512×512 unscaled.</li>
             <li><strong>Color space drift</strong> — RGB vs BGR, sRGB vs linear, 8-bit vs 16-bit.
-            All real bugs we've debugged in real engagements.</li>
+            All real bugs from production inspection lines.</li>
             <li><strong>Hardware variance</strong> — different GPU in production rounds floats
             slightly differently, producing different predictions on edge cases.</li>
           </ul>
@@ -300,8 +300,7 @@ baseline_metrics = trainer.fit(epochs=30, early_stop_patience=5)
           <h2>What we expect to achieve</h2>
 
           <p>
-            For a well-scoped engagement on a system that's been in production but hasn't been
-            re-evaluated in 12+ months, we typically see:
+            On systems like this, a realistic target is:
           </p>
 
           <ul>
