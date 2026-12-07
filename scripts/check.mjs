@@ -11,6 +11,7 @@ import { findLegacy } from './lib/legacy.mjs';
 import { findPhoneNumbers, tierOnePackages, adsPackages } from './lib/contact-rules.mjs';
 import { videoProblems, overBudget } from './lib/media-rules.mjs';
 import { emberTextOnPaper } from './lib/ember-text.mjs';
+import { registrationProblems } from './lib/business-claims.mjs';
 
 const OUT = '_site';
 const errors = [];
@@ -187,6 +188,12 @@ for (const [f, { root, ids, base }] of pages) {
 }
 
 // The small-business page repeats the home page's Tier 1 packages: names and prices must match.
+// Registration claims: no claim without an SSM number; with one, every footer shows it.
+{
+  const claimPages = new Map([...pages].filter(([f]) => sitemapPages.has(f)).map(([f, { root }]) => [f, root.toString()]));
+  for (const msg of registrationProblems(claimPages, site.business)) err('site', msg);
+}
+
 if (pages.has('index.html') && pages.has('small-business.html')) {
   const home = tierOnePackages(pages.get('index.html').root.toString());
   const sme = tierOnePackages(pages.get('small-business.html').root.toString());

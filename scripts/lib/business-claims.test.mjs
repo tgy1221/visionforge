@@ -1,0 +1,70 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { registrationProblems } from './business-claims.mjs';
+import { site } from '../../site.config.mjs';
+
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+const NULLB = { name: 'Vision Forge', ssm: null };
+
+test('no registration claim while ssm is null', () => {
+  const bad = new Map([['a.html', '<p>Currently operating as a sole proprietorship</p>']]);
+  assert.equal(registrationProblems(bad, NULLB).length, 1);
+  const ok = new Map([['a.html', '<h3>Are you registered with SSM?</h3><p>Not yet.</p>']]);
+  assert.deepEqual(registrationProblems(ok, NULLB), []);
+  for (const t of ['We are registered with SSM', 'SSM no 123', 'Confidential Client']) {
+    assert.equal(registrationProblems(new Map([['a.html', `<p>${t}</p>`]]), NULLB).length, 1, t);
+  }
+});
+
+test('ssm set: every footer must show it', () => {
+  const b = { name: 'Vision Forge', ssm: '202603123456 (TEST-X)' };
+  const bad = new Map([['a.html', '<footer>© 2026 Vision Forge</footer>']]);
+  const msgs = registrationProblems(bad, b);
+  assert.equal(msgs.length, 1);
+  assert.match(msgs[0], /a\.html/);
+  const ok = new Map([['a.html', '<footer>© 2026 Vision Forge (SSM 202603123456 (TEST-X))</footer>']]);
+  assert.deepEqual(registrationProblems(ok, b), []);
+  const sb = new Map([['small-business.html', '<footer>Vision Forge (SSM 202603123456 (TEST-X))</footer>']]);
+  assert.deepEqual(registrationProblems(sb, b), []);
+  const priv = new Map([['privacy.html', '<p>no number</p>']]);
+  assert.equal(registrationProblems(priv, b).length, 1);
+});
+
+test('the live pages pass today', () => {
+  const pages = new Map(['index.html', 'small-business.html', 'ai-ads.html'].map((p) => [p, read(p)]));
+  for (const f of readdirSync(new URL('../../blog', import.meta.url))) {
+    if (f.endsWith('.html')) pages.set(`blog/${f}`, read(`blog/${f}`));
+  }
+  assert.deepEqual(registrationProblems(pages, site.business), []);
+});
+
+test('ownership wording', () => {
+  const sb = read('small-business.html');
+  const home = read('index.html');
+  const ads = read('ai-ads.html');
+  assert.ok(!sb.includes('You own the code') && !home.includes('You own the code'));
+  assert.ok(sb.includes('You get the code.'));
+  assert.ok(sb.includes('we assign to you in writing all the rights we hold in what we made for you'));
+  assert.ok(ads.includes('Character rights handed over'));
+  assert.ok(ads.includes('we hand over all the rights we hold in it.'));
+});
+
+test('case study source', () => {
+  const home = read('index.html');
+  assert.ok(home.includes("Founder's earlier work"));
+  assert.ok(home.includes('Before Vision Forge'));
+  assert.ok(home.includes("(founder's earlier work)"));
+  assert.ok(!home.includes('Confidential Client'));
+  assert.ok(!home.includes('Engagement · Penang'));
+});
+
+test('money and rules FAQ', () => {
+  const sb = read('small-business.html');
+  for (const q of ['How do I pay?', 'What else will I pay for?', 'Do you follow the rules for clinics and WhatsApp?']) {
+    assert.ok(sb.includes(`<span>${q}</span>`), q);
+  }
+  for (const t of ['Half to start', 'about RM 0.35', 'Medicine Advertisements Board', 'never tie rewards to reviews']) {
+    assert.ok(sb.includes(t), t);
+  }
+});

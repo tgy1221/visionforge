@@ -2,6 +2,10 @@
 // If you move to a custom domain (e.g. visionforge.my), change `url` here and see
 // DEPLOY.md: `npm run check` then flags canonical, og:url and share-image URLs that don't match.
 export const site = {
+  // The legal entity. While `ssm` is null no page may claim registration; once it is set, every
+  // page footer, the privacy page and small-business must show "Vision Forge (SSM <number>)".
+  business: { name: 'Vision Forge', ssm: null },
+
   url: 'https://tgy1221.github.io/visionforge',
 
   // Only these paths are published. Everything else in the repo (DEPLOY.md,
