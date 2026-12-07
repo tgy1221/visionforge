@@ -16,7 +16,7 @@ test('noindex, and the banner says made-up business, made-up scores and no AI', 
   assert.equal(root.querySelector('meta[name="robots"]')?.getAttribute('content'), 'noindex');
   const banner = root.querySelector('.demo-banner');
   for (const words of ['made-up business', 'made-up scores', 'no AI runs in this page']) assert.ok(banner.text.includes(words), words);
-  assert.equal(banner.querySelector('a')?.getAttribute('href'), '../../index.html#work');
+  assert.equal(banner.querySelector('a')?.getAttribute('href'), '../../factories.html');
   assert.doesNotMatch(css, /\.demo-banner[^{]*\{[^}]*position:\s*sticky/);
   assert.doesNotMatch(banner.getAttribute('style') ?? '', /sticky/);
 });
@@ -47,7 +47,7 @@ test('the static summary shows the default setting', () => {
 
 test('the real-project section links to the case study and contact', () => {
   const section = root.querySelector('#real-project');
-  assert.ok(section.querySelector('a[href="../../index.html#work"]'));
+  assert.ok(section.querySelector('a[href="../../factories.html"]'));
   assert.ok(section.querySelector('a[href="../../index.html#contact"]'));
 });
 

@@ -94,9 +94,9 @@ test('how it works: three steps, behind Details', () => {
 test('email is the way in: no phone numbers, no call links, and no link to pages built elsewhere', () => {
   const html = read(PAGE);
   assert.deepEqual(findPhoneNumbers(html), []);
-  const hrefs = root().querySelectorAll('a').map((a) => a.getAttribute('href') ?? '');
+  const hrefs = root().querySelectorAll('main a').map((a) => a.getAttribute('href') ?? '');
   assert.ok(hrefs.filter((h) => h.startsWith('mailto:tguanyuan@gmail.com')).length >= 3);
-  assert.ok(!hrefs.some((h) => /3d-4d\.html/.test(h)), 'the 3D & 4D capture page links up when both go live');
+  assert.ok(!hrefs.some((h) => /3d-4d\.html/.test(h)), 'the page body does not link to the 3D & 4D capture page (the nav does)');
   assert.equal(root().querySelector('main').getAttribute('id'), 'main');
 });
 
