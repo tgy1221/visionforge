@@ -133,7 +133,7 @@ test('the districts strip: poster, link, honest line, and no 3D loaded here', ()
 test('published, in the sitemap, and linked from the home page', () => {
   assert.ok(site.publish.includes('3d-4d.html'));
   assert.ok(site.sitemap.some(([p]) => p === '3d-4d.html'));
-  assert.ok(home.querySelectorAll('a[href="3d-4d.html"]').length >= 3);
+  assert.ok(home.querySelectorAll('a[href^="3d-4d.html"]').length >= 3);
 });
 
 test('the About page demo shows the real FLAG-4D point cloud, not a generated stand-in', () => {

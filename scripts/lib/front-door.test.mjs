@@ -275,7 +275,29 @@ test('home: something else row', () => {
   const row = page('index.html').querySelector('[data-something-else]');
   assert.ok(row, 'a [data-something-else] row');
   assert.deepEqual(row.querySelectorAll('a').map((a) => a.getAttribute('href')),
-    ['ai-ads.html', 'interactive-3d.html', '3d-4d.html', 'physical-ai.html', 'about.html', 'blog/index.html']);
+    ['ai-ads.html', 'interactive-3d.html', '3d-4d.html#spaces', '3d-4d.html#motion', 'physical-ai.html', 'about.html', 'blog/index.html']);
+  assert.deepEqual(row.querySelectorAll('a').map(text), [
+    'AI video ads',
+    'Interactive 3D for shops, cafés and showrooms',
+    '3D walk-throughs for property, hotels and venues',
+    'Motion analysis for coaches and gyms',
+    'Physical AI data for robotics teams',
+    'About us and our research',
+    'Blog',
+  ]);
+});
+
+test('3d-4d: anchors for the home links sit on the right cards', () => {
+  const root = page('3d-4d.html');
+  assert.match(text(root.querySelector('#spaces')), /Good for property, hotels and venues/);
+  assert.match(text(root.querySelector('#motion')), /Good for coaches, gyms and factories/);
+});
+
+test('package cards use plain words', () => {
+  for (const p of ['index.html', ...MAIN_PAGES]) {
+    const t = read(p);
+    for (const w of ['RAG over', 'with CMS', 'React Native', 'Billplz integration']) assert.ok(!t.includes(w), `${p} still says "${w}"`);
+  }
 });
 
 test('home: four FAQ questions, visible and in the structured data, with the current answers', () => {
@@ -337,9 +359,9 @@ test('founder facts: no page says "PhD researcher"', () => {
   }
 });
 
-test('home: first door line names workshops and home businesses', () => {
+test('home: first door line names workshops, tuition centres and home businesses', () => {
   assert.ok(
-    bodyText('index.html').includes('Cafés, shops, workshops and home businesses: get found on Google, take orders and bookings on WhatsApp.'),
+    bodyText('index.html').includes('Cafés, shops, workshops, tuition centres and home businesses: get found on Google, take orders and bookings on WhatsApp.'),
   );
 });
 
