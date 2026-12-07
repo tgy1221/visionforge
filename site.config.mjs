@@ -79,7 +79,7 @@ export const site = {
   // estimates are research-grade, so nothing may read as guaranteed or real.
   overclaims: {
     // The audit and pilots are measured on the client's data, never promised in advance.
-    'factories.html': ['guaranteed', 'never misses', 'zero escapes', '100% accurate'],
+    'factories.html': ['guaranteed', 'never misses', 'zero escapes', '100% accurate', 'only pay if'],
     // Clinic copy never promises results or comfort, and never calls a clinic the best.
     'clinics.html': ['guaranteed', 'painless', 'cure', 'best dentist', 'no risk'],
     // Seller copy never promises reach, and never passes AI footage off as filmed.

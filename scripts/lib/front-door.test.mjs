@@ -134,6 +134,7 @@ test('clinics: WhatsApp first, never a diagnosis', () => {
   for (const c of cards) assert.equal(c.price, priceOf('small-business.html', tierOnePackages, c.name), c.name);
   const body = bodyText('clinics.html');
   assert.match(body, /never diagnoses/i);
+  assert.match(body, /quotes treatment prices/i, 'the page says the bot does not promote prices');
   assert.ok(body.includes('Medicine Advertisements Board'));
   assert.ok(body.includes('Malaysian Dental Council'));
   assert.ok(body.includes('After the 30-day support: care plan, RM 150 or RM 300 a month.'));
@@ -215,6 +216,11 @@ test('home: door prices are the range of the cards behind each door', () => {
     assert.ok(m, `${href}: "${text(d.querySelector('[data-door-price]'))}" is not "RM low–high"`);
     assert.deepEqual([num(m[1]), num(m[2])], [Math.min(...amounts), Math.max(...amounts)], href);
   }
+  for (const href of ['clinics.html', 'sellers.html']) {
+    const readout = page(href).querySelector('[data-price-range]');
+    const door = all.find((d) => d.getAttribute('href') === href);
+    assert.equal(text(readout), text(door.querySelector('[data-door-price]')), `${href}: readout matches the home door`);
+  }
   const audit = page('factories.html').querySelectorAll('article')
     .find((a) => a.querySelector('h4') && text(a.querySelector('h4')) === 'Vision System Audit');
   assert.equal(text(all[3].querySelector('[data-door-price]')), `Audit ${text(audit.querySelector('.headline'))}`);
@@ -231,6 +237,12 @@ test('home: hero says what we do, with a call button and a way to the doors', ()
   const ghost = hero.querySelector('a.btn-ghost');
   assert.equal(ghost.getAttribute('href'), '#services');
   assert.equal(text(ghost), 'Find your page ↓');
+});
+
+test('home: hero kicker links to the four pages, in order', () => {
+  const hero = page('index.html').querySelector('main section');
+  const links = hero.querySelectorAll('a').filter((a) => DOORS.some(([href]) => href === a.getAttribute('href')));
+  assert.deepEqual(links.map((a) => a.getAttribute('href')), DOORS.map(([href]) => href));
 });
 
 test('home: short', () => {

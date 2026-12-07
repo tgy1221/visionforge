@@ -47,7 +47,7 @@ test('the static summary shows the default setting', () => {
 
 test('the real-project section links to the case study and contact', () => {
   const section = root.querySelector('#real-project');
-  assert.ok(section.querySelector('a[href="../../factories.html"]'));
+  assert.ok(section.querySelector('a[href="../../factories.html#case"]'));
   assert.ok(section.querySelector('a[href="../../index.html#contact"]'));
 });
 
