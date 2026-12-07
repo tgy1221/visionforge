@@ -39,9 +39,9 @@ const SCRIPT = [
     answer: "You can book by emailing hello@example.com with your preferred day and time. We'll confirm by email.",
   },
   {
-    keys: ['price', 'cost', 'how much', 'fee', 'charge', 'rm'],
+    keys: ['price', 'cost', 'how much', 'fee', 'charge', 'rm', 'berapa', 'harga'],
     answer:
-      'Check-up and cleaning: from RM 120. Fillings: from RM 150. Whitening: from RM 600. (Example prices for this demo.)',
+      'Prices depend on what the dentist finds; they tell you the price before any treatment. Would you like to book a check-up?',
   },
   {
     keys: ['where', 'address', 'location', 'find you', 'direction'],
@@ -53,11 +53,11 @@ const SCRIPT = [
   },
   {
     keys: ['hello', 'hi', 'hey', 'salam', 'good morning'],
-    answer: 'Hi! Ask me about opening hours, prices, booking or where we are.',
+    answer: 'Hi! Ask me about opening hours, our services, booking or where we are.',
   },
 ];
 
-const PROMPT = 'Ask me about opening hours, prices, booking or where we are.';
+const PROMPT = 'Ask me about opening hours, our services, booking or where we are.';
 const FALLBACK =
   "I'm a demo bot with a short script, so I don't know that one. Please email hello@example.com and the clinic will reply.";
 

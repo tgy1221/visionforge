@@ -218,8 +218,24 @@ test('pain beats opening hours, in English and Malay', () => {
     assert.equal(chatTag(chat), 'person');
   }
 });
+test('clinic: price questions get no RM figure and an offer to book', () => {
+  for (const q of ['how much is whitening', 'berapa harga cuci gigi', 'price for fillings', 'whitening cost']) {
+    const t = step(clinic, start(clinic, MON_9AM), { text: q }, MON_9AM).said[0].text;
+    assert.doesNotMatch(t, /RM\s?\d/, q);
+    assert.match(t, /before any treatment/, q);
+    assert.match(t, /book/i, q);
+  }
+  const t = step(clinic, start(clinic, MON_9AM), { choice: 'services' }, MON_9AM).said[0].text;
+  assert.doesNotMatch(t, /RM\s?\d/);
+  assert.match(t, /before any treatment/);
+  assert.match(t, /book/i);
+});
+test('clinic: menu labels and no RM figure in facts, greeting or inbox lines', () => {
+  assert.deepEqual(clinic.menu.map((m) => m.label), ['Services', 'Book a visit', 'Opening hours']);
+  const lines = [...clinic.facts.flatMap((f) => f.lines), clinic.greeting, ...strings(exampleChats(clinic, SAT_10AM))];
+  for (const l of lines) assert.doesNotMatch(l, /RM\s?\d/, l);
+});
 test('clinic answers services and hours from its facts', () => {
-  assert.match(step(clinic, start(clinic, MON_9AM), { text: 'how much is whitening' }, MON_9AM).said[0].text, /RM 600/);
   assert.match(step(clinic, start(clinic, MON_9AM), { text: 'are you open on sunday' }, MON_9AM).said[0].text, /closed on Sundays/);
 });
 test('clinic booking skips Sundays and public holidays and shows taken slots', () => {
@@ -368,9 +384,7 @@ test('café and clinic prices match their own demo pages', () => {
     assert.ok(cafePage.includes(name) && cafePage.includes(price), line);
   }
   const clinicPage = readFileSync(new URL('../../demos/clinic/index.html', import.meta.url), 'utf8');
-  for (const line of clinic.facts.find((f) => f.label === 'Services').lines) {
-    assert.ok(clinicPage.includes(line.split(' — from ')[1]), line);
-  }
+  assert.doesNotMatch(clinicPage, /RM\s?\d/);
   for (const d of ['Dr. Aina', 'Dr. Wei Ling', 'Dr. Ravi']) assert.ok(clinicPage.includes(d), d);
 });
 test('examples use Contoh names', () => {

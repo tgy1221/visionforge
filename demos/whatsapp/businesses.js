@@ -217,6 +217,7 @@ const CLINICAL_RE = new RegExp(
 );
 const withWhom = (ctx) => (ctx.dentist === 'any' ? 'the first free dentist' : ctx.dentistLabel);
 
+const CLINIC_PRICE_TEXT = 'Prices depend on what the dentist finds; they tell you the price before any treatment. Would you like to book a check-up?';
 const clinic = {
   id: 'clinic',
   name: 'Klinik Gigi Contoh',
@@ -226,14 +227,13 @@ const clinic = {
   hours: MON_SAT_9_6,
   holidays: CLINIC_HOLIDAYS,
   facts: [
-    { label: 'Services', lines: CLINIC_SERVICES.map((x) => `${x.name} — from ${rm(x.from)}`) },
+    { label: 'Services', lines: CLINIC_SERVICES.map((x) => x.name) },
     { label: 'Dentists', lines: DENTISTS.map((d) => `${d.name} — ${d.does}`) },
     { label: 'Hours', lines: ['Monday – Saturday 9am – 6pm', 'Sunday & public holidays closed', 'Public holidays in this demo: 25 Dec, 1 Jan, 6–8 Feb'] },
     { label: 'Where', lines: ['Taman Contoh, Selangor (a made-up place)'] },
-    { label: 'Note', lines: ['Example prices for this demo.'] },
   ],
   menu: [
-    { id: 'services', label: 'Services & prices' },
+    { id: 'services', label: 'Services' },
     { id: 'book', label: 'Book a visit' },
     { id: 'hours', label: 'Opening hours' },
   ],
@@ -260,10 +260,10 @@ const clinic = {
     clinical: { text: CLINICAL_TEXT, person: true },
     traffic: TRAFFIC_ANSWER,
     pain: { text: PAIN_TEXT, person: true },
-    services: `${CLINIC_SERVICES.map((x) => `${x.name} from ${rm(x.from)}`).join(' · ')}. Our dentists: ${DENTISTS.map((d) => `${d.name} (${d.does})`).join(', ')}.`,
+    services: `${CLINIC_SERVICES.map((x) => x.name).join(' · ')}. Our dentists: ${DENTISTS.map((d) => `${d.name} (${d.does})`).join(', ')}. ${CLINIC_PRICE_TEXT}`,
     hours: "We're open Monday to Saturday, 9am to 6pm, and closed on Sundays and public holidays.",
     where: WHERE_TEXT,
-    greet: 'Hi! Ask me about our services and prices, opening hours or where we are, or book a visit.',
+    greet: 'Hi! Ask me about our services, opening hours or where we are, or book a visit.',
   },
   flows: {
     book: {
@@ -300,7 +300,7 @@ const clinic = {
     },
     {
       name: 'Grace Contoh', ago: 120,
-      log: [['customer', 'Do you do whitening? How much?'], ['bot', 'Whitening is from RM 600.']],
+      log: [['customer', 'Do you do whitening? How much?'], ['bot', CLINIC_PRICE_TEXT]],
     },
   ],
 };

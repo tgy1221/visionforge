@@ -4,7 +4,14 @@ import { reply } from '../../demos/clinic/chat.js';
 
 test('answers opening hours', () => assert.match(reply('what time do you open?'), /open/i));
 test('answers booking', () => assert.match(reply('Can I book an appointment'), /book/i));
-test('answers prices', () => assert.match(reply('How much is a scaling and polishing?'), /RM/));
+test('price questions get no RM figure and an offer to book', () => {
+  for (const q of ['how much is whitening', 'berapa harga cuci gigi', 'price for fillings', 'whitening cost', 'How much is a scaling and polishing?']) {
+    const t = reply(q);
+    assert.doesNotMatch(t, /RM\s?\d/, q);
+    assert.match(t, /before any treatment/, q);
+    assert.match(t, /book/i, q);
+  }
+});
 test('unknown questions fall back to email, never invent facts', () => assert.match(reply('do you sell cars'), /email/i));
 test('empty input gets a prompt, not an error', () => assert.match(reply('   '), /ask/i));
 
