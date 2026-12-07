@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { findLegacy } from './legacy.mjs';
 import config from '../../tailwind.config.js';
+import { MAIN_PAGES } from './site-pages.mjs';
 
 const root = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 
 const pages = [
-  'index.html', 'physical-ai.html', 'small-business.html', 'ai-ads.html', '3d-4d.html', 'interactive-3d.html', '404.html',
+  ...MAIN_PAGES.filter((p) => p !== 'privacy.html'), '404.html',
   ...readdirSync(new URL('blog/', root)).filter((f) => f.endsWith('.html')).map((f) => `blog/${f}`),
   'assets/flag4d-demo.html',
 ];

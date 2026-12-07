@@ -9,6 +9,7 @@ import {
 import { CAFE } from '../../demos/growth/cafe.js';
 import { findPhoneNumbers } from './contact-rules.mjs';
 import { site } from '../../site.config.mjs';
+import { MAIN_PAGES } from './site-pages.mjs';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const KEYS = ['seen', 'listingViews', 'directions', 'visits', 'fromAd', 'fromSearch', 'fromOther', 'orders', 'revenue', 'cameBack', 'newsSent', 'reviews', 'rating'];
@@ -730,7 +731,7 @@ test('ember is never text on paper: the rule, and the main pages', async () => {
   assert.equal(found('<section class="surface-paper"><div class="surface-ink viewfinder"><a class="mono-label text-ember">Book</a></div></section>'), 0, 'an ink panel on paper');
   assert.equal(found('<section class="surface-ink"><p class="mono-label text-ember">Step 01</p></section>'), 0, 'ember on ink');
   assert.equal(found('<section class="surface-paper"><span class="h-1.5 w-1.5 bg-ember"></span><article class="border-t-2 border-ember">x</article></section>'), 0, 'ember dots and borders');
-  for (const p of ['index.html', 'small-business.html', 'ai-ads.html', '3d-4d.html', 'interactive-3d.html', 'physical-ai.html', '404.html']) {
+  for (const p of [...MAIN_PAGES.filter((p) => p !== 'privacy.html'), '404.html']) {
     assert.deepEqual(emberTextOnPaper(parse(read(p))), [], p);
   }
   assert.match(read('scripts/check.mjs'), /emberTextOnPaper\(root\)/, 'the site check runs the rule on the main pages');

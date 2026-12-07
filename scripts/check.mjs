@@ -35,7 +35,7 @@ const htmlFiles = files.filter((f) => f.endsWith('.html'));
 const siteHost = new URL(site.url).host;
 
 // ---------------------------------------------------------------- published set
-for (const f of ['index.html', 'physical-ai.html', '404.html', 'robots.txt', 'sitemap.xml', 'assets/tailwind.css', 'assets/og.png']) {
+for (const f of ['index.html', 'physical-ai.html', 'about.html', 'factories.html', '404.html', 'robots.txt', 'sitemap.xml', 'assets/tailwind.css', 'assets/og.png']) {
   if (!fileSet.has(f)) err(f, 'required file missing from build');
 }
 for (const f of files) {

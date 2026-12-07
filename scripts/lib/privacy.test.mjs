@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parse } from 'node-html-parser';
 import { site } from '../../site.config.mjs';
+import { MAIN_PAGES, BLOG_PAGES } from './site-pages.mjs';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const squash = (s) => s.replace(/\s+/g, ' ');
@@ -26,9 +27,7 @@ test('privacy page has both languages', () => {
 });
 
 test('every main page links to it', () => {
-  const pages = ['index.html', 'small-business.html', 'ai-ads.html', '3d-4d.html', 'interactive-3d.html', 'physical-ai.html',
-    'blog/index.html', 'blog/ai-agency-2026.html', 'blog/aoi-defect-classification-methodology.html',
-    'blog/gaussian-splatting-property-showroom.html', '404.html'];
+  const pages = [...MAIN_PAGES.filter((p) => p !== 'privacy.html'), ...BLOG_PAGES, '404.html'];
   for (const p of pages) {
     const href = p.startsWith('blog/') ? '../privacy.html' : 'privacy.html';
     const a = parse(read(p)).querySelectorAll(`a[href="${href}"]`).find((l) => squash(l.text).trim() === 'Privacy');

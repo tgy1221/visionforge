@@ -10,7 +10,7 @@ export const site = {
 
   // Only these paths are published. Everything else in the repo (DEPLOY.md,
   // scripts, node_modules, ...) stays out of the deployed site.
-  publish: ['index.html', 'physical-ai.html', 'small-business.html', 'ai-ads.html', '3d-4d.html', 'interactive-3d.html', 'privacy.html', '404.html', 'robots.txt', 'blog', 'demos', 'assets'],
+  publish: ['index.html', 'about.html', 'factories.html', 'physical-ai.html', 'small-business.html', 'ai-ads.html', '3d-4d.html', 'interactive-3d.html', 'privacy.html', '404.html', 'robots.txt', 'blog', 'demos', 'assets'],
 
   // Never published, even if they sit inside a published folder.
   exclude: ['assets/.gitkeep', 'assets/tailwind.css', 'assets/og-preview.html'],
@@ -19,6 +19,8 @@ export const site = {
   // a published folder must be listed here or in `unlisted`, or the check fails.
   sitemap: [
     ['index.html', 'weekly', '1.0'],
+    ['about.html', 'monthly', '0.6'],
+    ['factories.html', 'monthly', '0.8'],
     ['physical-ai.html', 'monthly', '0.9'],
     ['small-business.html', 'monthly', '0.9'],
     ['ai-ads.html', 'monthly', '0.9'],
@@ -32,6 +34,9 @@ export const site = {
 
   // Honesty labels: text each page must contain.
   labelled: {
+    // About carries the research and the founder's earlier work; Factories carries the AOI case.
+    'about.html': ["founder's earlier work", 'Research-grade'],
+    'factories.html': ["founder's earlier work"],
     'physical-ai.html': ['Research-grade', 'Illustrative example'],
     // AI video ads say plainly that they are made with AI.
     'ai-ads.html': ['AI-generated'],
@@ -71,6 +76,8 @@ export const site = {
   // Overclaims: phrases a page must not use (case-insensitive) — physics
   // estimates are research-grade, so nothing may read as guaranteed or real.
   overclaims: {
+    // The audit and pilots are measured on the client's data, never promised in advance.
+    'factories.html': ['guaranteed', 'never misses', 'zero escapes', '100% accurate'],
     'physical-ai.html': ['real masses', 'guaranteed accuracy', 'production-ready', 'production ready'],
     // Ads never promise results or pass AI footage off as filmed.
     'ai-ads.html': ['guaranteed', 'go viral', 'goes viral', 'indistinguishable', 'real footage'],

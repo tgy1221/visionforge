@@ -4,10 +4,11 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'node-html-parser';
 import { findCaseHazards } from './casing.mjs';
+import { MAIN_PAGES } from './site-pages.mjs';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const css = read('src/tailwind.css');
-const PAGES = ['index.html', 'physical-ai.html', '404.html', ...readdirSync(new URL('../../blog', import.meta.url)).map((f) => `blog/${f}`)];
+const PAGES = [...MAIN_PAGES, '404.html', ...readdirSync(new URL('../../blog', import.meta.url)).map((f) => `blog/${f}`)];
 
 test('menu link styling does not repaint the menu button (bone text on ember)', () => {
   assert.doesNotMatch(css, /\.menu a\s*\{/);
