@@ -330,3 +330,34 @@ test('no page says 3–5× or names the AI tools', () => {
 test('home: DIY note', () => {
   assert.ok(visibleText(page('index.html').querySelector('main')).includes('A lot of this you can now do yourself'));
 });
+
+test('founder facts: no page says "PhD researcher"', () => {
+  for (const p of [...MAIN_PAGES, ...BLOG_PAGES]) {
+    assert.ok(!read(p).includes('PhD researcher'), `${p} says "PhD researcher"; use "PhD candidate"`);
+  }
+});
+
+test('home: first door line names workshops and home businesses', () => {
+  assert.ok(
+    bodyText('index.html').includes('Cafés, shops, workshops and home businesses: get found on Google, take orders and bookings on WhatsApp.'),
+  );
+});
+
+test('small-business: hero links the workshop WhatsApp demo', () => {
+  const a = page('small-business.html').querySelectorAll('a').find((x) => x.getAttribute('href') === 'demos/whatsapp/#workshop');
+  assert.ok(a, 'link to demos/whatsapp/#workshop');
+  assert.equal(text(a), 'Try the workshop WhatsApp demo.');
+});
+
+test('clinics: patient messages are promised in writing', () => {
+  const t = bodyText('clinics.html');
+  assert.ok(t.includes('Patient messages, in writing'));
+  assert.ok(t.includes('You approve every reply it can send.'));
+});
+
+test('sellers: links to the AI ads questions', () => {
+  const a = page('sellers.html').querySelectorAll('a').find((x) => x.getAttribute('href') === 'ai-ads.html#questions');
+  assert.ok(a, 'link to ai-ads.html#questions');
+  assert.ok(text(a).includes('What you send us, revisions and video sizes: see the AI ads questions'));
+  assert.ok(page('ai-ads.html').querySelector('#questions'), 'target id exists');
+});
