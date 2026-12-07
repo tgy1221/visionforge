@@ -48,6 +48,8 @@ test('ownership wording', () => {
   assert.ok(sb.includes('we assign to you in writing all the rights we hold in what we made for you'));
   assert.ok(ads.includes('Character rights handed over'));
   assert.ok(ads.includes('we hand over all the rights we hold in it.'));
+  assert.ok(!ads.includes('You do, once the work is paid for'));
+  assert.ok(ads.includes('we assign to you in writing all the rights we hold in it, including your brand character'));
 });
 
 test('case study source', () => {
@@ -57,6 +59,10 @@ test('case study source', () => {
   assert.ok(home.includes("(founder's earlier work)"));
   assert.ok(!home.includes('Confidential Client'));
   assert.ok(!home.includes('Engagement · Penang'));
+  assert.ok(!home.includes("We've shipped to live inspection lines"));
+  assert.ok(!home.includes("We've worked with semiconductor confidentiality"));
+  assert.ok(home.includes('Our founder has shipped to live inspection lines.'));
+  assert.equal(home.split('Our founder has worked under semiconductor confidentiality requirements before.').length - 1, 2);
 });
 
 test('money and rules FAQ', () => {
