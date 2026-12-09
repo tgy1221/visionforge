@@ -67,10 +67,10 @@ test('the "something else" card offers email first, like the AI ads page', () =>
   assert.match(links[0].getAttribute('href'), /^mailto:tguanyuan@gmail\.com/, 'the first action is an email');
 });
 
-test('the demo gallery links all five demos with light, described posters', () => {
+test('the demo gallery links all six demos with light, described posters', () => {
   const links = root().querySelectorAll('#demos li a');
   assert.deepEqual(links.map((a) => a.getAttribute('href')),
-    ['demos/configurator/', 'demos/cafe/#menu', 'demos/teh-tarik/', 'demos/cafe-3d/', 'demos/rainy-night/']);
+    ['demos/configurator/', 'demos/cafe/#menu', 'demos/teh-tarik/', 'demos/cafe-3d/', 'demos/rainy-night/', 'demos/character/']);
   for (const a of links) {
     assert.equal(a.getAttribute('target'), '_blank');
     assert.equal(a.getAttribute('rel'), 'noopener noreferrer');
