@@ -1,6 +1,6 @@
 # Real districts in 3D at night, with a free street sample: design
 
-Date: 2026-12-08 · Status: draft for Yuan's approval · Branch: `districts-3d`
+Date: 2026-12-08 · Status: for Yuan's approval (open questions answered 2026-12-08) · Branch: `districts-3d`
 
 ## Why
 
@@ -63,12 +63,12 @@ A private trial (8 Dec, outside this repo) built five places from OpenStreetMap 
 │           (full-screen 3D: the district at night,           │
 │            buildings rising from the centre outwards)        │
 │                                                              │
-│ ┌ KLCC, Kuala Lumpur: the district at night ┐                │
-│ │ 982 buildings · 69% of heights guessed     │                │
-│ │ Twin towers: 452 m on the map, 25 parts    │                │
-│ │ [Show guessed heights] [Replay]            │                │
-│ └────────────────────────────────────────────┘                │
-│  KLCC · Merdeka 118 · George Town · Mont Kiara · Pittsburgh   │
+│ ┌ Merdeka 118, Kuala Lumpur: the district at night ┐         │
+│ │ 1,240 buildings · 69% of heights guessed          │         │
+│ │ Merdeka 118: 679 m on the map, 9 parts + spire    │         │
+│ │ [Show guessed heights] [Replay]                   │         │
+│ └───────────────────────────────────────────────────┘         │
+│  Merdeka 118 · KLCC · George Town · Mont Kiara · Pittsburgh   │
 │                                                              │
 │  Your street, in 3D at night.  [Get your street free →]      │
 │  Map data © OpenStreetMap contributors                       │
@@ -81,7 +81,9 @@ A private trial (8 Dec, outside this repo) built five places from OpenStreetMap 
 - **Drag, wheel and pinch** work at any time. Touching the view stops the intro camera move.
 - **"Show guessed heights"** (aria-pressed) colours guessed buildings orange, so visitors can see which heights were
   guessed.
-- **The place switcher** is plain links (`?place=<slug>`), so each place can be linked to directly. Default: `klcc`.
+- **The place switcher** is plain links (`?place=<slug>`), so each place can be linked to directly. Default: `merdeka118`.
+  KLCC is in the switcher but is never the first view or the poster (Yuan, 2026-12-08). Some stock photo sites only
+  allow pictures of the twin towers for editorial use, so their owner may restrict commercial use of the likeness.
 - **Numbers on the panel** come from the place's data file, never typed by hand.
 - **The free sample block** (copy is draft, Yuan to check):
   - "Your street, in 3D at night. Email us a place in Malaysia or the US, such as your shop, hotel, mall or project
@@ -98,7 +100,8 @@ A private trial (8 Dec, outside this repo) built five places from OpenStreetMap 
 
 A full-width strip after the three package cards, in Viewfinder components. It has:
 
-- a poster image (`demos/districts/poster.webp`, 640 × 400, like the other demo posters) with descriptive alt text
+- a poster image of the Merdeka 118 night view (`demos/districts/poster.webp`, 640 × 400, like the other demo
+  posters), with descriptive alt text
 - the heading "See a real district in 3D"
 - one line: "Real places from open map data, drawn in 3D at night. Heights are partly guessed."
 - the buttons "See it in 3D →" (opens the demo in a new tab, like the interactive-3d demo cards) and "Get your street
@@ -147,7 +150,8 @@ A full-width strip after the three package cards, in Viewfinder components. It h
 - **The 3D-4D page test** expects every mailto there to have the "Enquiry: 3D & 4D" subject. Change it to allow the
   strip's free-sample mailto, and only that one.
 - **Privacy page:** add one line in English and Bahasa Malaysia. It says that when someone asks for a free sample, we
-  look up the place they send on OpenStreetMap's public servers (Nominatim and Overpass). Update `privacy.test.mjs`
+  look up the place they send on OpenStreetMap's public servers (Nominatim and Overpass), and that the sample link is
+  hosted with Anthropic (Claude), outside this site. Update `privacy.test.mjs`
   to match. (Builder-check call.)
 - **Labels:** every place title and landmark label is hand-written in the place list. A label names a place or a
   building ("Merdeka 118", "the tallest tower in view"), never a company. The repo's leak guard checks them like any
@@ -170,7 +174,7 @@ A full-width strip after the three package cards, in Viewfinder components. It h
   `scripts/lib/districts.mjs` with unit tests. The two scripts are thin wrappers around it.
 - `demos/districts/places.json` lists the places in switcher order:
   - slug
-  - title (e.g. "KLCC, Kuala Lumpur")
+  - title (e.g. "Merdeka 118, Kuala Lumpur")
   - short switcher name
   - landmark label
   - landmark search radius
@@ -202,6 +206,8 @@ whatever it is.
   - an import map pinned with SRI
   - the no-WebGL2 fallback holds the same buttons
 - The 3D-4D strip: it links the demo and the mailto, has its poster alt text, and loads no three.js.
+- The viewer is self-contained: no import or fetch leaves `demos/districts/` except three.js from jsDelivr, and the
+  default place is `merdeka118`.
 - `npm test` passes: unit, build, check.
 - A visual check in the built-in browser pane (one tab, desktop and the mobile preset):
   - the intro runs and stops
@@ -219,22 +225,27 @@ whatever it is.
 - **C. Pictures or a video only.** The lightest option, but visitors lose the "drag it yourself" moment that does the
   impressing.
 
-## Open for Yuan (answers go here before the plan)
+## How a free sample reaches them (Yuan, 2026-12-08)
 
-1. **How a free sample reaches the person who asked.** Proposed: a private link to the same viewer with their place
-   in it, hosted outside this site and this repo (today that means a Claude artifact, as in the trial), which Yuan
-   shares and emails. Then the viewer must also run outside the site, from a data file next to it, with no
-   site-relative imports. The other option is pictures in the email: nothing to host, but nothing to drag.
-2. **KLCC as the first view and the poster.** Some stock photo sites only allow pictures of the twin towers for
-   editorial use, so the owner may restrict commercial use of their likeness. We haven't checked whether it's a
-   registered trademark. Proposed: KLCC stays in the switcher, but Merdeka 118 is the first view and the poster. The
-   other option is to leave KLCC out at launch.
+- **A private link** to the same viewer, with their place in it. It's hosted outside this site and this repo (today
+  as a Claude artifact, the way the trial was), and Yuan shares the link and sends the email. Not pictures: the link
+  keeps the drag-it-yourself moment.
+- **So the viewer must also run outside the site:**
+  - from `index.html`, its script and one data file side by side, with `?place=` optional when there is one file
+  - with no imports from other demos or site assets
+  - from a copy of the folder that runs anywhere
+  A test loads the viewer's files and fails on any import or fetch that leaves `demos/districts/`, except three.js
+  from jsDelivr.
+- Making a sample (fetch, build, copy the viewer and the one data file into a private folder, publish) is a private
+  how-to, kept with the business notes, not in this repo.
 
 ## Left to the builder
 
 - Exact layout and breakpoints of the panel and switcher.
 - Rounding coordinates to shrink the data files.
-- How the poster is made: a browser-pane screenshot of the KLCC night view, converted to WebP like the other posters.
+- How the poster is made: a browser-pane screenshot of the Merdeka 118 night view, converted to WebP like the other
+  posters.
 - Where the "how to add a place" note lives (a header comment or a README under `scripts/districts/`, not in the
   published folder).
-- Moving the shared 3D helpers (pixel-ratio cap, phone test) into one module if that's easy; it isn't required.
+- How the viewer stays self-contained: its own small helpers (pixel-ratio cap, phone test) inside
+  `demos/districts/`, not imports from other demos, so a copy of the folder runs anywhere.
