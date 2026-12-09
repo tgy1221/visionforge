@@ -195,7 +195,7 @@ const WHERE_TEXT = "We're in Taman Contoh, Selangor (a made-up place for this de
 const pick = (key, ask, options, when) => ({ key, kind: 'pick', ask, options, ...(when ? { when } : {}) });
 
 // ---------------------------------------------------------------- Klinik Gigi Contoh (dental clinic)
-const CLINIC_SERVICES = [
+export const CLINIC_SERVICES = [
   { id: 'checkup', name: 'Check-up & cleaning', from: 120 },
   { id: 'fillings', name: 'Fillings', from: 150 },
   { id: 'whitening', name: 'Whitening', from: 600 },
