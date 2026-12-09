@@ -52,7 +52,11 @@ async function main() {
   if (!root.classList.contains('has-3d')) return; // the head script gave up while we were loading
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches || q.get('motion') === 'reduce';
   const phone = matchMedia('(pointer: coarse)').matches;
-  const view = createScene($('c'), data, { reduceMotion, phone, debug: q.has('debug') });
+  const onLost = () => {
+    say('The 3D view stopped. Here is a picture instead; reload the page to try again.');
+    window.__noScene?.('lost');
+  };
+  const view = createScene($('c'), data, { reduceMotion, phone, debug: q.has('debug'), onLost });
   window.__scene3d = 'on';
   $('scene').classList.add('ready');
 

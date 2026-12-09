@@ -171,7 +171,8 @@ const DAY = new THREE.Color('#9ec2e2'), DUSK = new THREE.Color('#d9825a'), NIGHT
  * reduceMotion: open on the finished night view, no rise and no orbit. phone: pixel ratio capped at 1.5.
  * debug: render with preserveDrawingBuffer and expose window.__advance(dt) and window.__info().
  */
-export function createScene(canvas, data, { reduceMotion = false, phone = false, debug = false } = {}) {
+// onLost(): called when the GPU context is gone for good (lost, and not back within 3 s while the page is in view).
+export function createScene(canvas, data, { reduceMotion = false, phone = false, debug = false, onLost = () => {} } = {}) {
   const LM = data.landmark;
   const FOCUS = LM?.spire?.at ?? LM?.top ?? LM?.at ?? [0, 0]; // the camera circles the landmark, not the searched point
   const lmH = LM?.spire?.to ?? LM?.h ?? 200; // frame the whole landmark, spire included
@@ -207,7 +208,7 @@ export function createScene(canvas, data, { reduceMotion = false, phone = false,
   meshes.push(buildings, beacon);
 
   // ---------------------------------------------------------------- time, sky, camera
-  let t = initialTime(reduceMotion), user = reduceMotion, running = false, last = 0;
+  let t = initialTime(reduceMotion), user = reduceMotion, running = false, last = 0, raf = 0, lost = false, lostTimer = 0;
   const cam = introCamera(t, lmH);
   function place() {
     const ce = Math.cos(cam.el);
@@ -237,23 +238,31 @@ export function createScene(canvas, data, { reduceMotion = false, phone = false,
     camera.updateProjectionMatrix();
   }
   function render() {
+    if (lost) return;
     apply(t);
     renderer.render(scene, camera);
   }
   function frame(now) {
+    raf = 0;
     if (!running) return;
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
     t += dt;
     render();
     if (t > INTRO_END + 2) running = false; // the intro is over: from here the view is drawn on input only
-    else requestAnimationFrame(frame);
+    else raf = requestAnimationFrame(frame);
   }
   function start() {
-    if (running || document.hidden || reduceMotion || t > INTRO_END + 2) return;
+    if (running || lost || document.hidden || reduceMotion || t > INTRO_END + 2) return;
     running = true;
     last = performance.now();
-    requestAnimationFrame(frame);
+    raf = requestAnimationFrame(frame);
+  }
+  // one loop at most: a frame still queued from before a pause is cancelled, never left to run beside a new one
+  function stop() {
+    running = false;
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
   }
   const redraw = () => { if (!running) render(); };
 
@@ -262,7 +271,9 @@ export function createScene(canvas, data, { reduceMotion = false, phone = false,
   let pinch = 0;
   const on = [];
   const listen = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); on.push([target, type, fn, opts]); };
-  listen(canvas, 'pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); user = true; });
+  // The intro camera stops only when the visitor actually turns or zooms: a tap, or a touch the browser turns into a
+  // page scroll (pointercancel, no move), leaves it running.
+  listen(canvas, 'pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); });
   const up = (e) => { ptrs.delete(e.pointerId); pinch = 0; };
   listen(canvas, 'pointerup', up);
   listen(canvas, 'pointercancel', up);
@@ -270,6 +281,8 @@ export function createScene(canvas, data, { reduceMotion = false, phone = false,
     if (!ptrs.has(e.pointerId)) return;
     const [x0, y0] = ptrs.get(e.pointerId);
     ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (e.clientX === x0 && e.clientY === y0) return;
+    user = true;
     if (ptrs.size === 1) {
       cam.az -= (e.clientX - x0) * 0.005;
       cam.el = Math.min(Math.max(cam.el + (e.clientY - y0) * 0.004, 0.06), 1.45);
@@ -287,7 +300,38 @@ export function createScene(canvas, data, { reduceMotion = false, phone = false,
     cam.rad = Math.min(Math.max(cam.rad * Math.exp(e.deltaY * 0.001), 220), 2800);
     redraw();
   }, { passive: false });
-  listen(document, 'visibilitychange', () => { if (document.hidden) running = false; else if (t <= INTRO_END + 2) start(); });
+  // Two fingers belong to the 3D view (pinch), one finger can still scroll the page (touch-action: pan-y).
+  const holdPinch = (e) => { if (e.touches.length > 1) e.preventDefault(); };
+  listen(canvas, 'touchstart', holdPinch, { passive: false });
+  listen(canvas, 'touchmove', holdPinch, { passive: false });
+  // A lost GPU context (app switch, memory pressure): wait for it to come back, then draw again; if it is still gone
+  // after 3 s in view, hand over to the plain page instead of leaving an empty box.
+  const giveUp = () => { lostTimer = 0; if (lost && !document.hidden) onLost(); };
+  const waitForRestore = () => { clearTimeout(lostTimer); lostTimer = setTimeout(giveUp, 3000); };
+  listen(canvas, 'webglcontextlost', (e) => {
+    e.preventDefault();
+    lost = true;
+    stop();
+    if (!document.hidden) waitForRestore();
+  });
+  listen(canvas, 'webglcontextrestored', () => {
+    lost = false;
+    clearTimeout(lostTimer);
+    lostTimer = 0;
+    render();
+    start();
+  });
+  listen(document, 'visibilitychange', () => {
+    if (document.hidden) {
+      stop();
+      clearTimeout(lostTimer);
+      lostTimer = 0;
+    } else if (lost) waitForRestore();
+    else {
+      render();
+      start();
+    }
+  });
   listen(window, 'resize', () => { resize(); redraw(); });
 
   resize();
@@ -309,7 +353,8 @@ export function createScene(canvas, data, { reduceMotion = false, phone = false,
       start();
     },
     dispose() {
-      running = false;
+      stop();
+      clearTimeout(lostTimer);
       for (const [target, type, fn, opts] of on) target.removeEventListener(type, fn, opts);
       for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); }
       renderer.dispose();

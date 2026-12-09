@@ -57,3 +57,18 @@ test('the data licence note names the ODbL and links it', () => {
   assert.ok(note.includes('ODbL'));
   assert.ok(note.includes('openstreetmap.org/copyright'));
 });
+
+test('a landmark label that says "tallest" is true: no drawn building is taller', () => {
+  for (const p of places.filter((p) => /tallest/i.test(p.landmarkLabel))) {
+    const d = data(p.slug);
+    const top = Math.max(...d.buildings.map((b) => b.h));
+    assert.ok(d.landmark.h >= top, `${p.slug}: "${p.landmarkLabel}" is ${d.landmark.h} m, but a ${top} m building is drawn`);
+  }
+});
+
+test('the data note says what is guessed the way the builder does: a level count is not a guess', () => {
+  const note = read('demos/districts/data/LICENSE-data.txt');
+  const guessLine = note.split('\n').find((l) => l.includes('"g": 1'));
+  assert.ok(guessLine, 'the note explains "g": 1');
+  assert.doesNotMatch(guessLine, /levels/);
+});

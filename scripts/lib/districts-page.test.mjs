@@ -87,3 +87,19 @@ test('self-contained: nothing leaves demos/districts/ except three.js', () => {
     for (const m of src.matchAll(/fetch\(\s*([^)]+)\)/g)) assert.doesNotMatch(m[1], /https?:|\/\//, `${f} fetches ${m[1]}`);
   }
 });
+
+test('the 3D view carries its own map credit in a corner, linking the licence', () => {
+  const a = root.querySelector('#scene .view a.map-credit');
+  assert.ok(a, 'a corner credit inside the 3D view');
+  assert.equal(a.getAttribute('href'), 'https://www.openstreetmap.org/copyright');
+  assert.equal(a.text.trim(), '© OpenStreetMap contributors');
+  assert.ok(root.querySelector('#scene .view canvas#c') && root.querySelector('#scene .view nav#places'));
+});
+
+test('on tablets and short landscape phones the panel sits above the 3D view, never over the landmark', () => {
+  const css = root.querySelector('style').text.replace(/\s+/g, ' ');
+  const block = css.match(/@media \(max-width: 960px\), \(max-height: 500px\) \{(.*?)\} \}/);
+  assert.ok(block, 'one media block for widths up to 960 px and heights up to 500 px');
+  assert.match(block[1], /#panel \{ position: static;/);
+  assert.doesNotMatch(css, /@media \(max-width: 600px\)/);
+});

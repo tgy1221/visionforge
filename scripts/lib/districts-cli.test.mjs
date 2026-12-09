@@ -43,3 +43,9 @@ test('build-data refuses an unlisted place without its radii', () => {
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /--radius/);
 });
+
+test('build-data refuses an unlisted place without --out, so a free sample never lands in the public data folder', () => {
+  const r = spawnSync(process.execPath, [script, 'not-a-listed-place', '--radius', '750', '--lm-radius', '120'], { encoding: 'utf8' });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /--out/);
+});

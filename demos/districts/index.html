@@ -82,8 +82,12 @@
     #scene { position: relative; display: none; height: clamp(420px, calc(100svh - 230px), 900px); background: var(--ink-2); }
     html.has-3d #scene { display: block; }
     html.has-3d #fallback { display: none; }
+    .view { position: relative; height: 100%; }
     canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
-    #panel { position: absolute; left: 16px; top: 16px; max-width: min(430px, calc(100% - 32px)); padding: 12px 14px;
+    .map-credit { position: absolute; top: 8px; right: 10px; padding: 2px 7px; border-radius: 3px; background: rgba(11, 11, 12, .7);
+      color: var(--soft); font-size: 11.5px; text-decoration: none; }
+    .map-credit:hover { text-decoration: underline; }
+    #panel { position: absolute; z-index: 2; left: 16px; top: 16px; max-width: min(430px, calc(100% - 32px)); padding: 12px 14px;
       background: rgba(11, 11, 12, .76); border: 1px solid var(--line); border-radius: 6px; }
     #panel h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.25; }
     #panel p { margin: 2px 0; color: var(--soft); font-size: 14px; }
@@ -112,13 +116,13 @@
     html:not(.has-3d) .hint3d { display: none; }
     .credit-line { margin: 0; padding: 10px 16px 22px; color: var(--mute); font-size: 12.5px; }
     @media (min-width: 900px) { #sample { grid-template-columns: 1fr auto; align-items: end; } #sample .buttons { margin-top: 0; } }
-    /* Narrow screens: the panel sits above the 3D view, not over it, so it never hides the tower. */
-    @media (max-width: 600px) {
+    /* Up to 960 px wide, and on short landscape phones, the panel sits above the 3D view, not over it: the camera
+       centres the landmark, and below ~900 px the overlaid panel (up to 446 px wide) would cover its top. */
+    @media (max-width: 960px), (max-height: 500px) {
       #scene { height: auto; }
-      html.has-3d #scene { display: flex; flex-direction: column; }
-      #panel { position: static; order: -1; max-width: none; margin: 8px; padding: 10px; }
+      #panel { position: static; max-width: none; margin: 8px; padding: 10px; }
       #panel p { font-size: 13px; }
-      canvas { height: clamp(340px, calc(100svh - 330px), 620px); }
+      .view { height: clamp(340px, calc(100svh - 330px), 620px); }
       #places { left: 8px; right: 8px; bottom: 8px; }
     }
   </style>
@@ -131,7 +135,6 @@
   </header>
   <main>
     <section id="scene" aria-label="The 3D view">
-      <canvas id="c" role="img" aria-label="3D view of a real district at night, drawn from open map data"></canvas>
       <div id="panel">
         <h2 id="place-title">Loading the map…</h2>
         <p id="place-stats"></p>
@@ -142,7 +145,11 @@
           <button id="replay" type="button">Replay</button>
         </div>
       </div>
-      <nav id="places" aria-label="Places"><ul></ul></nav>
+      <div class="view">
+        <canvas id="c" role="img" aria-label="3D view of a real district at night, drawn from open map data"></canvas>
+        <a class="map-credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+        <nav id="places" aria-label="Places"><ul></ul></nav>
+      </div>
     </section>
     <figure id="fallback">
       <img src="poster.webp" alt="Merdeka 118 and the streets around it in 3D at night, windows lit, drawn from open map data" width="640" height="400" loading="lazy" />

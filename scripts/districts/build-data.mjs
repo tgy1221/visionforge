@@ -26,6 +26,8 @@ const listed = places.find((p) => p.slug === slug);
 const radius = Number(values.radius ?? listed?.radius);
 const lmRadius = Number(values['lm-radius'] ?? listed?.lmRadius);
 if (!(radius > 0) || !(lmRadius > 0)) fail(`${slug} is not in places.json: pass --radius and --lm-radius`);
+// A place not on the demo's list is a free sample: it is written outside the public repo, never by default.
+if (!listed && !values.out) fail(`${slug} is not in places.json: pass --out <dir> outside the repo`);
 
 const cache = values.cache ? resolve(values.cache) : fileURLToPath(new URL('../../.cache/districts/', import.meta.url));
 const out = values.out ? resolve(values.out) : fileURLToPath(new URL('../../demos/districts/data/', import.meta.url));
