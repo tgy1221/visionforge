@@ -1,12 +1,14 @@
 // The live 3D Abang Tapi (three.js, loaded only by a dynamic import from main.js, so the page works without it).
-// The model, its skeleton and its moves come from abang-tapi.glb (scripts/character/build_tapir.py); this file plays the
-// moves, switches outfits, swings the ears and apron strings with springs.js, and renders the sticker.
+// The model, its skeleton and its moves come from abang-tapi.glb (scripts/character/build_tapir.py); look.js dresses it
+// (fur, cloth, eyes, lights). This file plays the moves, switches outfits, swings the ears and apron strings with
+// springs.js, and renders the sticker.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { pickTier, createGovernor, wantsAntialias } from '../cafe-3d/perf.js';
-import { MOVES, OUTFITS, ACCESSORIES, SPRING_CHAINS, STICKER, nextMove, springFor } from './character.js';
+import { MOVES, OUTFITS, ACCESSORIES, SPRING_CHAINS, STICKER, FUR_SHELLS, nextMove, springFor } from './character.js';
+import { dressUp, addLights } from './look.js';
 import { createChain, step, drawn } from './springs.js';
 import { canvasToBlob, outline } from './sticker.js';
 
@@ -39,10 +41,8 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
-  scene.environmentIntensity = 0.9;
-  const sun = new THREE.DirectionalLight('#fff4e0', 1.1);
-  sun.position.set(1.5, 3, 2.5);
-  scene.add(sun);
+  scene.environmentIntensity = 0.8;
+  const lights = addLights(scene);
   // a soft contact shadow, painted (no shadow maps)
   const sh = document.createElement('canvas');
   sh.width = sh.height = 128;
@@ -79,15 +79,14 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
     camera.position.set(t.x + d * Math.sin(pol) * Math.sin(az), t.y + d * Math.cos(pol), t.z + d * Math.sin(pol) * Math.cos(az));
   };
 
-  let model = null, mixer = null, current = 'idle', outfitId = OUTFITS[0].id;
-  const actions = {}, parts = {}, mats = {}, chains = [];
+  let model = null, mixer = null, look = null, current = 'idle', outfitId = OUTFITS[0].id;
+  const actions = {}, parts = {}, chains = [];
 
   function applyOutfit() {
     if (!model) return;
     const o = OUTFITS.find((x) => x.id === outfitId) ?? OUTFITS[0];
     for (const name of ACCESSORIES) if (parts[name]) parts[name].visible = o.show.includes(name);
-    mats.apron?.color.set(o.apron);
-    if (o.trim) mats.trim?.color.set(o.trim);
+    look.setOutfit({ apron: o.apron, trim: o.trim });
     wake(0.2);
   }
 
@@ -171,6 +170,7 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
       last = now;
       tick(dt);
       const moved = controls.update();
+      lights.follow(controls.getAzimuthalAngle());
       renderer.render(scene, camera);
       frames++;
       if (model && !shown) {
@@ -234,8 +234,13 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
     model.traverse((o) => {
       if (!o.isMesh) return;
       o.frustumCulled = false; // skinned bounds are from the rest pose; a bow or a wave can leave them
-      for (const name of ['apron', 'trim']) if (o.material?.name === name) mats[name] = o.material;
     });
+    look = dressUp(model, { shells: FUR_SHELLS[tier], msaa: !!renderer.getContext().getContextAttributes()?.antialias });
+    // a phone whose GPU can't compile the look's shaders still gets him, in the model's own plain materials
+    renderer.debug.onShaderError = () => {
+      console.warn('3D character: a shader did not compile here, so the plain look is used');
+      look.plain();
+    };
     for (const name of ACCESSORIES) parts[name] = model.getObjectByName(nodeName(name));
     mixer = new THREE.AnimationMixer(model);
     for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);

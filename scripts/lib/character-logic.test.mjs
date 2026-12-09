@@ -2,7 +2,7 @@
 // canvas into a PNG blob on browsers with and without canvas.toBlob.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nextMove, springFor, SPRING_CHAINS } from '../../demos/character/character.js';
+import { nextMove, springFor, SPRING_CHAINS, FUR_SHELLS, furLength } from '../../demos/character/character.js';
 import { canvasToBlob } from '../../demos/character/sticker.js';
 
 test('a tap starts that move', () => {
@@ -59,4 +59,38 @@ test('without canvas.toBlob, or when it gives nothing, the sticker comes from to
 test('a canvas that cannot be read (a tainted or lost one) rejects instead of saving an empty file', async () => {
   await assert.rejects(canvasToBlob({ toDataURL: () => { throw new Error('SecurityError'); } }));
   await assert.rejects(canvasToBlob({ toDataURL: () => 'data:,' }), /empty/);
+});
+
+test('fur shells: 3 layers on the low tier, 6 on mid, 12 on high', () => {
+  assert.deepEqual(FUR_SHELLS, { low: 3, mid: 6, high: 12 });
+});
+
+// fur length over the body, in the model's rest pose (y up, facing +z): none over the eyes, short under the apron
+const EYES_AT = [[0.105, 1.345, 0.27], [-0.105, 1.345, 0.27]];
+const R = 0.032;
+const APRON = { min: [-0.36, 0.3, -0.34], max: [0.36, 0.65, 0.36] };
+const fur = (p) => furLength(p, EYES_AT, R, APRON);
+
+test('no fur over the eyes, short fur under the apron, full fur elsewhere', () => {
+  assert.equal(fur(EYES_AT[0]), 0);
+  assert.equal(fur([0.105 + 1.5 * R, 1.345, 0.27]), 0, 'within 1.6 eye radii');
+  assert.ok(Math.abs(fur([0, 0.475, 0.33]) - 0.35) < 1e-9, 'apron front');
+  assert.equal(fur([0, 1.3, -0.2]), 1, 'back of the head');
+  assert.equal(fur([0, 0.475, -0.33]), 1, 'his back, behind the apron');
+  assert.equal(fur([0, 1.0, 0.3]), 1, 'chest above the apron');
+});
+
+test('fur length changes smoothly (no jump over 0.5 between points 5 mm apart)', () => {
+  const walk = (from, dir, n) => {
+    let prev = fur(from);
+    for (let i = 1; i <= n; i++) {
+      const now = fur(from.map((v, k) => v + dir[k] * 0.005 * i));
+      assert.ok(Math.abs(now - prev) <= 0.5, `jump ${prev} → ${now} at step ${i} from ${from}`);
+      prev = now;
+    }
+  };
+  walk(EYES_AT[0], [1, 0, 0], 40);
+  walk([0, 0.2, 0.3], [0, 1, 0], 120);
+  walk([0, 0.475, -0.3], [0, 0, 1], 120);
+  walk([-0.5, 0.475, 0.3], [1, 0, 0], 200);
 });

@@ -95,14 +95,16 @@ test('no contact but example.com', () => {
   for (const a of root.querySelectorAll('a[href^="mailto:"]')) assert.match(a.getAttribute('href'), /^mailto:hello@example\.com/);
 });
 
-test('own JS stays small, sets text only, and loads three.js only through view3d.js', () => {
+test('own JS stays small, sets text only, and loads three.js only through view3d.js (and its look.js)', () => {
   const files = readdirSync(dir).filter((f) => f.endsWith('.js'));
   const total = files.reduce((s, f) => s + statSync(`${dir}/${f}`).size, 0);
   assert.ok(total < 150 * 1024, `${total} bytes`);
   for (const f of files) {
     const src = readFileSync(`${dir}/${f}`, 'utf8');
     assert.doesNotMatch(src, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/, f);
-    if (f !== 'view3d.js') assert.doesNotMatch(src, /from ['"]three/, `${f} must work without three.js`);
+    // look.js is part of the 3D view: only view3d.js imports it
+    if (f !== 'view3d.js' && f !== 'look.js') assert.doesNotMatch(src, /from ['"]three/, `${f} must work without three.js`);
+    if (f !== 'view3d.js') assert.doesNotMatch(src, /from ['"]\.\/look\.js/, `${f} must not load the 3D look`);
   }
   const main = readFileSync(`${dir}/main.js`, 'utf8');
   assert.doesNotMatch(main, /^import[^\n]*from ['"]\.\/view3d\.js/m);
@@ -151,4 +153,16 @@ test('a 3D model that never arrives gets its own note', () => {
   const script = root.querySelectorAll('script').find((s) => /__tapirNote/.test(s.text)).text;
   assert.match(script, /load:\s*["'][^"']*model[^"']*["']/);
   assert.match(readFileSync(`${dir}/view3d.js`, 'utf8'), /onError\([^)]*'load'\)/);
+});
+
+test('every own module is preloaded', () => {
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.js'))) {
+    assert.ok(root.querySelector(`link[rel="modulepreload"][href="${f}"]`), `no modulepreload for ${f}`);
+  }
+});
+
+test('a shader a phone cannot compile falls back to plain materials', () => {
+  const view = readFileSync(`${dir}/view3d.js`, 'utf8');
+  assert.match(view, /renderer\.debug\.onShaderError\s*=/);
+  assert.match(view, /onShaderError[\s\S]{0,200}\.plain\(\)/);
 });
