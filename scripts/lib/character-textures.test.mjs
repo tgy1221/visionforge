@@ -1,8 +1,8 @@
 // The character's texture maths (demos/character/textures.js): a seeded random source so every visit draws the same
-// tiles, the copies a mark needs so a tile wraps, a seamless weave, and the iris colours by distance from the pupil.
+// tiles, the copies a mark needs so a tile wraps, and a seamless weave.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rng, wrapCopies, weaveHeight, irisColor } from '../../demos/character/textures.js';
+import { rng, wrapCopies, weaveHeight } from '../../demos/character/textures.js';
 
 test('rng repeats from a seed and stays in [0, 1)', () => {
   const a = rng(42), b = rng(42), c = rng(43);
@@ -36,15 +36,4 @@ test('weave tiles seamlessly and stays in [0, 1]', () => {
   // threads rise and fall: not flat
   const hs = Array.from({ length: 64 }, (_, i) => weaveHeight(i * 4, 7, 256, 16));
   assert.ok(Math.max(...hs) - Math.min(...hs) > 0.5);
-});
-
-const lum = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
-
-test('iris colours: a black pupil, a warm brown iris, a darker outer ring, then the white', () => {
-  assert.ok(irisColor(0.05).every((c) => c < 30), `pupil ${irisColor(0.05)}`);
-  const [r, g, b] = irisColor(0.22);
-  assert.ok(r > g && g > b && r >= 60 && r <= 170, `iris ${[r, g, b]}`);
-  assert.ok(lum(irisColor(0.355)) < lum(irisColor(0.3)), 'the outer ring is darker than the iris inside it');
-  assert.ok(irisColor(0.6).every((c) => c > 180), `white ${irisColor(0.6)}`);
-  for (let t = 0; t <= 1; t += 0.01) assert.ok(irisColor(t).every((c) => Number.isInteger(c) && c >= 0 && c <= 255));
 });

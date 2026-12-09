@@ -1,5 +1,5 @@
 // When Abang Tapi blinks (no DOM, no three.js; scripts/lib/character-blink.test.mjs). From a fixed seed: a blink every
-// 2–6 s, now and then a quick double blink. Each blink shuts the lids in 70 ms and opens them again over 110 ms.
+// 2–6 s, now and then a quick double blink. Each blink shuts the eyes in 70 ms and opens them again over 110 ms.
 import { rng } from './textures.js';
 
 export const BLINK = { close: 0.07, open: 0.11, double: 0.25 };
@@ -18,7 +18,7 @@ export function blinks(seed, until) {
 
 const ease = (x) => x * x * (3 - 2 * x);
 
-// how shut the lids are at time t: 0 open, 1 shut
+// how shut the eyes are at time t: 0 open, 1 shut
 export function closure(t, starts) {
   let lo = 0, hi = starts.length - 1, s = -1;
   while (lo <= hi) { // the last start at or before t

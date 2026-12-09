@@ -141,3 +141,14 @@ with one question, "go live?". Nothing goes to `main` without his yes.
 ## Left to the builder
 Exact shell count and length, braid, velvet and peel patterns, the arm poses inside each count, the Close up framing
 and button copy, the eye size within "big and warm", module names beyond `blink.js`.
+
+## Change after the owner saw it (9 Dec, evening)
+
+The owner found the realistic eyes scary. A look test of darker, bigger versions still felt scary, and he asked for the
+round-1 cartoon eyes back. So goal 4 changes:
+
+- The eyes are the round-1 cartoon eyes: a white, a dark pupil and a shine each, in the model's own colours. There are no
+  eyelids and no iris drawn by the page.
+- He still blinks on the same seeded timing (our call, so he does not look frozen). The eyes ride on the `lids` bone,
+  which stands upright at eye height, and the page squashes them to a thin line.
+- The honest note no longer says the page draws his eyes.

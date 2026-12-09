@@ -95,13 +95,13 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
     if (k >= 1) zoom = null;
   }
 
-  // blinks: the lids bone turns about the model's X axis (through both eye centres), worked out in its own space
+  // blinks: the cartoon eyes squash shut, by scaling the lids bone's y (it stands upright at eye height)
   const BLINKS = blinks(1221, 3600), born = performance.now();
-  const lids = { bone: null, rest: new THREE.Quaternion(), axis: new THREE.Vector3(), q: new THREE.Quaternion() };
+  let lids = null;
   const clockS = () => ((performance.now() - born) / 1000) % 3600;
   function blink() {
-    if (!lids.bone) return;
-    lids.bone.quaternion.copy(lids.rest).multiply(lids.q.setFromAxisAngle(lids.axis, closure(clockS(), BLINKS) * EYES.lidsClosedDeg * DEG));
+    if (!lids) return;
+    lids.scale.y = 1 - (1 - EYES.closedScale) * closure(clockS(), BLINKS);
   }
   // under reduced motion nothing else keeps drawing, so wake for each blink
   let blinkTimer = 0;
@@ -290,12 +290,7 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
     });
     scene.add(model);
     model.updateMatrixWorld(true);
-    lids.bone = model.getObjectByName('lids') ?? null;
-    if (lids.bone) {
-      lids.rest.copy(lids.bone.quaternion);
-      // model X in the bone's own space: W⁻¹·X, with W its rest rotation in the model (the model sits unrotated)
-      lids.axis.set(1, 0, 0).applyQuaternion(lids.bone.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();
-    }
+    lids = model.getObjectByName('lids') ?? null;
     setupSprings();
     applyOutfit();
     if (!reduceMotion) go('wave'); // hello

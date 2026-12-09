@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { readGlb, accessor } from './glb-read.mjs';
 import { poseAt, pointOf } from './glb-pose.mjs';
-import { CLIPS, MOVES, OUTFITS, ACCESSORIES, SPRING_CHAINS, EYES } from '../../demos/character/character.js';
+import { CLIPS, MOVES, OUTFITS, ACCESSORIES, SPRING_CHAINS } from '../../demos/character/character.js';
 
 const FILE = new URL('../../demos/character/abang-tapi.glb', import.meta.url);
 const glb = readGlb(readFileSync(FILE));
@@ -117,24 +117,19 @@ function rigidJoint(name) {
   return joints.size === 1 ? jointNames()[[...joints][0]] : null;
 }
 
-test('eyes carry UVs, with the pupil pole at the front', () => {
-  const ps = prims('eyes');
-  assert.ok(ps.every((p) => p.attributes.TEXCOORD_0 !== undefined), 'eyes have no TEXCOORD_0');
-  // each eye turns a little outward, so compare its two poles: the end at EYES.frontV must face forward (+z)
+test('the eyes are cartoon eyes: a white, a dark pupil and a shine on each side, and no eyelids', () => {
+  assert.equal(nodeByName.get('eyelids'), undefined, 'there should be no eyelids');
   for (const side of [1, -1]) {
-    const ends = { front: [], back: [] };
-    for (const p of ps) {
-      const pos = accessor(glb, p.attributes.POSITION), uv = accessor(glb, p.attributes.TEXCOORD_0);
+    const shades = [];
+    for (const p of prims('eyes')) {
+      const pos = accessor(glb, p.attributes.POSITION), col = accessor(glb, p.attributes.COLOR_0);
+      const k = col.array.length / col.count;
       for (let v = 0; v < pos.count; v++) {
-        if (Math.sign(pos.array[v * 3]) !== side) continue;
-        const d = Math.abs(uv.array[v * 2 + 1] - EYES.frontV);
-        if (d < 0.1) ends.front.push(pos.array[v * 3 + 2]);
-        else if (d > 0.9) ends.back.push(pos.array[v * 3 + 2]);
+        if (Math.sign(pos.array[v * 3]) === side) shades.push((col.array[v * k] + col.array[v * k + 1] + col.array[v * k + 2]) / 3);
       }
     }
-    const mean = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length;
-    assert.ok(ends.front.length && ends.back.length, `eye ${side} has no vertices near its poles`);
-    assert.ok(mean(ends.front) > mean(ends.back) + 0.03, `eye ${side}: the v = ${EYES.frontV} end is not at the front`);
+    assert.ok(shades.some((c) => c > 0.8), `eye ${side} has no white`);
+    assert.ok(shades.some((c) => c < 0.05), `eye ${side} has no dark pupil`);
   }
 });
 
@@ -146,9 +141,17 @@ test('every node has its own name (the page finds parts and bones by name)', () 
   }
 });
 
-test('the eyelids are their own rigid part on a lids bone that no clip keys', () => {
-  assert.ok(nodeByName.get('eyelids')?.mesh !== undefined, 'no mesh node eyelids');
-  assert.equal(rigidJoint('eyelids'), 'lids');
+test('the eyes ride on an upright lids bone at eye height that no clip keys, so the page can squash them to blink', () => {
+  assert.equal(rigidJoint('eyes'), 'lids');
+  const m = poseAt(glb, null, 0).get('lids'), eyeY = pointOf(m, [0, 0, 0])[1];
+  assert.ok(Math.abs(m[5] - 1) < 1e-3 && Math.abs(m[4]) < 1e-3 && Math.abs(m[6]) < 1e-3, 'the lids bone\'s own y axis is not straight up');
+  const ys = [];
+  for (const p of prims('eyes')) {
+    const pos = accessor(glb, p.attributes.POSITION);
+    for (let v = 0; v < pos.count; v++) ys.push(pos.array[v * 3 + 1]);
+  }
+  const mid = (Math.min(...ys) + Math.max(...ys)) / 2;
+  assert.ok(Math.abs(eyeY - mid) < 0.01, `the lids bone is at ${eyeY}, the eyes' middle at ${mid}`);
   for (const a of json.animations) {
     for (const c of a.channels) assert.notEqual(json.nodes[c.target.node].name, 'lids', `${a.name} keys the lids`);
   }

@@ -1,21 +1,21 @@
 // Abang Tapi's look, drawn by the page: fur with a velvet sheen and fur shells for a soft outline, a cotton apron with a
-// stitched café badge and hems, gold braid, a velvet songkok, dimpled oranges, and eyes with an iris and a wet clear
-// coat. The textures come from textures.js (drawn in a canvas at load) and are wrapped on from three sides in the
+// stitched café badge and hems, gold braid, a velvet songkok and dimpled oranges (the cartoon eyes keep the model's own
+// colours). The textures come from textures.js (drawn in a canvas at load) and are wrapped on from three sides in the
 // model's rest pose, so nothing needs unwrapping and they move with him. Also the key and rim lights, which turn with
 // the camera so the rim stays behind him.
 import * as THREE from 'three';
-import { rng, furTile, weaveTile, badgeTile, braidTile, velvetTile, peelTile, irisStrip } from './textures.js';
-import { EYES, furLength } from './character.js';
+import { rng, furTile, weaveTile, badgeTile, braidTile, velvetTile, peelTile } from './textures.js';
+import { furLength } from './character.js';
 
 const SHELL_LEN = 0.012; // the outermost fur layer, in metres from the skin
 const EAR_FUR = 0.5;     // ears are thin: shorter fur
 const DEG = Math.PI / 180;
 const name = (n) => THREE.PropertyBinding.sanitizeNodeName(n);
 
-function tex(canvas, { srgb = false, clamp = false } = {}) {
+function tex(canvas, { clamp = false } = {}) {
   const t = new THREE.CanvasTexture(canvas);
   t.wrapS = t.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
-  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.colorSpace = THREE.NoColorSpace;
   t.anisotropy = 4;
   return t;
 }
@@ -129,22 +129,9 @@ function shell(o, layer, msaa) {
   return mat;
 }
 
-// the eyes: the iris strip in the eyeball's own UVs, a darker band under the upper lid, and a wet clear coat
-function eyeMaterial(iris, centreY, radius) {
-  const mat = new THREE.MeshPhysicalMaterial({ map: iris, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.03 });
-  mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uEyeY: { value: centreY }, uEyeR: { value: radius } });
-    sh.vertexShader = 'varying vec3 vEyePos;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvEyePos = position;');
-    sh.fragmentShader = 'uniform float uEyeY;\nuniform float uEyeR;\nvarying vec3 vEyePos;\n' + sh.fragmentShader.replace('#include <map_fragment>',
-      '#include <map_fragment>\n\tdiffuseColor.rgb *= 1.0 - 0.45 * smoothstep(0.3, 0.62, (vEyePos.y - uEyeY) / uEyeR);');
-  };
-  mat.customProgramCacheKey = () => 'eye';
-  return mat;
-}
-
 const boxOf = (mesh) => new THREE.Box3().setFromBufferAttribute(mesh.geometry.attributes.position);
 
-// the eyes' centres and radius, from the eyeball geometry (one sphere on each side of x = 0)
+// the eyes' centres and half-width, from the eye geometry (one eye on each side of x = 0), so the fur stays clear of them
 function eyesOf(mesh) {
   const pos = mesh.geometry.attributes.position, sides = [new THREE.Box3(), new THREE.Box3()], v = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) sides[v.fromBufferAttribute(pos, i).x > 0 ? 0 : 1].expandByPoint(v);
@@ -169,10 +156,8 @@ export function dressUp(model, { shells, msaa }) {
   const rand = rng(1221);
   const T = {
     fur: tex(furTile(rand)), weave: tex(weaveTile(rand)), braid: tex(braidTile(rand)), velvet: tex(velvetTile(rand)),
-    peel: tex(peelTile(rand)), badge: tex(badgeTile(), { clamp: true }), iris: tex(irisStrip(rand), { srgb: true }),
+    peel: tex(peelTile(rand)), badge: tex(badgeTile(), { clamp: true }),
   };
-  T.iris.wrapT = THREE.ClampToEdgeWrapping;
-  T.iris.flipY = EYES.frontV === 1; // canvas row 0 (the pupil) must land on the front pole's v
 
   const get = (n) => model.getObjectByName(name(n));
   const apronMesh = get('apron'), eyesMesh = get('eyes');
@@ -217,8 +202,6 @@ export function dressUp(model, { shells, msaa }) {
 
   fuzz(dress('body', furMat()), 1);
   for (const side of ['L', 'R']) fuzz(dress(`ear_shape.${side}`, furMat()), EAR_FUR);
-  dress('eyelids', furMat());
-  dress('eyes', eyeMaterial(T.iris, eyes.centres[0][1], eyes.radius));
   dress('apron', apron);
   dress('strings', strings);
   dress('trim', trim);

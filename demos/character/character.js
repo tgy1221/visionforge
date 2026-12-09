@@ -48,9 +48,9 @@ export function nextMove(current, tapped) {
 
 export const STICKER = { name: 'abang-tapi-sticker.png', size: 512 };
 
-// The eyes, as build_tapir.py makes them: `frontV` is the UV v value (as stored in the model file) at each eyeball's
-// front pole, where the pupil is; turning the `lids` bone by `lidsClosedDeg` about its own X axis shuts both lids.
-export const EYES = { frontV: 0, lidsClosedDeg: 115 };
+// The cartoon eyes ride on the `lids` bone, which stands upright at eye height: scaling its y down to `closedScale`
+// squashes both eyes shut for a blink.
+export const EYES = { closedScale: 0.1 };
 
 // fur shells per quality tier: extra see-through layers of the body and ears that make his outline fuzzy
 export const FUR_SHELLS = { low: 3, mid: 6, high: 12 };
