@@ -17,11 +17,11 @@ test('privacy page has both languages', () => {
   const mails = root.querySelectorAll('a[href^="mailto:tguanyuan@gmail.com"]');
   assert.ok(mails.length >= 1, 'the site email as a mailto');
   const text = squash(root.querySelector('body').text);
-  for (const w of ['no analytics', 'cal.com', 'GitHub Pages', 'outside Malaysia', '2 years', '7 years', 'Last updated', 'may set its own cookies', '3D & 4D page', '7 December 2026']) {
+  for (const w of ['no analytics', 'cal.com', 'GitHub Pages', 'outside Malaysia', '2 years', '7 years', 'Last updated', 'may set its own cookies', '3D & 4D page', '9 December 2026', 'OpenStreetMap', 'Nominatim', 'Anthropic', 'free 3D street sample']) {
     assert.ok(text.includes(w), `English text has "${w}"`);
   }
   const msText = squash(ms.text);
-  for (const w of ['Notis Privasi', 'di luar Malaysia']) assert.ok(msText.includes(w), `BM text has "${w}"`);
+  for (const w of ['Notis Privasi', 'di luar Malaysia', '9 Disember 2026', 'sampel jalan 3D percuma', 'Anthropic']) assert.ok(msText.includes(w), `BM text has "${w}"`);
   assert.ok(!squash(parse(read('privacy.html')).querySelector('body').text.replace(ms.text, '')).includes('Notis Privasi'));
 });
 
