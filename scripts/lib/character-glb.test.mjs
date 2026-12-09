@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { readGlb, accessor } from './glb-read.mjs';
-import { CLIPS, MOVES, OUTFITS, ACCESSORIES, SPRING_CHAINS } from '../../demos/character/character.js';
+import { CLIPS, MOVES, OUTFITS, ACCESSORIES, SPRING_CHAINS, EYES } from '../../demos/character/character.js';
 
 const FILE = new URL('../../demos/character/abang-tapi.glb', import.meta.url);
 const glb = readGlb(readFileSync(FILE));
@@ -24,7 +24,7 @@ test('has exactly one skin with at most 32 joints, and at most 8 materials', () 
 
 test('skeleton has every bone the page needs', () => {
   const joints = new Set(jointNames());
-  for (const name of [...SPRING_CHAINS.flat(), 'head', 'hand.L', 'hand.R', 'hips']) {
+  for (const name of [...SPRING_CHAINS.flat(), 'head', 'hand.L', 'hand.R', 'hips', 'lids']) {
     assert.ok(joints.has(name), `missing bone ${name}`);
   }
 });
@@ -99,4 +99,54 @@ test('he stands about 1.6 m tall', () => {
   const pos = json.accessors[prims('body')[0].attributes.POSITION];
   const h = pos.max[1] - pos.min[1];
   assert.ok(h >= 1.4 && h <= 1.9, `${h} m`);
+});
+
+// the one joint a rigid part follows (weight 1 on every vertex), or null if it is blended
+function rigidJoint(name) {
+  const joints = new Set();
+  for (const p of prims(name)) {
+    const w = accessor(glb, p.attributes.WEIGHTS_0), j = accessor(glb, p.attributes.JOINTS_0);
+    for (let v = 0; v < w.count; v++) {
+      let best = 0;
+      for (let k = 1; k < 4; k++) if (w.array[v * 4 + k] > w.array[v * 4 + best]) best = k;
+      if (w.array[v * 4 + best] < 0.99) return null;
+      joints.add(j.array[v * 4 + best]);
+    }
+  }
+  return joints.size === 1 ? jointNames()[[...joints][0]] : null;
+}
+
+test('eyes carry UVs, with the pupil pole at the front', () => {
+  const ps = prims('eyes');
+  assert.ok(ps.every((p) => p.attributes.TEXCOORD_0 !== undefined), 'eyes have no TEXCOORD_0');
+  // each eye turns a little outward, so compare its two poles: the end at EYES.frontV must face forward (+z)
+  for (const side of [1, -1]) {
+    const ends = { front: [], back: [] };
+    for (const p of ps) {
+      const pos = accessor(glb, p.attributes.POSITION), uv = accessor(glb, p.attributes.TEXCOORD_0);
+      for (let v = 0; v < pos.count; v++) {
+        if (Math.sign(pos.array[v * 3]) !== side) continue;
+        const d = Math.abs(uv.array[v * 2 + 1] - EYES.frontV);
+        if (d < 0.1) ends.front.push(pos.array[v * 3 + 2]);
+        else if (d > 0.9) ends.back.push(pos.array[v * 3 + 2]);
+      }
+    }
+    const mean = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length;
+    assert.ok(ends.front.length && ends.back.length, `eye ${side} has no vertices near its poles`);
+    assert.ok(mean(ends.front) > mean(ends.back) + 0.03, `eye ${side}: the v = ${EYES.frontV} end is not at the front`);
+  }
+});
+
+test('lids are their own rigid part on a lids bone that no clip keys', () => {
+  assert.ok(nodeByName.get('lids')?.mesh !== undefined, 'no mesh node lids');
+  assert.equal(rigidJoint('lids'), 'lids');
+  for (const a of json.animations) {
+    for (const c of a.channels) assert.notEqual(json.nodes[c.target.node].name, 'lids', `${a.name} keys the lids`);
+  }
+});
+
+test('feet have their own bones, and there are 28 joints', () => {
+  const joints = jointNames();
+  for (const name of ['foot.L', 'foot.R', 'lids']) assert.ok(joints.includes(name), `missing bone ${name}`);
+  assert.equal(joints.length, 28);
 });

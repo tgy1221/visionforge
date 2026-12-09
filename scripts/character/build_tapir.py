@@ -29,7 +29,7 @@ def lin(c):  # sRGB -> linear for material colours
 
 
 DARK, DARKER, LIGHT, SNOUT = srgb('#3b393e'), srgb('#2c2a2f'), srgb('#ebe8e1'), srgb('#4b3c44')
-EYE_WHITE, PUPIL, SHINE = srgb('#f4f1ea'), srgb('#1b1517'), srgb('#ffffff')
+EYE_WHITE, PUPIL, IRIS, IRIS_RING = srgb('#e9e2d6'), srgb('#0a0707'), srgb('#7a4a28'), srgb('#24150d')
 EAR_RIM, ORANGE, LEAF, SONGKOK = srgb('#d6d1c8'), srgb('#f08a1c'), srgb('#3f7d3a'), srgb('#1d1b20')
 
 
@@ -182,20 +182,6 @@ def sphere(bm, center, half, rot=None, segs=16, rings=10):
 
 parts = {}  # name -> (object, bone)
 
-# eyes: a white, a dark pupil and a shine each, on the head's front surface
-bm = bmesh.new()
-colours = []
-for s in (1, -1):
-    x, z = 0.105 * s, 1.345
-    y = surface(x, z) + 0.012
-    for center, half, rgba in (((x, y, z), (0.042, 0.02, 0.046), EYE_WHITE),
-                               ((x - 0.006 * s, y - 0.014, z - 0.004), (0.026, 0.012, 0.03), PUPIL),
-                               ((x - 0.012 * s, y - 0.024, z + 0.012), (0.008, 0.004, 0.008), SHINE)):
-        colours += [rgba] * len(sphere(bm, Vector(center), half, segs=12, rings=8))
-eyes = new_obj('eyes', bm, MAT_SKIN)
-paint(eyes, colours)
-parts['eyes'] = (eyes, 'head')
-
 # ears: a light rim with a dark inside, tilted out, one mesh per ear so the springs can swing each one
 for side, s in (('L', 1), ('R', -1)):
     bm = bmesh.new()
@@ -227,6 +213,47 @@ def strip(bm, rows):
             bm.faces.new((r0[j], r0[j + 1], r1[j + 1], r1[j]))
     return grid
 
+
+# eyes: one round eyeball each, its pole (where the pupil is) facing forward and a little outward, set into the head so
+# about 40 % shows. UVs go round that pole, so the page can paint the iris as rings; vertex colours give a plain iris
+# for other 3D apps. Above each, an upper lid: a skin part-shell that the `lids` bone turns down to blink.
+EYE_R, EYE_OUT = 0.032, math.radians(15)
+IRIS_RINGS = ((0.11, PUPIL), (0.34, IRIS), (0.37, IRIS_RING), (2.0, EYE_WHITE))  # r = angle from the front pole / pi
+eye_centres = []
+bm = bmesh.new()
+uv_layer = bm.loops.layers.uv.verify()
+colours = []
+for s in (1, -1):
+    x, z = 0.105 * s, 1.345
+    fwd = Vector((math.sin(EYE_OUT) * s, -math.cos(EYE_OUT), 0))
+    centre = Vector((x, surface(x, z), z)) - fwd * (0.2 * EYE_R)
+    eye_centres.append(centre)
+    turn = Vector((0, 0, 1)).rotation_difference(fwd).to_matrix().to_4x4()
+    geom = bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=16, radius=EYE_R, calc_uvs=True,
+                                     matrix=Matrix.Translation(centre) @ turn)
+    for v in geom['verts']:
+        r = (v.co - centre).angle(fwd) / math.pi
+        colours.append(next(c for edge, c in IRIS_RINGS if r < edge))
+eyes = new_obj('eyes', bm, MAT_SKIN)
+paint(eyes, colours)
+parts['eyes'] = (eyes, 'head')
+
+LID_FROM, LID_TO, LID_ACROSS = math.radians(40), math.radians(200), math.radians(80)
+bm = bmesh.new()
+for s, centre in zip((1, -1), eye_centres):
+    fwd = Vector((math.sin(EYE_OUT) * s, -math.cos(EYE_OUT), 0))
+    up = Vector((0, 0, 1))
+    right = fwd.cross(up).normalized()
+    rows = []
+    for i in range(9):
+        th = LID_FROM + (LID_TO - LID_FROM) * i / 8
+        rows.append([centre + (math.cos(ph) * (math.cos(th) * fwd + math.sin(th) * up) + math.sin(ph) * right) * EYE_R * 1.06
+                     for ph in (-LID_ACROSS + 2 * LID_ACROSS * j / 8 for j in range(9))])
+    strip(bm, rows)
+bmesh.ops.solidify(bm, geom=[f for f in bm.faces], thickness=0.004)
+lids = new_obj('lids', bm, MAT_SKIN)
+paint(lids, [DARK] * len(lids.data.vertices))
+parts['lids'] = (lids, 'lids')
 
 def panel_rows(z_top, z_bottom, half_angle, grow, nr=7, nc=13):
     rows = []
@@ -325,13 +352,16 @@ bone('chest', (0, 0, 0.88), (0, 0, 1.06), 'spine')
 bone('neck', (0, 0, 1.06), (0, -0.02, 1.16), 'chest')
 bone('head', (0, -0.02, 1.16), (0, -0.02, 1.50), 'neck')
 bone('snout', (0, -0.22, 1.26), (0, -0.45, 1.10), 'head')
+LIDS_AT = (eye_centres[0] + eye_centres[1]) / 2  # turning about X here swings both lids round their eyes
+bone('lids', LIDS_AT, LIDS_AT + Vector((0, 0, 0.05)), 'head', False)
 for side, s in (('L', 1), ('R', -1)):
     bone(f'ear.{side}', (0.16 * s, 0.01, 1.48), (0.20 * s, 0.01, 1.63), 'head', False)
     bone(f'upper_arm.{side}', (0.27 * s, 0, 1.0), (0.45 * s, -0.015, 0.81), 'chest')
     bone(f'lower_arm.{side}', (0.45 * s, -0.015, 0.81), (0.60 * s, -0.03, 0.64), f'upper_arm.{side}')
     bone(f'hand.{side}', (0.60 * s, -0.03, 0.64), (0.68 * s, -0.045, 0.53), f'lower_arm.{side}')
     bone(f'upper_leg.{side}', (0.16 * s, 0, 0.44), (0.16 * s, -0.01, 0.22), 'hips')
-    bone(f'lower_leg.{side}', (0.16 * s, -0.01, 0.22), (0.16 * s, -0.03, 0.02), f'upper_leg.{side}')
+    bone(f'lower_leg.{side}', (0.16 * s, -0.01, 0.22), (0.16 * s, -0.03, 0.10), f'upper_leg.{side}')
+    bone(f'foot.{side}', (0.16 * s, -0.03, 0.10), (0.16 * s, -0.17, 0.04), f'lower_leg.{side}')
     pts = chains[side]
     for i in range(3):
         bone(f'string.{side}.{i + 1}', pts[i], pts[i + 1], 'hips' if i == 0 else f'string.{side}.{i}', False)
@@ -396,7 +426,7 @@ pb = rig.pose.bones
 for p in pb:
     p.rotation_mode = 'QUATERNION'
 SPRINGS = {n for n in BONES if n.startswith(('ear.', 'string.'))}
-KEYED = [n for n in BONES if n not in SPRINGS and n != 'root']
+KEYED = [n for n in BONES if n not in SPRINGS and n not in ('root', 'lids')]  # the page drives springs and blinks
 REST = {n: rig.data.bones[n].matrix_local.to_3x3() for n in BONES}
 Y = Vector((0, 1, 0))
 
