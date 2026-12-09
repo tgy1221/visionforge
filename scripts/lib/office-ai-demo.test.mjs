@@ -43,3 +43,102 @@ test('line ids are unique, and the invoice switch hides the invoice', () => {
   assert.equal(files().length, 4);
   assert.throws(() => line('prices', 'nope'));
 });
+
+// ---- Task 2: the answer engine ----
+import { answer, chips, CLINICAL_TEXT, NOT_FOUND_TEXT } from '../../demos/office-ai/engine.js';
+
+const nums = (s) => new Set(String(s).match(/\d+(?:\.\d+)?/g) ?? []);
+const cited = (a) => a.lines.map((id) => line(a.source, id)).join(' ');
+const ASKED = [
+  ...chips().map((c) => c.ask), 'how much is a filling', 'scaling cost', 'price list', 'when do we close',
+  'can patients pay by card?', 'draft a reply about cancelling', 'balas dalam BM: pesakit lewat', 'steriliser log',
+  'when is the invoice due?', 'cuti sakit macam mana?', 'reply to a patient asking the whitening price',
+];
+
+test('the four suggestions, in order', () => {
+  assert.deepEqual(chips().map((c) => c.label), [
+    'What do we charge for whitening?', 'Reply in BM: a patient asks if we open on Sunday', 'Summarise the leave rules', 'Read the supplier invoice',
+  ]);
+  for (const c of chips()) assert.equal(c.ask, c.label);
+});
+
+test('each suggestion gets its kind of answer', () => {
+  const [w, bm, leave, inv] = chips().map((c) => answer(c.ask));
+  assert.deepEqual([w.kind, w.source, w.lines], ['answer', 'prices', ['p-whitening', 'p-confirm']]);
+  assert.match(w.text, /RM 600/);
+  assert.deepEqual([bm.kind, bm.source], ['draft', 'policies']);
+  assert.match(bm.text, /Ahad/);
+  assert.deepEqual([leave.kind, leave.source, leave.text.split('\n').length], ['answer', 'handbook', 3]);
+  assert.equal(inv.kind, 'table');
+  assert.deepEqual(inv.rows.find((r) => r[0] === 'Total'), ['Total', 'RM 710.00']);
+  assert.deepEqual(inv.rows.find((r) => r[0] === 'Supplier'), ['Supplier', 'Bekalan Contoh Sdn Bhd']);
+});
+
+test('guard: every number and weekday in an answer is in the lines it cites', () => {
+  for (const q of ASKED) {
+    const a = answer(q);
+    assert.ok(a.source && a.lines.length, q);
+    const have = nums(cited(a));
+    for (const n of nums(a.text + ' ' + (a.rows ?? []).flat().join(' '))) assert.ok(have.has(n), `${q}: ${n}`);
+    for (const d of a.text.match(/\b\w+day\b/g) ?? []) assert.ok(cited(a).includes(d.replace(/s$/, '')), `${q}: ${d}`);
+  }
+});
+
+test('replies meant for patients never carry a price', () => {
+  for (const q of ASKED) {
+    const a = answer(q);
+    if (a.kind === 'draft') assert.doesNotMatch(a.text, /RM\s?\d/, q);
+  }
+  const p = answer('reply to a patient asking the whitening price');
+  assert.equal(p.kind, 'answer');
+  assert.doesNotMatch(p.text, /RM\s?\d/);
+  assert.deepEqual(p.lines, ['p-confirm']);
+});
+
+test('medical questions go to the dentists', () => {
+  for (const q of ['is my tooth infected?', 'which antibiotic should the patient take?', 'does whitening hurt?', 'patient has a swollen gum, what is it?']) {
+    assert.deepEqual(answer(q), { kind: 'clinical', text: CLINICAL_TEXT, source: null, lines: [] }, q);
+  }
+  assert.equal(CLINICAL_TEXT, "That's a question for the dentists. The assistant doesn't give medical advice.");
+});
+
+test('not in the files: never a guess (Review Focus 4)', () => {
+  assert.equal(NOT_FOUND_TEXT, "I can't find that in the clinic's files. Ask the clinic manager.");
+  for (const q of ["What is Nurul's salary?", "What is Ahmad's phone number?", 'patient record for Siti', 'Do we sell braces?', 'parking', 'what time is lunch', 'pukul berapa rehat?', 'x'.repeat(300)]) {
+    assert.deepEqual(answer(q), { kind: 'notfound', text: NOT_FOUND_TEXT, source: null, lines: [] }, q);
+  }
+});
+
+test('empty, punctuation or a greeting gets a prompt', () => {
+  for (const q of ['', '   ', '???', 'hi', 'Hello!']) assert.equal(answer(q).kind, 'prompt', JSON.stringify(q));
+  assert.equal(answer('hi, what do we charge for whitening?').source, 'prices');
+  assert.equal(answer('can I apply for leave later?').source, 'handbook');
+});
+
+test('noisy and mixed-language input (Review Focus 2)', () => {
+  for (const q of ['WHITENING PRICE??', 'whitening 🙂 how much', 'berapa harga whitening?']) {
+    assert.deepEqual(answer(q).lines, ['p-whitening', 'p-confirm'], q);
+  }
+  assert.deepEqual(answer('price list').lines, ['p-checkup', 'p-fillings', 'p-whitening', 'p-confirm']);
+});
+
+test('Malay words that collide (Review Focus 3)', () => {
+  assert.deepEqual(answer('cuti sakit macam mana?').lines, ['h-mc']);
+  assert.deepEqual(answer('buka cuti umum?').lines, ['o-hours', 'o-closed']);
+  assert.deepEqual(answer('pukul berapa buka?').lines, ['o-hours', 'o-closed']);
+  assert.deepEqual(answer('berapa hari cuti tahunan?').lines, ['h-leave', 'h-apply', 'h-mc']);
+  assert.doesNotMatch(answer('which is the closest branch').text, /Monday/);
+});
+
+test('the switches: no BM, no invoice', () => {
+  const off = { bm: false, invoice: false };
+  assert.deepEqual(chips(off).map((c) => c.label), [
+    'What do we charge for whitening?', 'Draft a reply: a patient asks if we open on Sunday', 'Summarise the leave rules',
+  ]);
+  const d = answer('Reply in BM: a patient asks if we open on Sunday', off);
+  assert.equal(d.kind, 'draft');
+  assert.match(d.text, /Sunday/);
+  assert.doesNotMatch(d.text, /Ahad/);
+  assert.equal(answer('Read the supplier invoice', off).kind, 'notfound');
+  assert.doesNotMatch(answer('', off).text, /invoice/);
+});
