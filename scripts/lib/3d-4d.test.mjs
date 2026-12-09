@@ -93,15 +93,38 @@ test('research clips are light: muted, inline, not preloaded, with posters and a
   }
 });
 
-test('every mailto goes to Yuan with the 3D & 4D subject and the outline', () => {
-  const hrefs = root.querySelectorAll('a[href^="mailto:"]').map((a) => a.getAttribute('href'));
-  assert.ok(hrefs.length >= 4);
-  for (const href of hrefs) {
-    const u = new URL(href);
-    assert.equal(u.pathname, 'tguanyuan@gmail.com');
+const FREE_SAMPLE = 'Enquiry: Free 3D street sample';
+test('every mailto goes to Yuan with the 3D & 4D subject and the outline, except the one free-sample mailto', () => {
+  const urls = root.querySelectorAll('a[href^="mailto:"]').map((a) => new URL(a.getAttribute('href')));
+  const enquiries = urls.filter((u) => u.searchParams.get('subject') !== FREE_SAMPLE);
+  assert.ok(enquiries.length >= 4);
+  for (const u of urls) assert.equal(u.pathname, 'tguanyuan@gmail.com');
+  for (const u of enquiries) {
     assert.equal(u.searchParams.get('subject'), 'Enquiry: 3D & 4D');
     assert.match(u.searchParams.get('body'), /Business name:[\s\S]*What you need:[\s\S]*By when:[\s\S]*Rough budget:/);
   }
+  const samples = urls.filter((u) => u.searchParams.get('subject') === FREE_SAMPLE);
+  assert.equal(samples.length, 1);
+  assert.equal(samples[0].searchParams.get('body'), "Hi Vision Forge,\r\n\r\nBusiness name:\r\nPlace or address:\r\nWhat it's for:\r\nBy when:\r\n\r\nThanks!");
+});
+
+test('the districts strip: poster, link, honest line, and no 3D loaded here', () => {
+  const strip = root.querySelector('[data-districts]');
+  assert.ok(strip, 'a [data-districts] strip');
+  const img = strip.querySelector('img');
+  assert.equal(img.getAttribute('src'), 'demos/districts/poster.webp');
+  assert.equal(img.getAttribute('width'), '640');
+  assert.equal(img.getAttribute('height'), '400');
+  assert.equal(img.getAttribute('loading'), 'lazy');
+  assert.ok(img.getAttribute('alt').includes('Merdeka 118'));
+  const link = strip.querySelector('a[href="demos/districts/"]');
+  assert.equal(link.text.trim(), 'See it in 3D →');
+  assert.equal(link.getAttribute('target'), '_blank');
+  assert.equal(link.getAttribute('rel'), 'noopener noreferrer');
+  assert.ok(strip.querySelector('a[href*="Free%203D%20street%20sample"]').text.includes('Get your street free'));
+  assert.ok(strip.text.includes('See a real district in 3D'));
+  assert.ok(strip.text.includes('Heights are partly guessed.'));
+  for (const sc of root.querySelectorAll('script')) assert.doesNotMatch((sc.getAttribute('src') ?? '') + sc.text, /districts/);
 });
 
 test('published, in the sitemap, and linked from the home page', () => {
