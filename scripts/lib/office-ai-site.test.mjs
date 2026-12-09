@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parse } from 'node-html-parser';
 import { tierOnePackages } from './contact-rules.mjs';
+import { SHOW } from '../../demos/office-ai/files.js';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const t = (n) => n.text.replace(/\s+/g, ' ').trim();
@@ -32,7 +33,8 @@ test('the card sits just before Growth Kit', () => {
 
 test('no weekly check, remote fixes, platform promises or brands for office AI', () => {
   const office = t(root.querySelector('[data-care-office-ai]'));
-  assert.equal(office, 'Office AI: RM 300 a month. Each month we check it, and fix what needs fixing, in a screen share you start or on a visit. We keep no access to your computer in between.');
+  // The spec's model: a monthly check and updates with the office's OK, by screen share or a visit when needed. No "fix".
+  assert.equal(office, 'Office AI: RM 300 a month. Each month we check it and install updates with your OK, in a screen share you start, or on a visit when needed. We keep no access to your computer in between.');
   for (const s of [t(card), office]) assert.doesNotMatch(s, /weekly|remote|WhatsApp, Meta|GPT|Claude|Gemini|Llama|Mac ?mini|MacBook|NVIDIA/i);
   const lis = root.querySelector('[data-care-plan]').querySelectorAll('li').map(t);
   for (const re of [/weekly check/, /WhatsApp, Meta or browsers/]) assert.match(lis.find((l) => re.test(l)), /\(not for office AI\)$/);
@@ -70,4 +72,25 @@ test('the clinic demo links to the office assistant and still shows no prices', 
   const clinic = parse(read('demos/clinic/index.html'));
   assert.ok(clinic.querySelector('a[href="../office-ai/"]'));
   assert.doesNotMatch(clinic.querySelector('body').text, /RM\s?\d/);
+});
+
+// Each waiting claim has one switch (files.js SHOW). Turning it off must not leave page copy promising it.
+export function copyAgainstSwitches(show, read) {
+  const texts = [
+    ['demos/office-ai/index.html', parse(read('demos/office-ai/index.html'))],
+    ['small-business.html', parse(read('small-business.html'))],
+    ['clinics.html', parse(read('clinics.html'))],
+  ].flatMap(([file, r]) => r.querySelectorAll('p').map(t).filter((s) => s.includes('"Show where"')).map((s) => [file, s]));
+  const problems = [];
+  for (const [file, s] of texts) {
+    if (!show.invoice && /invoice/i.test(s)) problems.push(`${file}: mentions the invoice`);
+    if (!show.bm && /Bahasa|\bBM\b/.test(s)) problems.push(`${file}: mentions Bahasa Malaysia`);
+  }
+  return { count: texts.length, problems };
+}
+
+test('the demo copy promises only what the switches show', () => {
+  const { count, problems } = copyAgainstSwitches(SHOW, read);
+  assert.equal(count, 3, 'the demo lede and the two demo cards');
+  assert.deepEqual(problems, []);
 });
