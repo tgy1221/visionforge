@@ -142,3 +142,13 @@ test('the switches: no BM, no invoice', () => {
   assert.equal(answer('Read the supplier invoice', off).kind, 'notfound');
   assert.doesNotMatch(answer('', off).text, /invoice/);
 });
+
+// ---- Task 3: the invoice drawing ----
+import { invoiceSvg } from '../../demos/office-ai/invoice.js';
+
+test('the invoice drawing is labelled, made up, and marks only the cited lines', () => {
+  const svg = invoiceSvg(INVOICE, ['i-total', 'i-due']);
+  for (const s of ['role="img"', '<title', 'Bekalan Contoh Sdn Bhd', 'BC-1207', 'RM 710.00', '31 Dec 2026', 'made-up invoice']) assert.ok(svg.includes(s), s);
+  assert.deepEqual([...svg.matchAll(/class="mark" data-line="([^"]+)"/g)].map((m) => m[1]), ['i-total', 'i-due']);
+  assert.doesNotMatch(invoiceSvg(), /class="mark"/);
+});

@@ -32,7 +32,7 @@ export const site = {
     ['blog/index.html', 'weekly', '0.9'],
     ['blog/*.html', 'monthly', '0.8'],
   ],
-  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/clinic/treatments.html', 'demos/clinic/dentists.html', 'demos/clinic/new-patients.html', 'demos/clinic/book.html', 'demos/ads/index.html', 'demos/shop/index.html', 'demos/cafe-3d/index.html', 'demos/teh-tarik/index.html', 'demos/rainy-night/index.html', 'demos/configurator/index.html', 'demos/whatsapp/index.html', 'demos/app/index.html', 'demos/app/expo/index.html', 'demos/inspection/index.html', 'demos/growth/index.html', 'demos/districts/index.html', 'demos/character/index.html'],
+  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/clinic/treatments.html', 'demos/clinic/dentists.html', 'demos/clinic/new-patients.html', 'demos/clinic/book.html', 'demos/ads/index.html', 'demos/shop/index.html', 'demos/cafe-3d/index.html', 'demos/teh-tarik/index.html', 'demos/rainy-night/index.html', 'demos/configurator/index.html', 'demos/whatsapp/index.html', 'demos/app/index.html', 'demos/app/expo/index.html', 'demos/inspection/index.html', 'demos/growth/index.html', 'demos/districts/index.html', 'demos/character/index.html', 'demos/office-ai/index.html'],
 
   // Honesty labels: text each page must contain.
   labelled: {
@@ -64,6 +64,7 @@ export const site = {
     'demos/character/index.html': ['made-up business', 'no AI image tool'],
     // The WhatsApp demo's bot is scripted, not AI.
     'demos/whatsapp/index.html': ['made-up business', 'scripted demo'],
+    'demos/office-ai/index.html': ['made-up business', 'scripted demo', 'No AI runs on this page'],
     // The mobile app demo page and the Kopi Contoh app's web build it shows.
     'demos/app/index.html': ['made-up business', 'demo app'],
     'demos/app/expo/index.html': ['made-up business', 'demo app'],
