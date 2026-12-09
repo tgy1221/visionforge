@@ -33,6 +33,7 @@ function to2d(kind, err) {
   tapir = null;
   window.__tapir3d = 'off';
   view.classList.remove('is-3d');
+  $('#tapir-3d').setAttribute('aria-hidden', 'true');
   controls.setReady(false);
   controls.showMove('idle');
   window.__tapirNote?.(kind);
@@ -51,11 +52,12 @@ async function start3d() {
     onFirstFrame() {
       window.__tapir3d = 'on';
       view.classList.add('is-3d');
+      $('#tapir-3d').removeAttribute('aria-hidden');
       $('#view-note').hidden = true;
       controls.setReady(true);
     },
     onMove: (id) => controls.showMove(id),
-    onError: (err) => to2d('lost', err),
+    onError: (err, kind = 'lost') => to2d(kind, err),
   });
   tapir.setOutfit(controls.state.outfit);
 }

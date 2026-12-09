@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createChain, step, positions } from '../../demos/character/springs.js';
+import { createChain, step, positions, drawn } from '../../demos/character/springs.js';
 
 const H = 1 / 60;
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -77,3 +77,33 @@ test('small frame times add up: two 1/120 s steps equal one 1/60 s step', () => 
   step(b, moved, H);
   positions(a).forEach((p, i) => assert.ok(dist(p, positions(b)[i]) < 1e-9, `point ${i}`));
 });
+
+test('what is drawn starts where the chain is', () => {
+  assert.deepEqual(drawn(createChain({ points: hanging() })), hanging());
+});
+
+// Browsers round frame times (to 0.1 ms or 1 ms), so a 60 Hz screen gives 16.6, 16.7, 16.7 ms, and a 120 Hz screen
+// half that. With fixed 1/60 s steps some frames then take no step and the next takes two, unless what is drawn sits
+// between the last two steps.
+for (const [hz, round] of [[60, 0.1], [60, 1], [120, 0.1], [144, 1]]) {
+  test(`what is drawn moves smoothly on every frame at ${hz} Hz with frame times rounded to ${round} ms`, () => {
+    const chain = createChain({ points: hanging(), gravity: [0, 0, 0] });
+    const speed = 0.3; // the body walks sideways at 0.3 m/s
+    let last = 0, x = 0;
+    const moves = [];
+    let prevTail = drawn(chain)[3][0];
+    for (let k = 1; k <= 240; k++) {
+      const now = Math.round((k * 1000) / hz / round) * round; // a rounded frame time in ms
+      const dt = (now - last) / 1000;
+      last = now;
+      x += speed * dt;
+      step(chain, hanging().map(([px, py, pz]) => [px + x, py, pz]), dt);
+      const tail = drawn(chain)[3][0];
+      if (k > 120) moves.push(tail - prevTail); // once the swing has settled into the walk
+      prevTail = tail;
+    }
+    const mean = moves.reduce((a, b) => a + b, 0) / moves.length;
+    assert.ok(Math.abs(mean - speed / hz) < 0.2 * (speed / hz), `mean move ${mean}`);
+    for (const m of moves) assert.ok(m > 0.5 * mean && m < 1.5 * mean, `a frame moved ${(m / mean).toFixed(2)}x the mean`);
+  });
+}

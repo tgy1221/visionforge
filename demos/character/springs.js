@@ -56,3 +56,13 @@ export function step(chain, targets, dt) {
 }
 
 export const positions = (chain) => chain.p.map((v) => [...v]);
+
+// What to draw: the points between the last two steps, as far along as the time left over. Browsers round frame times,
+// so with fixed steps some frames take no step and the next takes two; drawing in between keeps the swing smooth.
+export function drawn(chain) {
+  const a = Math.min(1, chain.time / H);
+  return chain.p.map((v, i) => {
+    const b = chain.prev[i];
+    return [b[0] + (v[0] - b[0]) * a, b[1] + (v[1] - b[1]) * a, b[2] + (v[2] - b[2]) * a];
+  });
+}

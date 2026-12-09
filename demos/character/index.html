@@ -68,6 +68,9 @@
     .help { margin-top: 6px; font-size: 13px; color: var(--muted); }
     #sticker-note:empty { display: none; }
     #sticker-note { margin-top: 6px; font-size: 13px; font-weight: 700; }
+    /* a checkerboard shows the see-through background */
+    #sticker-preview { display: block; margin-top: 10px; width: 160px; height: 160px; border-radius: 12px;
+      background: repeating-conic-gradient(#e9e1d4 0 25%, #fbf7f0 0 50%) 0 0 / 16px 16px; }
     .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 999px;
       background: var(--bean); color: var(--cream); font-weight: 700; text-decoration: none; white-space: nowrap; }
     .btn:hover { background: var(--pandan); }
@@ -82,8 +85,14 @@
     .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
     footer { padding: 26px 0 32px; font-size: 13px; color: var(--muted); }
 
-    /* a phone on its side is too short for a sticky view */
-    @media (max-height: 500px) and (max-width: 879px) { #view { position: relative; height: 70vh; } }
+    /* a phone on its side: two columns, so he stays in view beside the moves (the banner scrolls away) */
+    @media (min-width: 540px) and (max-width: 879px) and (max-height: 500px) {
+      .layout { grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr); }
+      #view { position: sticky; top: 0; height: 100dvh; min-height: 0; }
+      #panel { padding: 18px 22px 0; }
+    }
+    /* a window that is both narrow and short: too short for a sticky view */
+    @media (max-width: 539px) and (max-height: 500px) { #view { position: relative; height: 70vh; } }
     @media (min-width: 880px) {
       .demo-banner { position: sticky; top: 0; }
       .layout { grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr); }
@@ -133,7 +142,7 @@
 
   <div class="layout">
     <div id="view">
-      <canvas id="tapir-3d" role="img" aria-label="Abang Tapi, the café's tapir barista, in 3D, wearing the outfit you picked and doing the move you tapped. Drag to turn him, pinch or scroll to zoom."></canvas>
+      <canvas id="tapir-3d" aria-hidden="true" role="img" aria-label="Abang Tapi, the café's tapir barista, in 3D, wearing the outfit you picked and doing the move you tapped. Drag to turn him, pinch or scroll to zoom."></canvas>
       <img id="poster" src="poster.webp" width="640" height="400" alt="Abang Tapi, a grey and white tapir barista in a green apron, waving hello" />
       <p id="hint">Drag to turn him</p>
       <p id="view-note" role="status" hidden></p>
@@ -166,6 +175,7 @@
           <button class="btn" type="button" id="sticker" aria-describedby="sticker-help">Save a sticker</button>
           <p class="help" id="sticker-help">A square PNG with a see-through background, of his pose and outfit right now. It's made in your browser.</p>
           <p id="sticker-note" aria-live="polite"></p>
+          <img id="sticker-preview" width="160" height="160" alt="Your sticker: Abang Tapi in the pose and outfit you picked, on a see-through background" hidden />
         </div>
       </fieldset>
 
@@ -197,6 +207,7 @@
       var notes = {
         none: "3D can't run on this browser, so this is a picture of Abang Tapi.",
         lost: 'The 3D view stopped, so this is a picture of Abang Tapi.',
+        load: 'The 3D model did not load, so this is a picture of Abang Tapi.',
         slow: 'Abang Tapi is taking a while to load. This picture shows him meanwhile.',
         broken: "This demo couldn't start on this browser."
       };

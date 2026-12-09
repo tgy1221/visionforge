@@ -3,7 +3,7 @@
 #   nice -n 15 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -t 2 \
 #     --python scripts/character/build_tapir.py -- demos/character/abang-tapi.glb
 #
-# Blender 4.3, headless, a few seconds, about 300 MB. Nothing is rendered or baked. Steps: a soft body from metaballs
+# Blender 4.3, headless, a few seconds, about 400 MB. Nothing is rendered or baked. Steps: a soft body from metaballs
 # -> one mesh -> clean quads (QuadriFlow) -> the tapir pattern as vertex colours -> eyes, ears, apron, festive parts
 # -> a skeleton with automatic weights (rigid parts get one bone each) -> four keyframed moves -> GLB.
 # Blender's axes: Z is up and he faces -Y, so his left is +X. The glTF export turns this into Y up, facing +Z.

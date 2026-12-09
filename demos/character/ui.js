@@ -4,15 +4,13 @@ import { STICKER } from './character.js';
 
 const $ = (s) => document.querySelector(s);
 
-function save(blob, name) {
-  const url = URL.createObjectURL(blob);
+function download(url, name) {
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
   document.body.append(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 export function createControls({ onMove, onOutfit, onSticker }) {
@@ -21,6 +19,8 @@ export function createControls({ onMove, onOutfit, onSticker }) {
   const radios = [...document.querySelectorAll('input[name="outfit"]')];
   const sticker = $('#sticker');
   const stickerNote = $('#sticker-note');
+  const preview = $('#sticker-preview');
+  let shown = null; // the sticker's object URL, kept while it is on the page
   // a browser may bring back the last choice on Back, so read it rather than assume the first
   const state = { move: 'idle', outfit: (radios.find((r) => r.checked) ?? radios[0]).value };
 
@@ -40,8 +40,14 @@ export function createControls({ onMove, onOutfit, onSticker }) {
     sticker.setAttribute('aria-busy', 'true');
     stickerNote.textContent = 'Making your sticker…';
     try {
-      save(await onSticker(), STICKER.name);
-      stickerNote.textContent = `Saved as ${STICKER.name}.`;
+      const url = URL.createObjectURL(await onSticker());
+      download(url, STICKER.name);
+      // some browsers (in-app ones in social apps) drop downloads, so it also shows here to press and hold
+      preview.src = url;
+      preview.hidden = false;
+      if (shown) URL.revokeObjectURL(shown);
+      shown = url;
+      stickerNote.textContent = `Your sticker is ready (${STICKER.name}). If it did not download, press and hold it, or right-click it, to save it.`;
     } catch (err) {
       console.warn('sticker:', err);
       stickerNote.textContent = "Sorry, the sticker couldn't be made on this browser.";

@@ -7,7 +7,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { pickTier, createGovernor, wantsAntialias } from '../cafe-3d/perf.js';
 import { MOVES, OUTFITS, ACCESSORIES, SPRING_CHAINS, STICKER, nextMove, springFor } from './character.js';
-import { createChain, step } from './springs.js';
+import { createChain, step, drawn } from './springs.js';
 import { canvasToBlob, outline } from './sticker.js';
 
 const DEG = Math.PI / 180;
@@ -108,7 +108,7 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
   }
 
   // --- springs: each chain's points follow where the animation puts its bones, then the bones turn to point at them
-  const v = new THREE.Vector3(), w = new THREE.Vector3(), u = new THREE.Vector3(), q = new THREE.Quaternion(), pq = new THREE.Quaternion();
+  const v = new THREE.Vector3(), w = new THREE.Vector3(), u = new THREE.Vector3(), q = new THREE.Quaternion(), pq = new THREE.Quaternion(), pqi = new THREE.Quaternion();
   function setupSprings() {
     for (const names of SPRING_CHAINS) {
       const bones = names.map((n) => model.getObjectByName(nodeName(n)));
@@ -127,15 +127,16 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
       v.copy(c.tips.at(-1)).applyMatrix4(c.bones.at(-1).matrixWorld).toArray(c.points.at(-1));
       if (!c.sim) c.sim = createChain({ points: c.points, stiffness: c.s.stiffness, damping: c.s.damping, gravity: c.s.gravity });
       step(c.sim, c.points, dt);
+      const pts = drawn(c.sim); // between the last two fixed steps, so the swing moves on every frame
       c.bones.forEach((b, i) => {
         b.updateWorldMatrix(true, false);
         const head = b.getWorldPosition(v);
         const now = w.copy(c.tips[i]).applyMatrix4(b.matrixWorld).sub(head).normalize();
-        const want = u.fromArray(c.sim.p[i + 1]).sub(head).normalize();
+        const want = u.fromArray(pts[i + 1]).sub(head).normalize();
         q.setFromUnitVectors(now, want);
         b.parent.getWorldQuaternion(pq);
         // turn in world space, written in the parent's space: local' = parent⁻¹ · turn · parent · local
-        b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq));
+        b.quaternion.premultiply(pqi.copy(pq).invert().multiply(q).multiply(pq));
         b.updateWorldMatrix(false, true);
       });
     }
@@ -153,7 +154,8 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
   let queued = false, frames = 0, dead = false, shown = false, onScreen = true, last = 0, awakeUntil = 0;
   const animating = () => model && (!reduceMotion || current !== 'idle' || performance.now() < awakeUntil);
   const request = () => {
-    if (queued || dead || document.hidden || !onScreen) return;
+    // the first frame draws even off screen (a page brought back scrolled down), so the controls switch on
+    if (queued || dead || document.hidden || (shown && !onScreen)) return;
     queued = true;
     requestAnimationFrame(frame);
   };
@@ -183,25 +185,34 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
       if (moved || animating()) request();
       else last = 0; // the next frame starts fresh instead of counting the pause
     } catch (err) {
-      dead = true;
-      onError(err);
+      if (stop()) onError(err);
     }
+  }
+  // stop for good: free the GPU and the listeners (the page shows the poster); false if it had already stopped
+  function stop(lost = false) {
+    if (dead) return false;
+    dead = true;
+    controls.dispose();
+    seen.disconnect();
+    sized.disconnect();
+    renderer.dispose();
+    if (!lost) renderer.forceContextLoss();
+    return true;
   }
   controls.addEventListener('change', request);
   document.addEventListener('visibilitychange', () => {
     last = 0;
     request();
   });
-  new IntersectionObserver((entries) => {
+  const seen = new IntersectionObserver((entries) => {
     onScreen = entries.at(-1).isIntersecting;
     last = 0;
     request();
-  }).observe(canvas);
+  });
+  seen.observe(canvas);
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
-    dead = true;
-    controls.dispose();
-    onError(new Error('WebGL context lost'));
+    if (stop(true)) onError(new Error('WebGL context lost'));
   });
 
   function resize() {
@@ -213,7 +224,8 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
     if (!interacted) home(camera.aspect);
     request();
   }
-  new ResizeObserver(resize).observe(canvas);
+  const sized = new ResizeObserver(resize);
+  sized.observe(canvas);
   resize();
 
   new GLTFLoader().loadAsync(new URL('abang-tapi.glb', import.meta.url).href).then((gltf) => {
@@ -239,8 +251,7 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
     if (!reduceMotion) go('wave'); // hello
     wake(0.5);
   }).catch((err) => {
-    dead = true;
-    onError(err);
+    if (stop()) onError(err, 'load');
   });
 
   return {
@@ -265,12 +276,11 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
       const dir = v.copy(camera.position).sub(controls.target).normalize();
       cam.position.copy(TARGET).addScaledVector(dir, (HALF.up + 0.12) / Math.tan((FOV / 2) * DEG) + 0.3);
       cam.lookAt(TARGET);
-      const dpr = renderer.getPixelRatio();
+      const dpr = renderer.getPixelRatio(), was = renderer.getSize(new THREE.Vector2());
       const out = document.createElement('canvas');
       out.width = out.height = size;
       try {
-        renderer.setPixelRatio(1);
-        renderer.setSize(big, big, false);
+        renderer.setDrawingBufferSize(big, big, 1);
         scene.background = null;
         shadow.visible = false;
         renderer.setClearColor(0x000000, 0);
@@ -279,8 +289,7 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
       } finally {
         scene.background = background;
         shadow.visible = true;
-        renderer.setPixelRatio(dpr);
-        resize();
+        renderer.setDrawingBufferSize(was.x, was.y, dpr);
         renderer.render(scene, camera);
       }
       return canvasToBlob(out);

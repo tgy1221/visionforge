@@ -108,3 +108,47 @@ test('own JS stays small, sets text only, and loads three.js only through view3d
   assert.doesNotMatch(main, /^import[^\n]*from ['"]\.\/view3d\.js/m);
   assert.match(main, /import\(['"]\.\/view3d\.js['"]\)/, 'the 3D view loads with a dynamic import');
 });
+
+// every @media block whose query matches `re`, as { query, body }
+const mediaBlocks = (re) => {
+  const out = [];
+  for (const m of css.matchAll(/@media([^{]+)\{/g)) {
+    if (!re.test(m[1])) continue;
+    let depth = 1, i = m.index + m[0].length;
+    for (; depth && i < css.length; i++) depth += css[i] === '{' ? 1 : css[i] === '}' ? -1 : 0;
+    out.push({ query: m[1], body: css.slice(m.index + m[0].length, i - 1) });
+  }
+  return out;
+};
+
+test('a phone on its side gets two columns, so he stays in view beside the moves', () => {
+  const short = mediaBlocks(/max-height:\s*500px/).filter((b) => /min-width:\s*(\d+)px/.test(b.query));
+  assert.ok(short.length, 'a rule for short, wide screens');
+  const { query, body } = short[0];
+  assert.ok(Number(query.match(/min-width:\s*(\d+)px/)[1]) <= 568, `starts by 568 px wide (a small phone on its side): ${query}`);
+  assert.match(body, /\.layout\s*\{[^}]*grid-template-columns:\s*minmax\([^)]*\)\s+minmax\([^)]*\)/, 'two columns');
+  const view = body.match(/#view\s*\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(view, /position:\s*sticky/);
+  assert.match(view, /height:\s*100dvh/, 'the view fills the screen height');
+});
+
+test('screen readers hear the poster, not the 3D view, until 3D is running', () => {
+  assert.equal(root.querySelector('canvas#tapir-3d').getAttribute('aria-hidden'), 'true');
+  const main = readFileSync(`${dir}/main.js`, 'utf8');
+  assert.match(main, /removeAttribute\(['"]aria-hidden['"]\)/, 'main.js shows the canvas to screen readers once it draws');
+});
+
+test('the sticker also shows on the page, for browsers that ignore downloads', () => {
+  const img = root.querySelector('img#sticker-preview');
+  assert.ok(img, 'a picture of the sticker');
+  assert.ok(img.hasAttribute('hidden'), 'hidden until a sticker is made');
+  assert.ok(img.getAttribute('alt').length > 20);
+  const ui = readFileSync(`${dir}/ui.js`, 'utf8');
+  assert.doesNotMatch(ui, /Saved as/, 'never claims the file was saved: in-app browsers can drop the download');
+});
+
+test('a 3D model that never arrives gets its own note', () => {
+  const script = root.querySelectorAll('script').find((s) => /__tapirNote/.test(s.text)).text;
+  assert.match(script, /load:\s*["'][^"']*model[^"']*["']/);
+  assert.match(readFileSync(`${dir}/view3d.js`, 'utf8'), /onError\([^)]*'load'\)/);
+});
