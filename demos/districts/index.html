@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real districts in 3D at night (demo) — Vision Forge</title>
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="Demo: real places in Malaysia and the US, drawn in 3D at night from open map data. Drag to look around. Email us a place and we'll send it back in 3D, free." />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0B0B0C" />
+  <link rel="icon" type="image/svg+xml" href="https://tgy1221.github.io/visionforge/assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js"
+      },
+      "integrity": {
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js": "sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js": "sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6"
+      }
+    }
+  </script>
+  <script>
+    // Before first paint: the 3D view gets its room (html.has-3d), and three.js is fetched, only where it can run
+    // (import maps, WebGL2, no ?3d=off). __noScene() puts the plain page back if the scene fails, or has drawn no
+    // frame after 15 s. It is defined first, so a failure anywhere can always call it.
+    (function () {
+      var root = document.documentElement, off = false;
+      window.__noScene = function (reason, err) {
+        if (off) return;
+        off = true;
+        root.classList.remove('has-3d');
+        var box = document.getElementById('scene');
+        if (box) box.classList.remove('ready');
+        window.__scene3d = 'off';
+        var why = 'Districts demo: no 3D view (' + reason + ')';
+        if (err) console.warn(why, err); else console.warn(why);
+      };
+      if (/[?&]3d=off(&|$)/.test(location.search)) return;
+      if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) return;
+      var gl = null;
+      try { gl = document.createElement('canvas').getContext('webgl2'); } catch (e) {}
+      if (!gl) return;
+      var lose = gl.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+      root.classList.add('has-3d');
+      // every three.js file again with SRI, for browsers that ignore the import map's integrity list
+      var files = {
+        'https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js': 'sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc',
+        'https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js': 'sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6'
+      };
+      for (var url in files) {
+        var link = document.createElement('link');
+        link.rel = 'modulepreload';
+        link.crossOrigin = 'anonymous';
+        link.integrity = files[url];
+        link.href = url;
+        document.head.appendChild(link);
+      }
+      setTimeout(function () {
+        if (window.__scene3d !== 'on') window.__noScene('slow');
+      }, 15000);
+    })();
+  </script>
+  <style>
+    :root { --ink: #0B0B0C; --ink-2: #141416; --line: #222225; --bone: #F2F0EB; --mute: #8D8A84; --ember: #FF5B1F; --soft: #c9c5bd; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--ink); color: var(--bone); font: 15px/1.5 Inter, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+    h1, h2 { font-family: 'Space Grotesk', Inter, system-ui, sans-serif; font-weight: 600; letter-spacing: -0.01em; }
+    a { color: inherit; text-underline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+
+    .top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+    .top h1 { margin: 0; font-size: 17px; }
+    .top p { margin: 0; color: var(--mute); font-size: 13px; flex: 1 1 auto; }
+    .top a { font-size: 13px; color: var(--soft); }
+
+    #scene { position: relative; display: none; height: clamp(420px, calc(100svh - 230px), 900px); background: var(--ink-2); }
+    html.has-3d #scene { display: block; }
+    html.has-3d #fallback { display: none; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+    #panel { position: absolute; left: 16px; top: 16px; max-width: min(430px, calc(100% - 32px)); padding: 12px 14px;
+      background: rgba(11, 11, 12, .76); border: 1px solid var(--line); border-radius: 6px; }
+    #panel h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.25; }
+    #panel p { margin: 2px 0; color: var(--soft); font-size: 14px; }
+    #panel p:empty { display: none; }
+    #panel .note { color: var(--mute); font-size: 12.5px; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button, .btn { display: inline-block; font: 500 14px/1.2 Inter, system-ui, sans-serif; border-radius: 4px; padding: 9px 13px; cursor: pointer; text-decoration: none; }
+    button { color: var(--ink); background: var(--bone); border: 0; }
+    button[aria-pressed="true"] { background: var(--ember); }
+    #places { position: absolute; left: 16px; right: 16px; bottom: 14px; }
+    #places ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; overflow-x: auto; }
+    #places a { display: block; white-space: nowrap; padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px;
+      background: rgba(11, 11, 12, .76); text-decoration: none; font-size: 13px; }
+    #places a[aria-current="page"] { border-color: var(--ember); }
+
+    #fallback { margin: 0; padding: 24px 16px 8px; max-width: 720px; }
+    #fallback img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+    #fallback figcaption { margin-top: 8px; color: var(--soft); }
+    #fallback p { margin: 4px 0 0; color: var(--mute); font-size: 14px; }
+
+    #sample { display: grid; gap: 4px 32px; max-width: 1120px; padding: 20px 16px 6px; }
+    #sample h2 { margin: 0; font-size: clamp(20px, 3vw, 28px); line-height: 1.2; }
+    #sample p { margin: 6px 0 0; color: var(--soft); max-width: 64ch; }
+    .btn.primary { background: var(--bone); color: var(--ink); }
+    .btn.ghost { border: 1px solid var(--line); color: var(--bone); }
+    html:not(.has-3d) .hint3d { display: none; }
+    .credit-line { margin: 0; padding: 10px 16px 22px; color: var(--mute); font-size: 12.5px; }
+    @media (min-width: 900px) { #sample { grid-template-columns: 1fr auto; align-items: end; } #sample .buttons { margin-top: 0; } }
+    @media (max-width: 600px) {
+      #panel { left: 8px; right: 8px; top: 8px; max-width: none; padding: 10px; }
+      #panel p { font-size: 13px; }
+      #places { left: 8px; right: 8px; bottom: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <h1>Real districts in 3D</h1>
+    <p>Demo by Vision Forge · real places, open map data</p>
+    <a href="https://tgy1221.github.io/visionforge/3d-4d.html">← 3D &amp; 4D at Vision Forge</a>
+  </header>
+  <main>
+    <section id="scene" aria-label="The 3D view">
+      <canvas id="c" role="img" aria-label="3D view of a real district at night, drawn from open map data"></canvas>
+      <div id="panel">
+        <h2 id="place-title">Loading the map…</h2>
+        <p id="place-stats"></p>
+        <p id="place-landmark"></p>
+        <p class="note">Drawn from open map data, not a photo. A building with no height on the map gets a guessed one.</p>
+        <div class="buttons">
+          <button id="guessed" type="button" aria-pressed="false">Show guessed heights</button>
+          <button id="replay" type="button">Replay</button>
+        </div>
+      </div>
+      <nav id="places" aria-label="Places"><ul></ul></nav>
+    </section>
+    <figure id="fallback">
+      <img src="poster.webp" alt="Merdeka 118 and the streets around it in 3D at night, windows lit, drawn from open map data" width="640" height="400" loading="lazy" />
+      <figcaption>Merdeka 118, Kuala Lumpur, at night</figcaption>
+      <p>Your browser can't draw this 3D view, so here is a picture of one place.</p>
+    </figure>
+    <section id="sample" aria-labelledby="sample-title">
+      <div>
+        <h2 id="sample-title">Your street, in 3D at night.</h2>
+        <p>Email us a place in Malaysia or the US, such as your shop, hotel, mall or project site. We'll email back a link to that area, about 1.5 km across, in 3D. Free, one place per business. Heights come from open map data and are partly guessed, so quieter areas look flatter.</p>
+      </div>
+      <div class="buttons">
+        <a id="sample-mail" class="btn primary" href="mailto:tguanyuan@gmail.com?subject=Enquiry%3A%20Free%203D%20street%20sample&amp;body=Hi%20Vision%20Forge%2C%0D%0A%0D%0ABusiness%20name%3A%0D%0APlace%20or%20address%3A%0D%0AWhat%20it%27s%20for%3A%0D%0ABy%20when%3A%0D%0A%0D%0AThanks%21">Get your street free →</a>
+        <a class="btn ghost" href="mailto:tguanyuan@gmail.com?subject=Enquiry%3A%203D%20%26%204D&amp;body=Hi%20Vision%20Forge%2C%0D%0A%0D%0ABusiness%20name%3A%0D%0AWhat%20you%20need%3A%20%0D%0ABy%20when%3A%0D%0ARough%20budget%3A%0D%0A%0D%0AThanks%21">Email us about 3D →</a>
+      </div>
+    </section>
+    <p class="credit-line"><a id="credit" href="https://www.openstreetmap.org/copyright">Map data © OpenStreetMap contributors</a><span class="hint3d"> · Drag to turn, scroll or pinch to zoom.</span></p>
+  </main>
+  <p id="status" class="sr-only" aria-live="polite"></p>
+  <script type="module" src="start.js"></script>
+</body>
+</html>

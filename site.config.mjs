@@ -28,7 +28,7 @@ export const site = {
     ['blog/index.html', 'weekly', '0.9'],
     ['blog/*.html', 'monthly', '0.8'],
   ],
-  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/ads/index.html', 'demos/shop/index.html', 'demos/cafe-3d/index.html', 'demos/teh-tarik/index.html', 'demos/rainy-night/index.html', 'demos/configurator/index.html', 'demos/whatsapp/index.html', 'demos/app/index.html', 'demos/app/expo/index.html', 'demos/inspection/index.html', 'demos/growth/index.html'],
+  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/ads/index.html', 'demos/shop/index.html', 'demos/cafe-3d/index.html', 'demos/teh-tarik/index.html', 'demos/rainy-night/index.html', 'demos/configurator/index.html', 'demos/whatsapp/index.html', 'demos/app/index.html', 'demos/app/expo/index.html', 'demos/inspection/index.html', 'demos/growth/index.html', 'demos/districts/index.html'],
 
   // Honesty labels: text each page must contain.
   labelled: {
@@ -56,6 +56,8 @@ export const site = {
     'demos/inspection/index.html': ['made-up business', 'made-up scores'],
     // The growth story: a made-up café and a made-up week, its numbers are examples, its chat is scripted, its ad and photos are AI-made.
     'demos/growth/index.html': ['made-up café', 'The numbers are examples, not results', 'AI-generated', 'scripted demo', 'no real messages are sent'],
+    // The districts demo shows real places, not a made-up business: it says so, credits the map, and says heights are guessed.
+    'demos/districts/index.html': ['real places', 'Map data © OpenStreetMap contributors', 'guessed'],
   },
 
   // Overclaims: phrases a page must not use (case-insensitive) — physics
@@ -72,6 +74,8 @@ export const site = {
     'demos/inspection/index.html': ['guaranteed', 'never misses', 'zero escapes', '100% accurate', '+15%', 'production-ready', 'production ready'],
     // The growth story shows made-up numbers, so nothing may read as a promise of results.
     'demos/growth/index.html': ['guarantee', 'you will get', 'increase sales by', 'increase your sales', 'go viral'],
+    // The districts demo is drawn from open map data with guessed heights: nothing may sound like a measured model.
+    'demos/districts/index.html': ['accurate', 'exact height', 'survey', 'digital twin', 'to the metre'],
   },
 };
 
