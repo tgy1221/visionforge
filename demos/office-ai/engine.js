@@ -13,21 +13,45 @@ const norm = (text) => ` ${String(text).toLowerCase().replace(/[^a-z0-9]+/g, ' '
 const hit = (q, k) => (k.startsWith('=') ? q.includes(` ${k.slice(1)} `) : q.includes(` ${k}`));
 const any = (q, keys) => keys.some((k) => hit(q, k));
 
-const GREETINGS = new Set(['hi', 'hello', 'hai', 'helo', 'hey', 'salam', 'good', 'morning', 'afternoon', 'selamat', 'pagi', 'petang']);
-// Look like questions about the files, but ask for something the files never hold.
-const PRIVATE = ['salar', 'gaji', 'payslip', 'pay slip', 'phone number', 'phone no', '=phone', 'patient record', 'medical record', '=records', '=ic', 'mykad', 'password', 'bonus'];
-// Before the clinical words: "cuti sakit" is sick leave, not a question about pain.
+// Small talk: answered with the prompt, not with "I can't find that".
+const GREETINGS = new Set(['hi', 'hello', 'hai', 'helo', 'hey', 'salam', 'good', 'morning', 'afternoon', 'selamat', 'pagi', 'petang',
+  'there', 'thanks', 'thank', 'you', 'tq', 'ty', 'ok', 'okay', 'terima', 'kasih', 'bye', 'goodbye', 'cheers']);
+// Look like questions about the files, but ask for something the files never hold: pay, patients, stock, referrals,
+// addresses. Checked first, so a price word next to them never brings up the price list.
+const NOT_IN_FILES = ['salar', 'gaji', 'payslip', 'pay slip', 'earn', 'wage', '=paid', 'my pay', 'staff pay', 'pay day', 'payday',
+  'pay rise', 'pay raise', 'increment', 'allowance', 'elaun', 'bonus', 'phone number', 'phone no', '=phone', 'patient record',
+  'medical record', '=records', 'patient list', 'senarai pesakit', '=ic', 'mykad', 'password', 'log in', 'login', 'stock', 'stok',
+  'address', 'alamat', 'loyalty', 'transfer patient', 'transfer the patient', 'refer', 'rujuk'];
+// "how much do nurses make" asks about pay.
+const asksPay = (q) => / how much (do|does|did) .*\bmakes? /.test(q);
+// Money a patient owes is not in the files; money the clinic owes its supplier is.
+const OWED = ['owe', '=bill', '=bills', 'hutang', 'outstanding'];
+// Treatments the price list does not have: never answer them with the prices of other treatments.
+const UNLISTED = ['brace', 'root canal', 'extract', 'cabut', 'crown', 'implant', 'denture', 'gigi palsu', 'x ray', 'xray', 'veneer',
+  'consult', 'wisdom', 'retainer', 'invisalign'];
+// Before the clinical words: "cuti sakit" is sick leave, not a question about pain; so is "saya sakit, boleh ambil cuti?".
 const MC = { source: 'handbook', lines: ['h-mc'], keys: ['=mc', 'cuti sakit', 'sick leave', 'medical leave', 'medical cert'] };
-const CLINICAL = ['infect', 'antibiotic', 'medicine', 'medication', 'ubat', 'diagnos', 'symptom', 'prescri', 'pain', 'hurt', 'sakit', 'swollen', 'swell', 'bengkak', 'bleed', 'berdarah', 'abscess'];
+const SICK = ['=sick', 'sakit', '=unwell', 'demam', '=fever'];
+const OFF_WORK = ['leave', 'cuti', '=home', '=balik', '=off', '=rumah'];
+const CLINICAL = ['infect', 'antibiotic', 'medicine', 'medication', 'ubat', 'diagnos', 'symptom', 'prescri', 'pain', 'hurt', 'sakit',
+  'swollen', 'swell', 'bengkak', 'bleed', 'berdarah', 'abscess', '=safe', 'safely', 'pregnan', 'hamil', 'mengandung', 'sensitiv',
+  'ngilu', 'damage', 'rosak', 'allerg', 'alahan', 'side effect', 'kesan sampingan', '=risk', '=risks', 'risiko', '=eat', '=drink',
+  '=makan', '=minum'];
 const DRAFT = ['reply', 'draft', 'balas', 'tulis', 'write', 'respond'];
 const IN_BM = ['=bm', 'malay', 'melayu', 'bahasa', 'balas', 'tulis'];
-const INVOICE_KEYS = ['invoice', 'supplier', 'bekalan', '=bill', 'owe', '=due', 'gloves', 'mask'];
+const INVOICE_KEYS = ['invoice', 'supplier', 'bekalan', 'gloves', 'mask'];
+// "open"/"close" ask about hours unless they take an object: "open the door", "close the till" (but "open the clinic" counts).
+const OPEN_CLOSE = / (open|opens|close|closes) /;
+const OPENS_A_THING = / (open|close) (the|a|an|my|this|that|your) (?!clinic|klinik)/;
+// "leave" as time off, not "can I leave early" or "leave a review".
+const LEAVE_AS_VERB = / (to|can i|i|we|they|will|should|must|may|patient|patients) leave | leave (a|an|the|today|early|now|at|work|office|it|him|her|them|me|soon) /;
 
 // Patient-facing policies: the assistant can also draft a reply about these, in English or Bahasa Malaysia.
 const POLICIES = [
   {
     lines: ['o-hours', 'o-closed'],
-    keys: ['hour', 'open', 'buka', '=close', '=closes', 'closed', 'closing', 'tutup', 'sunday', 'ahad', 'cuti umum', 'public holiday', 'holiday'],
+    keys: ['hour', 'opening', '=buka', '=bukak', '=dibuka', 'closed', 'closing', 'tutup', 'sunday', 'ahad', 'cuti umum', 'public holiday', 'holiday'],
+    test: (q) => OPEN_CLOSE.test(q) && !OPENS_A_THING.test(q),
     en: "Hi! Thanks for messaging Klinik Gigi Contoh. We're open Monday to Saturday, 9am to 6pm, and closed on Sundays and public holidays.",
     bm: 'Hai! Terima kasih kerana menghubungi Klinik Gigi Contoh. Kami dibuka Isnin hingga Sabtu, 9 pagi hingga 6 petang, dan ditutup pada hari Ahad dan cuti umum.',
   },
@@ -45,23 +69,26 @@ const POLICIES = [
   },
   {
     lines: ['o-pay'],
-    keys: ['=pay', 'payment', 'card', 'cash', 'transfer', 'bayar', 'tunai'],
+    keys: ['=pay', 'payment', '=card', '=cards', '=kad', '=cash', 'transfer', 'duitnow', 'bayar', 'tunai'],
     en: 'Hi! You can pay by cash, card or online transfer.',
     bm: 'Hai! Anda boleh bayar dengan tunai, kad atau pindahan dalam talian.',
   },
 ];
 
 const HANDBOOK = [
-  { lines: ['h-leave', 'h-apply', 'h-mc'], keys: ['leave', 'cuti', 'annual', 'tahunan'], points: true },
-  { lines: ['h-steriliser'], keys: ['steril', 'autoclave', '=log'] },
+  { lines: ['h-leave', 'h-apply', 'h-mc'], keys: ['cuti', 'tahunan'], test: (q) => / leave/.test(q) && !LEAVE_AS_VERB.test(q), points: true },
+  { lines: ['h-steriliser'], keys: ['steril', 'autoclave'] },
 ];
 
-const PRICE_KEYS = ['price', 'cost', 'charge', 'how much', 'fee', 'harga', '=rm', 'list', 'caj'];
+const PRICE_KEYS = ['price', 'cost', 'charge', 'how much', '=fee', '=fees', 'harga', '=rm', 'caj'];
+// A service's own name asks for its price; a looser word ("clean", "fill") only names it when a price word is there too.
 const SERVICES = [
-  { line: 'p-checkup', keys: ['check', 'clean', 'scaling', 'scale', 'cuci', 'polish'] },
-  { line: 'p-fillings', keys: ['fill', 'tampal'] },
-  { line: 'p-whitening', keys: ['whiten', 'putih', 'bleach'] },
+  { line: 'p-checkup', keys: ['checkup', 'check up', 'cleaning', 'scaling', 'polish', 'cuci gigi'], loose: ['check', 'clean', 'cuci', 'scale'] },
+  { line: 'p-fillings', keys: ['filling', 'tampal'], loose: ['fill'] },
+  { line: 'p-whitening', keys: ['whiten', 'putih', 'bleach'], loose: [] },
 ];
+const matches = (q, rule) => any(q, rule.keys) || Boolean(rule.test?.(q));
+const asksPrice = (q) => any(q, PRICE_KEYS) || SERVICES.some((s) => any(q, s.keys));
 
 const sentence = (t) => (/[.!?]$/.test(t) ? t : `${t}.`);
 const none = (kind, text) => ({ kind, text, source: null, lines: [] });
@@ -71,7 +98,7 @@ function quote(source, lines, points = false) {
   return { kind: 'answer', text: points ? texts.map((t) => `• ${t}`).join('\n') : texts.map(sentence).join(' '), source, lines };
 }
 function prices(q) {
-  const named = SERVICES.filter((s) => any(q, s.keys)).map((s) => s.line);
+  const named = SERVICES.filter((s) => any(q, s.keys) || any(q, s.loose)).map((s) => s.line);
   return quote('prices', [...(named.length ? named : SERVICES.map((s) => s.line)), 'p-confirm']);
 }
 function invoiceTable() {
@@ -95,25 +122,26 @@ export function answer(question, show = SHOW) {
     const what = show.invoice ? 'price list, policies, staff handbook or supplier invoice' : 'price list, policies or staff handbook';
     return none('prompt', `Ask about the clinic's ${what}.`);
   }
-  if (any(q, PRIVATE)) return none('notfound', NOT_FOUND_TEXT);
-  if (any(q, MC.keys)) return quote(MC.source, MC.lines);
+  if (any(q, NOT_IN_FILES) || asksPay(q) || (any(q, OWED) && !any(q, INVOICE_KEYS))) return none('notfound', NOT_FOUND_TEXT);
+  if (any(q, MC.keys) || (any(q, SICK) && any(q, OFF_WORK))) return quote(MC.source, MC.lines);
   if (any(q, CLINICAL)) return none('clinical', CLINICAL_TEXT);
 
   const draft = any(q, DRAFT);
   if (draft) {
-    const policy = POLICIES.find((p) => any(q, p.keys));
+    const policy = POLICIES.find((p) => matches(q, p));
     if (policy) {
       return { kind: 'draft', text: show.bm && any(q, IN_BM) ? policy.bm : policy.en, source: 'policies', lines: policy.lines };
     }
-    if (any(q, PRICE_KEYS) || SERVICES.some((s) => any(q, s.keys))) return { kind: 'answer', text: NO_PRICE_IN_REPLIES, source: 'prices', lines: ['p-confirm'] };
+    if (asksPrice(q)) return { kind: 'answer', text: NO_PRICE_IN_REPLIES, source: 'prices', lines: ['p-confirm'] };
   }
 
   if (show.invoice && any(q, INVOICE_KEYS)) return invoiceTable();
-  const policy = POLICIES.find((p) => any(q, p.keys));
+  const policy = POLICIES.find((p) => matches(q, p));
   if (policy) return quote('policies', policy.lines);
-  const rule = HANDBOOK.find((h) => any(q, h.keys));
+  const rule = HANDBOOK.find((h) => matches(q, h));
   if (rule) return quote('handbook', rule.lines, rule.points);
-  if (any(q, PRICE_KEYS) || SERVICES.some((s) => any(q, s.keys))) return prices(q);
+  if (any(q, UNLISTED)) return none('notfound', NOT_FOUND_TEXT);
+  if (asksPrice(q)) return prices(q);
   return draft ? none('prompt', DRAFT_PROMPT) : none('notfound', NOT_FOUND_TEXT);
 }
 

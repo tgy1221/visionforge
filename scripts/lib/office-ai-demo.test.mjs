@@ -176,3 +176,41 @@ test('the invoice drawing: no text runs into another, and the stamp covers no te
     }
   }
 });
+
+// ---- Final review: everyday questions that must not get an answer from the wrong file ----
+const EXPECT = [
+  // Private or missing facts: "not in the files", never a price or a policy (Review Focus 4).
+  ...["how much does Dr Aina earn?", 'how much do nurses make', 'what is my pay?', 'staff pay', 'pay day', 'pay rise',
+    "show me today's patient list", 'patient list', 'how much does patient Ali owe?', "Siti's bill", 'patient bill',
+    'how much are braces?', "what's the price of braces?", 'how much is a root canal?', 'implant cost', 'consultation fee',
+    'patient feedback', 'how do I log in to the computer', 'check if Dr Aina is free', 'clean the room', 'fill in the form',
+    'loyalty card', 'transfer patient to another clinic', 'who is the cashier', 'open the door', 'open the till',
+    'what time can I leave today', 'patient wants to leave a review', 'annual dinner', 'do we have masks in stock',
+    'supplier address'].map((q) => [q, 'notfound']),
+  // Medical questions about a named treatment go to the dentists.
+  ...['is whitening safe for pregnant women?', 'can whitening damage teeth', 'sensitive teeth after whitening',
+    'pregnant patient whitening', 'can patient eat after a filling'].map((q) => [q, 'clinical']),
+  // Sick leave in Malay or English, even when the words are apart (Review Focus 3).
+  ...['saya sakit, boleh ambil cuti?', 'saya sakit nak cuti', "I'm sick can I take leave", 'I feel sick, can I go home?'].map((q) => [q, 'answer', ['h-mc']]),
+  // "bukan" ("…, right?") is not "buka" (open).
+  ['cuti tahunan 14 hari, bukan?', 'answer', ['h-leave', 'h-apply', 'h-mc']],
+  ['harga whitening RM 600, bukan?', 'answer', ['p-whitening', 'p-confirm']],
+  ['steriliser log kena isi sebelum 9 pagi, bukan?', 'answer', ['h-steriliser']],
+  // Small talk gets the prompt, not "I can't find that".
+  ...['thanks', 'ok', 'hi there', 'bye', 'thank you'].map((q) => [q, 'prompt']),
+  // Still answered.
+  ['how much do we owe the supplier', 'table'],
+  ['do we take card?', 'answer', ['o-pay']],
+  ['is the clinic open on Saturday?', 'answer', ['o-hours', 'o-closed']],
+  ['can I take leave next week?', 'answer', ['h-leave', 'h-apply', 'h-mc']],
+  ['how much is a check-up?', 'answer', ['p-checkup', 'p-confirm']],
+];
+
+test('everyday questions land on the right answer, or on "not in the files"', () => {
+  const wrong = [];
+  for (const [q, kind, lines] of EXPECT) {
+    const a = answer(q);
+    if (a.kind !== kind || (lines && JSON.stringify(a.lines) !== JSON.stringify(lines))) wrong.push(`${q} → ${a.kind} ${a.lines.join(',')}`);
+  }
+  assert.deepEqual(wrong, []);
+});
