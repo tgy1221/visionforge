@@ -2,7 +2,7 @@
 // canvas into a PNG blob on browsers with and without canvas.toBlob.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nextMove, springFor, SPRING_CHAINS, FUR_SHELLS, furLength } from '../../demos/character/character.js';
+import { nextMove, springFor, SPRING_CHAINS, FUR_SHELLS, furLength, framing } from '../../demos/character/character.js';
 import { canvasToBlob } from '../../demos/character/sticker.js';
 
 test('a tap starts that move', () => {
@@ -93,4 +93,18 @@ test('fur length changes smoothly (no jump over 0.5 between points 5 mm apart)',
   walk([0, 0.2, 0.3], [0, 1, 0], 120);
   walk([0, 0.475, -0.3], [0, 0, 1], 120);
   walk([-0.5, 0.475, 0.3], [1, 0, 0], 200);
+});
+
+test('framing: Close up is nearer, and the full view still fits all of him as before', () => {
+  const t = Math.tan(15 * Math.PI / 180); // half of the 30° field of view
+  for (const aspect of [0.4, 0.78, 1, 2]) {
+    const full = framing(false, aspect), close = framing(true, aspect);
+    assert.ok(close.distance < full.distance, `aspect ${aspect}: close ${close.distance} vs full ${full.distance}`);
+    assert.ok(full.distance * t >= 0.95, 'his whole height fits');
+    assert.ok(full.distance * t * aspect >= 0.62, 'his raised arms fit');
+    assert.ok(Math.abs(full.distance - (Math.max(0.95 / t, 0.62 / (t * aspect)) + 0.3)) < 1e-9, 'the default view is unchanged');
+    assert.ok(close.distance * t >= 0.5, 'Close up shows head and chest');
+  }
+  assert.deepEqual(framing(false, 1).target, [0, 0.8, 0]);
+  assert.deepEqual(framing(true, 1).target, [0, 1.05, 0.05]);
 });

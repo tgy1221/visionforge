@@ -166,3 +166,17 @@ test('a shader a phone cannot compile falls back to plain materials', () => {
   assert.match(view, /renderer\.debug\.onShaderError\s*=/);
   assert.match(view, /onShaderError[\s\S]{0,200}\.plain\(\)/);
 });
+
+test('a Close up button, off at first, among the controls', () => {
+  const b = root.querySelector('#controls button#closeup');
+  assert.ok(b, 'no #closeup button inside #controls');
+  assert.equal(b.getAttribute('type'), 'button');
+  assert.equal(b.getAttribute('aria-pressed'), 'false');
+  assert.equal(b.text.trim(), 'Close up');
+});
+
+test('the honest note says what is drawn by code and what is keyframed', () => {
+  assert.match(text, /fur, cloth and eyes are drawn by the page in code/);
+  assert.match(text, /moves are keyframed by hand/);
+  assert.match(text, /no AI image tool/);
+});

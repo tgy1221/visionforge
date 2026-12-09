@@ -1,4 +1,4 @@
-// The character page's controls (no three.js): move buttons, outfit radios and the sticker button. They live in one
+// The character page's controls (no three.js): move buttons, the Close up toggle, outfit radios and the sticker button. They live in one
 // fieldset that main.js switches on once the 3D view has drawn.
 import { STICKER } from './character.js';
 
@@ -13,7 +13,7 @@ function download(url, name) {
   a.remove();
 }
 
-export function createControls({ onMove, onOutfit, onSticker }) {
+export function createControls({ onMove, onOutfit, onSticker, onCloseUp = () => {} }) {
   const fieldset = $('#controls');
   const moves = [...document.querySelectorAll('button[data-move]')];
   const radios = [...document.querySelectorAll('input[name="outfit"]')];
@@ -25,6 +25,12 @@ export function createControls({ onMove, onOutfit, onSticker }) {
   const state = { move: 'idle', outfit: (radios.find((r) => r.checked) ?? radios[0]).value };
 
   for (const b of moves) b.addEventListener('click', () => onMove(b.dataset.move));
+  const closeup = $('#closeup');
+  closeup.addEventListener('click', () => {
+    const on = closeup.getAttribute('aria-pressed') !== 'true';
+    closeup.setAttribute('aria-pressed', String(on));
+    onCloseUp(on);
+  });
   for (const r of radios) {
     r.addEventListener('change', () => {
       if (!r.checked) return;

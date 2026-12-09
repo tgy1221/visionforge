@@ -12,6 +12,7 @@ let tapir = null;
 const controls = createControls({
   onMove: (id) => tapir?.play(id),
   onOutfit: (id) => tapir?.setOutfit(id),
+  onCloseUp: (on) => tapir?.setCloseUp(on),
   onSticker: () => (tapir ? tapir.sticker() : Promise.reject(new Error('no 3D view'))),
 });
 

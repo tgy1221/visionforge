@@ -68,3 +68,12 @@ export function furLength(p, eyes, eyeRadius, apron) {
   const inside = (k) => smooth(apron.min[k] - 0.02, apron.min[k] + 0.02, p[k]) * (1 - smooth(apron.max[k] - 0.02, apron.max[k] + 0.02, p[k]));
   return Math.min(f, 1 - 0.65 * inside(0) * inside(1) * smooth(-0.05, 0.05, p[2]));
 }
+
+// The two camera views: all of him (the default, as before) and Close up on his head and chest. `up` and `side` are the
+// half height and half width to fit round the target; the distance adds 0.3 m of room.
+const FOV = 30;
+const VIEWS = { full: { target: [0, 0.8, 0], up: 0.95, side: 0.62 }, close: { target: [0, 1.05, 0.05], up: 0.5, side: 0.42 } };
+export function framing(closeUp, aspect) {
+  const v = closeUp ? VIEWS.close : VIEWS.full, t = Math.tan((FOV / 2) * (Math.PI / 180));
+  return { target: [...v.target], distance: Math.max(v.up / t, v.side / (t * aspect)) + 0.3 };
+}

@@ -7,7 +7,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { pickTier, createGovernor, wantsAntialias } from '../cafe-3d/perf.js';
-import { MOVES, OUTFITS, ACCESSORIES, SPRING_CHAINS, STICKER, FUR_SHELLS, nextMove, springFor } from './character.js';
+import { MOVES, OUTFITS, ACCESSORIES, SPRING_CHAINS, STICKER, FUR_SHELLS, EYES, nextMove, springFor, framing } from './character.js';
+import { blinks, closure, nextBlink, BLINK } from './blink.js';
 import { dressUp, addLights } from './look.js';
 import { createChain, step, drawn } from './springs.js';
 import { canvasToBlob, outline } from './sticker.js';
@@ -15,6 +16,7 @@ import { canvasToBlob, outline } from './sticker.js';
 const DEG = Math.PI / 180;
 const FADE = 0.25;               // seconds to blend from one move to the next
 const MAX_DT = 0.1;              // a frame after a pause never jumps the moves further than this
+const ZOOM_S = 0.6;              // seconds to ease into or out of Close up
 const MAX_DPR = { low: 1.5, mid: 2, high: 2 };
 const FOV = 30;
 const TARGET = new THREE.Vector3(0, 0.8, 0);
@@ -69,15 +71,45 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
   let interacted = false;
   controls.addEventListener('start', () => { interacted = true; });
 
-  // far enough back that all of him fits, whatever the shape of the view
-  const fitDistance = (aspect) => {
-    const t = Math.tan((FOV / 2) * DEG);
-    return Math.max(HALF.up / t, HALF.side / (t * aspect)) + 0.3;
-  };
+  // far enough back that all of him (or his head and chest, in Close up) fits, whatever the shape of the view
+  let closeUp = false, zoom = null; // zoom: an ease from one view to the other, in progress
   const home = (aspect) => {
-    const d = fitDistance(aspect), az = 22 * DEG, pol = 84 * DEG, t = controls.target;
+    const f = framing(closeUp, aspect), az = 22 * DEG, pol = 84 * DEG, t = controls.target.fromArray(f.target), d = f.distance;
     camera.position.set(t.x + d * Math.sin(pol) * Math.sin(az), t.y + d * Math.cos(pol), t.z + d * Math.sin(pol) * Math.cos(az));
   };
+  // ease the target and the distance to the other view, keeping the angle the visitor is looking from
+  function zoomTo(on) {
+    closeUp = on;
+    const f = framing(on, camera.aspect);
+    zoom = { from: controls.target.clone(), to: new THREE.Vector3().fromArray(f.target), d0: camera.position.distanceTo(controls.target), d1: f.distance, t0: performance.now() };
+    if (reduceMotion) zoom.t0 = -Infinity;
+    wake(ZOOM_S + 0.2);
+  }
+  const zdir = new THREE.Vector3();
+  function stepZoom(now) {
+    if (!zoom) return;
+    const k = Math.min(1, (now - zoom.t0) / (ZOOM_S * 1000)), e = k * k * (3 - 2 * k);
+    zdir.copy(camera.position).sub(controls.target).normalize();
+    controls.target.lerpVectors(zoom.from, zoom.to, e);
+    camera.position.copy(controls.target).addScaledVector(zdir, zoom.d0 + (zoom.d1 - zoom.d0) * e);
+    if (k >= 1) zoom = null;
+  }
+
+  // blinks: the lids bone turns about the model's X axis (through both eye centres), worked out in its own space
+  const BLINKS = blinks(1221, 3600), born = performance.now();
+  const lids = { bone: null, rest: new THREE.Quaternion(), axis: new THREE.Vector3(), q: new THREE.Quaternion() };
+  const clockS = () => ((performance.now() - born) / 1000) % 3600;
+  function blink() {
+    if (!lids.bone) return;
+    lids.bone.quaternion.copy(lids.rest).multiply(lids.q.setFromAxisAngle(lids.axis, closure(clockS(), BLINKS) * EYES.lidsClosedDeg * DEG));
+  }
+  // under reduced motion nothing else keeps drawing, so wake for each blink
+  let blinkTimer = 0;
+  function wakeForBlink() {
+    clearTimeout(blinkTimer);
+    const now = clockS(), next = nextBlink(now, BLINKS);
+    if (next !== null) blinkTimer = setTimeout(() => wake(BLINK.close + BLINK.open + 0.05), (next - now) * 1000);
+  }
 
   let model = null, mixer = null, look = null, current = 'idle', outfitId = OUTFITS[0].id;
   const actions = {}, parts = {}, chains = [];
@@ -146,12 +178,13 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
     dt = Math.min(dt, MAX_DT);
     mixer.update(dt);
     swing(dt);
+    blink();
   }
 
   // draw while something moves: always (he breathes), or under reduced motion only while a move, a fade, a drag or a
   // swing is still settling; stop when the tab is hidden or the view is off screen
   let queued = false, frames = 0, dead = false, shown = false, onScreen = true, last = 0, awakeUntil = 0;
-  const animating = () => model && (!reduceMotion || current !== 'idle' || performance.now() < awakeUntil);
+  const animating = () => model && (!reduceMotion || current !== 'idle' || zoom || performance.now() < awakeUntil);
   const request = () => {
     // the first frame draws even off screen (a page brought back scrolled down), so the controls switch on
     if (queued || dead || document.hidden || (shown && !onScreen)) return;
@@ -169,6 +202,7 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
       const dt = last ? (now - last) / 1000 : 1 / 60;
       last = now;
       tick(dt);
+      stepZoom(now);
       const moved = controls.update();
       lights.follow(controls.getAzimuthalAngle());
       renderer.render(scene, camera);
@@ -183,7 +217,10 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
         resize();
       }
       if (moved || animating()) request();
-      else last = 0; // the next frame starts fresh instead of counting the pause
+      else {
+        last = 0; // the next frame starts fresh instead of counting the pause
+        if (model && reduceMotion) wakeForBlink();
+      }
     } catch (err) {
       if (stop()) onError(err);
     }
@@ -192,6 +229,7 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
   function stop(lost = false) {
     if (dead) return false;
     dead = true;
+    clearTimeout(blinkTimer);
     controls.dispose();
     seen.disconnect();
     sized.disconnect();
@@ -251,6 +289,13 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
       if (e.action === actions[current]) go('idle');
     });
     scene.add(model);
+    model.updateMatrixWorld(true);
+    lids.bone = model.getObjectByName('lids') ?? null;
+    if (lids.bone) {
+      lids.rest.copy(lids.bone.quaternion);
+      // model X in the bone's own space: W⁻¹·X, with W its rest rotation in the model (the model sits unrotated)
+      lids.axis.set(1, 0, 0).applyQuaternion(lids.bone.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();
+    }
     setupSprings();
     applyOutfit();
     if (!reduceMotion) go('wave'); // hello
@@ -265,6 +310,10 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
       const next = model ? nextMove(current, moveId) : null;
       if (next) go(next);
       return current === 'idle' ? null : current;
+    },
+    setCloseUp(on) {
+      if (!model || dead || on === closeUp) return;
+      zoomTo(!!on);
     },
     setOutfit(id) {
       if (!OUTFITS.some((o) => o.id === id)) return;
@@ -305,7 +354,7 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
       renderer.render(scene, camera);
     },
     get stats() {
-      return { tier, frames, dpr: renderer.getPixelRatio(), move: current, outfit: outfitId, loaded: !!model, interacted };
+      return { tier, frames, dpr: renderer.getPixelRatio(), move: current, outfit: outfitId, loaded: !!model, interacted, closeUp, clock: clockS() };
     },
   };
 }
