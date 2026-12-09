@@ -10,6 +10,7 @@ import { findForbidden, loadTerms } from './lib/forbidden.mjs';
 import { findLegacy } from './lib/legacy.mjs';
 import { findPhoneNumbers, tierOnePackages, adsPackages } from './lib/contact-rules.mjs';
 import { videoProblems, overBudget } from './lib/media-rules.mjs';
+import { isNonSiteFile } from './lib/publish-rules.mjs';
 import { emberTextOnPaper } from './lib/ember-text.mjs';
 import { registrationProblems } from './lib/business-claims.mjs';
 
@@ -38,7 +39,7 @@ for (const f of ['index.html', 'physical-ai.html', '404.html', 'robots.txt', 'si
   if (!fileSet.has(f)) err(f, 'required file missing from build');
 }
 for (const f of files) {
-  if (/\.(md|mjs|cjs|ts|json|lock|yml|yaml|env)$/i.test(f) || f.split('/').some((p) => p.startsWith('.')) || f.startsWith('outreach/')) {
+  if (isNonSiteFile(f)) {
     err(f, 'non-site file would be published — check site.config.mjs publish/exclude');
   }
 }
