@@ -112,9 +112,13 @@
     html:not(.has-3d) .hint3d { display: none; }
     .credit-line { margin: 0; padding: 10px 16px 22px; color: var(--mute); font-size: 12.5px; }
     @media (min-width: 900px) { #sample { grid-template-columns: 1fr auto; align-items: end; } #sample .buttons { margin-top: 0; } }
+    /* Narrow screens: the panel sits above the 3D view, not over it, so it never hides the tower. */
     @media (max-width: 600px) {
-      #panel { left: 8px; right: 8px; top: 8px; max-width: none; padding: 10px; }
+      #scene { height: auto; }
+      html.has-3d #scene { display: flex; flex-direction: column; }
+      #panel { position: static; order: -1; max-width: none; margin: 8px; padding: 10px; }
       #panel p { font-size: 13px; }
+      canvas { height: clamp(340px, calc(100svh - 330px), 620px); }
       #places { left: 8px; right: 8px; bottom: 8px; }
     }
   </style>
