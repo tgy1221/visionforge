@@ -33,7 +33,10 @@ function openFile(id, marked = []) {
   }
   if (!marked.length) return;
   $('viewer-h').focus({ preventScroll: true });
-  (body.querySelector('mark, .mark') ?? body).scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+  // On a phone the file sits under the chat: bring its heading to the top. Beside the chat, just show the lines.
+  const narrow = matchMedia('(max-width: 959px)').matches;
+  const target = narrow ? $('viewer') : body.querySelector('mark, .mark') ?? body;
+  target.scrollIntoView({ block: narrow ? 'start' : 'nearest', behavior: reduced ? 'auto' : 'smooth' });
 }
 
 function bubble(reply) {

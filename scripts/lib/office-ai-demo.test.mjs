@@ -152,3 +152,27 @@ test('the invoice drawing is labelled, made up, and marks only the cited lines',
   assert.deepEqual([...svg.matchAll(/class="mark" data-line="([^"]+)"/g)].map((m) => m[1]), ['i-total', 'i-due']);
   assert.doesNotMatch(invoiceSvg(), /class="mark"/);
 });
+
+test('the invoice drawing: no text runs into another, and the stamp covers no text', () => {
+  const svg = invoiceSvg(INVOICE, []);
+  const width = Number(svg.match(/viewBox="0 0 (\d+)/)[1]);
+  // Monospace: each character is 0.6 em wide.
+  const boxes = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"([^>]*)>([^<]*)<\/text>/g)].map(([, x, y, attrs, s]) => {
+    const size = Number(attrs.match(/font-size="(\d+)"/)?.[1] ?? 13);
+    const w = s.replace(/&amp;/g, '&').length * 0.6 * size;
+    const anchor = attrs.match(/text-anchor="(\w+)"/)?.[1] ?? 'start';
+    const left = anchor === 'end' ? +x - w : anchor === 'middle' ? +x - w / 2 : +x;
+    return { s, left, right: left + w, top: +y - size, bottom: +y + 3, stamp: s === 'made-up invoice' };
+  });
+  const overlap = (a, b) => a.left < b.right + 6 && b.left < a.right + 6 && a.top < b.bottom && b.top < a.bottom;
+  for (const b of boxes) assert.ok(b.left >= 0 && b.right <= width, `"${b.s}" runs off the page`);
+  const stampRect = svg.match(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)" rx="4" fill="none"/).slice(1).map(Number);
+  const stamp = { left: stampRect[0], right: stampRect[0] + stampRect[2], top: stampRect[1], bottom: stampRect[1] + stampRect[3] };
+  for (let i = 0; i < boxes.length; i++) {
+    if (!boxes[i].stamp) assert.ok(!overlap(boxes[i], stamp), `stamp covers "${boxes[i].s}"`);
+    for (let j = i + 1; j < boxes.length; j++) {
+      if (boxes[i].stamp || boxes[j].stamp) continue;
+      assert.ok(!overlap(boxes[i], boxes[j]), `"${boxes[i].s}" runs into "${boxes[j].s}"`);
+    }
+  }
+});

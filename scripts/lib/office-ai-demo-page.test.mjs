@@ -72,3 +72,11 @@ test('tables and the invoice never push the page sideways (Review Focus 5)', () 
   assert.match(css, /overflow-x:\s*auto/);
   assert.match(css, /max-width:\s*100%/);
 });
+
+test('on a phone, Show where brings the file to the top, below the sticky banner', () => {
+  const ui = read('demos/office-ai/ui.js');
+  assert.match(ui, /matchMedia\('\(max-width: 959px\)'\)/);
+  assert.match(ui, /block: narrow \? 'start' : 'nearest'/);
+  const margin = Number(css.match(/#viewer\s*\{[^}]*scroll-margin-top:\s*(\d+)px/)?.[1]);
+  assert.ok(margin >= 96, `scroll-margin-top ${margin}px is under the banner on a 320 px phone`);
+});
