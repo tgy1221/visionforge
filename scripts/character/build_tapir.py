@@ -521,7 +521,6 @@ key_clip('wave', [(0, IDLE0), (0.35, wave_pose(0)), (0.6, wave_pose(-1)), (0.85,
 RESTM = {n: rig.data.bones[n].matrix_local.copy() for n in BONES}
 L_UP = (BONES['upper_leg.L'][1] - BONES['upper_leg.L'][0]).length
 L_LOW = (BONES['lower_leg.L'][1] - BONES['lower_leg.L'][0]).length
-FOOT_DIR = BONES['foot.L'][1] - BONES['foot.L'][0]
 ANKLE = {side: BONES[f'foot.{side}'][0].copy() for side in ('L', 'R')}
 
 
@@ -545,7 +544,9 @@ def solve_leg(side, ankle, pose, hips_loc):
     knee = hip + along * a + (pole - along * pole.dot(along)).normalized() * math.sqrt(max(0.0, L_UP ** 2 - a ** 2))
     pose[f'upper_leg.{side}'] = aim(f'upper_leg.{side}', knee - hip, pose)
     pose[f'lower_leg.{side}'] = aim(f'lower_leg.{side}', hip + along * d - knee, pose)
-    pose[f'foot.{side}'] = aim(f'foot.{side}', FOOT_DIR, pose)
+    # the foot keeps its rest frame (flat, facing the same way), so it neither rolls with the shin nor turns with the hips
+    parent = pose_matrix(f'lower_leg.{side}', pose, hips_loc) @ RESTM[f'lower_leg.{side}'].inverted() @ RESTM[f'foot.{side}']
+    pose[f'foot.{side}'] = (parent.to_3x3().inverted() @ RESTM[f'foot.{side}'].to_3x3()).to_quaternion()
     return to.length > L_UP + L_LOW - 1e-4
 
 

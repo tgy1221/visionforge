@@ -171,6 +171,11 @@ const ibm = (name) => {
 };
 // each foot's sole: its joint (the ankle) and its toe tip, at (±0.16, 0.04, 0.17) in the rest pose (y up, facing +z)
 const TOE = { 'foot.L': pointOf(ibm('foot.L'), [0.16, 0.04, 0.17]), 'foot.R': pointOf(ibm('foot.R'), [-0.16, 0.04, 0.17]) };
+// two points on each sole, either side of the foot's long axis (inner, outer), at floor level in the rest pose
+const SOLE = {
+  'foot.L': [[0.10, 0, 0.08], [0.22, 0, 0.08]].map((q) => pointOf(ibm('foot.L'), q)),
+  'foot.R': [[-0.10, 0, 0.08], [-0.22, 0, 0.08]].map((q) => pointOf(ibm('foot.R'), q)),
+};
 let dance = null;
 function danceSamples() {
   if (dance) return dance;
@@ -179,7 +184,9 @@ function danceSamples() {
   for (let i = 0; i <= n; i++) {
     const pose = poseAt(glb, 'dance', (length * i) / n);
     const feet = {};
-    for (const f of ['foot.L', 'foot.R']) feet[f] = { heel: pointOf(pose.get(f), [0, 0, 0]), toe: pointOf(pose.get(f), TOE[f]) };
+    for (const f of ['foot.L', 'foot.R']) {
+      feet[f] = { heel: pointOf(pose.get(f), [0, 0, 0]), toe: pointOf(pose.get(f), TOE[f]), sole: SOLE[f].map((q) => pointOf(pose.get(f), q)) };
+    }
     frames.push({ hips: pointOf(pose.get('hips'), [0, 0, 0]), feet });
   }
   const floor = {};
@@ -219,6 +226,18 @@ test('a planted foot does not slide', () => {
         const d = gap(flat(x.feet[f][k]), flat(start.feet[f][k]));
         assert.ok(d < 0.01, `${f} ${k} slid ${(d * 1000).toFixed(1)} mm by sample ${i}`);
       }
+    });
+  }
+});
+
+test('a planted foot stays flat: no rocking from edge to edge', () => {
+  const { frames, planted } = danceSamples();
+  for (const f of ['foot.L', 'foot.R']) {
+    frames.forEach((x, i) => {
+      if (!planted(x, f)) return;
+      const [inner, outer] = x.feet[f].sole;
+      const tilt = Math.abs(inner[1] - outer[1]);
+      assert.ok(tilt < 0.005, `${f} rocks: its sole edges are ${(tilt * 1000).toFixed(1)} mm apart in height at sample ${i}`);
     });
   }
 });
