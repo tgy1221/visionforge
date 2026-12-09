@@ -32,9 +32,9 @@ test('each package card has its own enquiry subject', () => {
   }
 });
 
-test('eight packages, starter first', () => {
+test('nine packages, starter first', () => {
   // The home page no longer repeats the cards; any page that shows one must copy this page's (check.mjs).
-  assert.equal(tierOnePackages(page).length, 8);
+  assert.equal(tierOnePackages(page).length, 9);
   assert.deepEqual(tierOnePackages(page)[0], { name: 'Google Listing Starter', price: 'RM 600' });
 });
 
@@ -107,7 +107,7 @@ test('the page promises code ownership, not "everything"', () => {
 
 test('demo previews are inert, so keyboard focus cannot enter them', () => {
   const frames = parse(page).querySelectorAll('iframe');
-  assert.equal(frames.length, 6); // growth story, café, clinic, shop, WhatsApp, mobile app
+  assert.equal(frames.length, 7); // growth story, café, clinic, shop, WhatsApp, office assistant, mobile app
   for (const f of frames) assert.ok(f.parentNode.hasAttribute('inert'), f.getAttribute('src'));
 });
 

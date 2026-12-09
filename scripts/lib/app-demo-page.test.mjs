@@ -79,10 +79,10 @@ test('site.config lists the page and the app build as unlisted and labelled', ()
 });
 
 // ---- Site wiring ----
-test('small-business shows a fifth, full-width demo card for the mobile app', () => {
+test('small-business shows a full-width demo card for the mobile app', () => {
   const demos = parse(read('small-business.html')).querySelector('#demos');
   const articles = demos.querySelectorAll('article');
-  assert.equal(articles.length, 5);
+  assert.equal(articles.length, 6); // café, clinic, shop, WhatsApp, office assistant, mobile app
   const card = articles.find((a) => a.querySelector('a[href="demos/app/"]'));
   assert.ok(card, 'card linking demos/app/');
   assert.match(card.getAttribute('class'), /md:col-span-2/);

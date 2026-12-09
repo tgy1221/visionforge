@@ -591,7 +591,7 @@ function deliverySpan(html) {
   const spans = parse(html).querySelectorAll('article[data-tier1] p.mono-label')
     .map((p) => p.text.trim().match(/^(\d+)–(\d+) (days|weeks) delivery$/)).filter(Boolean)
     .map((m) => ({ lo: days(+m[1], m[3]), hi: days(+m[2], m[3]), loT: [+m[1], m[3]], hiT: [+m[2], m[3]] }));
-  assert.equal(spans.length, 8);
+  assert.equal(spans.length, 9);
   const lo = spans.reduce((a, b) => (b.lo < a.lo ? b : a)), hi = spans.reduce((a, b) => (b.hi > a.hi ? b : a));
   return `${label(...lo.loT)}–${label(...hi.hiT)}`;
 }
