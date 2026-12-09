@@ -52,3 +52,22 @@ test('a demo card for the office assistant; the clinic demo card claims no price
   assert.ok(a.querySelector('iframe').parentNode.hasAttribute('inert'));
   assert.doesNotMatch(t(demos), /clear prices/);
 });
+
+// ---- Task 5: the clinics page and the clinic demo ----
+test('clinics carries an exact copy of the card and a demo card', () => {
+  const c = parse(read('clinics.html'));
+  const copy = c.querySelectorAll('article[data-tier1]').find((a) => a.querySelector('h3')?.text.trim() === 'Private Office AI');
+  assert.ok(copy, 'no copy on clinics.html');
+  assert.equal(t(copy), t(card));
+  assert.equal(copy.toString(), card.toString());
+  const demo = c.querySelector('#demos').querySelectorAll('article').find((x) => x.querySelector('a[href="demos/office-ai/"]'));
+  assert.ok(demo, 'no office assistant demo card on clinics.html');
+  assert.equal(demo.querySelector('iframe').getAttribute('title'), 'Preview of the office assistant demo');
+  assert.doesNotMatch(t(c.querySelector('#demos')), /in both/);
+});
+
+test('the clinic demo links to the office assistant and still shows no prices', () => {
+  const clinic = parse(read('demos/clinic/index.html'));
+  assert.ok(clinic.querySelector('a[href="../office-ai/"]'));
+  assert.doesNotMatch(clinic.querySelector('body').text, /RM\s?\d/);
+});

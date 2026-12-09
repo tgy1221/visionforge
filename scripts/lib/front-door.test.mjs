@@ -128,7 +128,7 @@ const priceOf = (p, fn, name) => {
 test('clinics: WhatsApp first, never a diagnosis', () => {
   const root = page('clinics.html');
   assert.equal(text(root.querySelector('h1')), 'Never miss a booking message, even at lunch.');
-  const names = ['WhatsApp AI Assistant', 'Business Website', 'AI Chatbot Widget', 'Google Listing Starter'];
+  const names = ['WhatsApp AI Assistant', 'Business Website', 'AI Chatbot Widget', 'Private Office AI', 'Google Listing Starter'];
   const cards = cardsOf('clinics.html', tierOnePackages);
   assert.deepEqual(cards.map((c) => c.name), names);
   for (const c of cards) assert.equal(c.price, priceOf('small-business.html', tierOnePackages, c.name), c.name);
