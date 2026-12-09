@@ -1,0 +1,6 @@
+The place files in this folder (*.json) are derived from OpenStreetMap.
+
+Map data © OpenStreetMap contributors. The data is available under the Open Database License (ODbL) 1.0:
+https://www.openstreetmap.org/copyright
+
+Heights not tagged on the map are guessed (levels × 3.4 m, else 10 m, or 6.8 m for a house); each building's "g": 1 marks a guess.

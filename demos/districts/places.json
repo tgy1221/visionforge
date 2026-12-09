@@ -1,0 +1,9 @@
+{
+  "places": [
+    { "slug": "merdeka118", "title": "Merdeka 118, Kuala Lumpur", "name": "Merdeka 118", "landmarkLabel": "Merdeka 118", "radius": 750, "lmRadius": 120 },
+    { "slug": "klcc", "title": "KLCC, Kuala Lumpur", "name": "KLCC", "landmarkLabel": "The twin towers", "radius": 800, "lmRadius": 120 },
+    { "slug": "georgetown", "title": "George Town, Penang", "name": "George Town", "landmarkLabel": "KOMTAR tower", "radius": 800, "lmRadius": 120 },
+    { "slug": "montkiara", "title": "Mont Kiara, Kuala Lumpur", "name": "Mont Kiara", "landmarkLabel": "The tallest tower in view", "radius": 700, "lmRadius": 450 },
+    { "slug": "pittsburgh", "title": "Downtown Pittsburgh", "name": "Pittsburgh", "landmarkLabel": "The tallest tower in view", "radius": 850, "lmRadius": 150 }
+  ]
+}
