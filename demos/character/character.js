@@ -29,4 +29,21 @@ export const SPRING_CHAINS = [
   ['string.R.1', 'string.R.2', 'string.R.3'],
 ];
 
+// how each kind of spring bone swings: `tip` is the last bone's length in metres (from build_tapir.py), the rest goes to
+// springs.js. Ears are stiff and barely sag; the apron strings hang and swing.
+const SPRINGS = {
+  ear: { tip: 0.155, stiffness: 0.3, damping: 0.75, gravity: [0, -1.5, 0] },
+  string: { tip: 0.0876, stiffness: 0.08, damping: 0.88, gravity: [0, -9.8, 0] },
+};
+export const springFor = (bone) => SPRINGS[/^(ear|string)\./.exec(bone ?? '')?.[1]] ?? null;
+
+// What plays after a tap on a move button, or null for no change. Tapping the move that is playing lets a one-off
+// finish (so quick taps don't restart it) and stops the dance.
+export function nextMove(current, tapped) {
+  const move = MOVES.find((m) => m.id === tapped);
+  if (!move) return null;
+  if (tapped !== current) return tapped;
+  return move.loop ? 'idle' : null;
+}
+
 export const STICKER = { name: 'abang-tapi-sticker.png', size: 512 };

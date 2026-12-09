@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Meet Abang Tapi in 3D (demo) — a brand character for a made-up café by Vision Forge</title>
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="Kopi Contoh's tapir barista as a 3D character: make him wave, dance or bow, dress him for Chinese New Year or Hari Raya, and save a sticker. A demo for a made-up café." />
+  <meta name="theme-color" content="#f4ede2" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --paper: #f4ede2; --cream: #f6efe4; --bean: #3b2418; --kaya: #d9a441; --pandan: #5f7f4e; --ink: #241710; --muted: #6d5a4e;
+      --line: rgba(59, 36, 24, 0.16); }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--paper); color: var(--ink); font: 15px/1.5 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent; }
+    a { color: inherit; text-underline-offset: 3px; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--pandan); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    .demo-banner { position: relative; z-index: 10; display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center;
+      padding: 7px 16px; background: #0b0b0c; color: #f2f0eb; font: 500 12px/1.5 ui-monospace, 'JetBrains Mono', monospace; text-align: center; }
+    .demo-banner a { color: #ff5b1f; }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr); }
+    /* phones: he sticks at the top, a bit under half the screen high, so a move stays in view while you tap */
+    #view { position: sticky; top: 0; z-index: 4; height: min(44vh, 400px); min-height: 220px; overflow: hidden; background: var(--paper); }
+    #tapir-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none;
+      opacity: 0; pointer-events: none; transition: opacity 0.4s; }
+    #view.is-3d #tapir-3d { opacity: 1; pointer-events: auto; }
+    #poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    #view.is-3d #poster { display: none; }
+    #hint, #view-note { position: absolute; left: 16px; right: 16px; bottom: 10px; font-size: 13px; color: var(--muted); text-align: center;
+      pointer-events: none; }
+    #hint { display: none; }
+    #view.is-3d #hint { display: block; }
+    #view-note { background: rgba(244, 237, 226, 0.92); border-radius: 10px; padding: 6px 10px; }
+
+    #panel { padding: 22px 20px 0; max-width: 560px; width: 100%; margin: 0 auto; }
+    .kicker { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    h1, h2 { font-family: Fraunces, Georgia, serif; font-weight: 700; color: var(--bean); line-height: 1.08; }
+    h1 { font-size: clamp(1.9rem, 6vw, 2.5rem); margin-top: 4px; }
+    h2 { font-size: 1.45rem; }
+    .intro { margin-top: 8px; color: var(--muted); max-width: 42ch; }
+    fieldset { border: 0; min-width: 0; }
+    #controls { margin-top: 18px; }
+    #controls > fieldset { margin-top: 18px; }
+    legend { font-weight: 700; font-size: 14px; margin-bottom: 8px; padding: 0; }
+    #controls-note { font-size: 13px; color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 16px;
+      border: 1.5px solid var(--line); border-radius: 999px; background: var(--cream); font-size: 14px; font-weight: 500; cursor: pointer; }
+    .chip[aria-pressed='true'], .chip:has(input:checked) { border-color: var(--bean); box-shadow: inset 0 0 0 1px var(--bean); font-weight: 700; }
+    button.chip[aria-pressed='true'] { background: var(--bean); color: var(--cream); }
+    .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+    .chip:has(input:focus-visible) { outline: 2px solid var(--pandan); outline-offset: 2px; }
+    .chip .dot { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.18); flex: none; margin-left: -6px; }
+    .dot-everyday { background: #2f6b45; }
+    .dot-cny { background: #b3202a; box-shadow: inset 0 0 0 3px #e2b23c; }
+    .dot-raya { background: #1f6a4f; box-shadow: inset 0 0 0 3px #e2b23c; }
+    #controls:disabled .chip, #controls:disabled .btn { opacity: 0.5; cursor: not-allowed; }
+    #controls:disabled .chip input { cursor: not-allowed; }
+    .field { margin-top: 22px; }
+    .help { margin-top: 6px; font-size: 13px; color: var(--muted); }
+    #sticker-note:empty { display: none; }
+    #sticker-note { margin-top: 6px; font-size: 13px; font-weight: 700; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 24px; border: 0; border-radius: 999px;
+      background: var(--bean); color: var(--cream); font-weight: 700; text-decoration: none; white-space: nowrap; }
+    .btn:hover { background: var(--pandan); }
+    #controls:disabled .btn:hover { background: var(--bean); }
+    .btn-ghost { background: none; color: var(--bean); box-shadow: inset 0 0 0 1.5px var(--bean); }
+    .btn-ghost:hover { background: rgba(59, 36, 24, 0.06); }
+
+    #client { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
+    #client ul { margin: 12px 0 0 1.1em; }
+    #client li { margin-top: 4px; }
+    .honest { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--cream); border: 1px dashed var(--line); font-size: 14px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    footer { padding: 26px 0 32px; font-size: 13px; color: var(--muted); }
+
+    /* a phone on its side is too short for a sticky view */
+    @media (max-height: 500px) and (max-width: 879px) { #view { position: relative; height: 70vh; } }
+    @media (min-width: 880px) {
+      .demo-banner { position: sticky; top: 0; }
+      .layout { grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr); }
+      #view { top: 33px; height: calc(100dvh - 33px); }
+      #panel { padding: 40px 36px 0; margin: 0; max-width: 520px; }
+    }
+    @media (prefers-reduced-motion: reduce) { #tapir-3d { transition: none; } }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/"
+      },
+      "integrity": {
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js": "sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js": "sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/loaders/GLTFLoader.js": "sha384-3CnKaFWE2emo2DOUQi/yFm4SMemUgSZ9IAJe/V2pyJTw9KXWYSmR0MiX/7RoPyiJ",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/utils/BufferGeometryUtils.js": "sha384-7hDmXj1Pzh+247/oGQWqojXH2XGbc0fOGrcNmbi5ly2QK0IC1ouPa/niSKBka6nl",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/utils/SkeletonUtils.js": "sha384-Pozn8j5+YFr3ak8Pm90ayqDrGYn/DV7vVs/YIIqzJhzeJT0LQksoS1fZQ5lfsYlw",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/controls/OrbitControls.js": "sha384-4rziNxOBZKQ69i+w+f89KJ55TCYquwchVbByQwmaOeIOXdOU2PLDn3kOfXHwIJC9",
+        "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/environments/RoomEnvironment.js": "sha384-/H49oz0ZtMgJNgMZ+OhhuMuKBOsaiC3kY0/PZSvgJJXAOJJwmSBJjzlV5lJul3MB"
+      }
+    }
+  </script>
+  <!-- every CDN module again with SRI, for browsers that ignore the import map's integrity list -->
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js" crossorigin="anonymous" integrity="sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js" crossorigin="anonymous" integrity="sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/loaders/GLTFLoader.js" crossorigin="anonymous" integrity="sha384-3CnKaFWE2emo2DOUQi/yFm4SMemUgSZ9IAJe/V2pyJTw9KXWYSmR0MiX/7RoPyiJ" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin="anonymous" integrity="sha384-7hDmXj1Pzh+247/oGQWqojXH2XGbc0fOGrcNmbi5ly2QK0IC1ouPa/niSKBka6nl" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/utils/SkeletonUtils.js" crossorigin="anonymous" integrity="sha384-Pozn8j5+YFr3ak8Pm90ayqDrGYn/DV7vVs/YIIqzJhzeJT0LQksoS1fZQ5lfsYlw" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/controls/OrbitControls.js" crossorigin="anonymous" integrity="sha384-4rziNxOBZKQ69i+w+f89KJ55TCYquwchVbByQwmaOeIOXdOU2PLDn3kOfXHwIJC9" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/environments/RoomEnvironment.js" crossorigin="anonymous" integrity="sha384-/H49oz0ZtMgJNgMZ+OhhuMuKBOsaiC3kY0/PZSvgJJXAOJJwmSBJjzlV5lJul3MB" />
+  <link rel="modulepreload" href="main.js" />
+  <link rel="modulepreload" href="ui.js" />
+  <link rel="modulepreload" href="character.js" />
+  <link rel="modulepreload" href="view3d.js" />
+  <link rel="modulepreload" href="springs.js" />
+  <link rel="modulepreload" href="sticker.js" />
+  <link rel="modulepreload" href="../cafe-3d/perf.js" />
+</head>
+<body>
+  <div class="demo-banner" role="note">
+    <span>Demo by Vision Forge — a made-up business, not a real one.</span>
+    <a href="../../">Back to Vision Forge →</a>
+  </div>
+
+  <div class="layout">
+    <div id="view">
+      <canvas id="tapir-3d" role="img" aria-label="Abang Tapi, the café's tapir barista, in 3D, wearing the outfit you picked and doing the move you tapped. Drag to turn him, pinch or scroll to zoom."></canvas>
+      <img id="poster" src="poster.webp" width="640" height="400" alt="Abang Tapi, a grey and white tapir barista in a green apron, waving hello" />
+      <p id="hint">Drag to turn him</p>
+      <p id="view-note" role="status" hidden></p>
+    </div>
+
+    <main id="panel">
+      <p class="kicker">Kopi Contoh · brand character</p>
+      <h1>Meet Abang Tapi in 3D</h1>
+      <p class="intro">The café's tapir barista, as a 3D character. Make him move, dress him for the festive season, and save him as a sticker.</p>
+
+      <fieldset id="controls" disabled>
+        <p id="controls-note" aria-live="polite">These switch on when the 3D view has loaded.</p>
+        <fieldset>
+          <legend>Make him move</legend>
+          <div class="chips">
+            <button class="chip" type="button" data-move="wave" aria-pressed="false">Wave</button>
+            <button class="chip" type="button" data-move="dance" aria-pressed="false">Dance</button>
+            <button class="chip" type="button" data-move="bow" aria-pressed="false">Bow</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Outfit</legend>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="outfit" value="everyday" checked /><span class="dot dot-everyday" aria-hidden="true"></span>Everyday</label>
+            <label class="chip"><input type="radio" name="outfit" value="cny" /><span class="dot dot-cny" aria-hidden="true"></span>Chinese New Year</label>
+            <label class="chip"><input type="radio" name="outfit" value="raya" /><span class="dot dot-raya" aria-hidden="true"></span>Hari Raya</label>
+          </div>
+        </fieldset>
+        <div class="field">
+          <button class="btn" type="button" id="sticker" aria-describedby="sticker-help">Save a sticker</button>
+          <p class="help" id="sticker-help">A square PNG with a see-through background, of his pose and outfit right now. It's made in your browser.</p>
+          <p id="sticker-note" aria-live="polite"></p>
+        </div>
+      </fieldset>
+
+      <section id="client" aria-labelledby="client-title">
+        <h2 id="client-title">What a brand gets</h2>
+        <ul>
+          <li>A look, a voice and a personality for the character, written down so every ad keeps to them</li>
+          <li>A 3D model like this one, with a skeleton so it can move</li>
+          <li>Its first 2 episodes</li>
+          <li>The rights to the character, handed over</li>
+        </ul>
+        <p class="honest">Abang Tapi belongs to Kopi Contoh, a made-up café. He was built by a script in code and Blender, with no AI image tool. His moves are keyframes written in that script, and his ears and apron strings swing by a small physics simulation that runs in your browser.</p>
+        <div class="actions">
+          <a class="btn" href="../../ai-ads.html#packages">See the Brand character package</a>
+        </div>
+      </section>
+
+      <footer>
+        <p>A brand character demo by Vision Forge. The 3D character runs live in your browser.</p>
+      </footer>
+    </main>
+  </div>
+  <noscript><p style="padding: 24px; text-align: center">The moves, outfits and sticker need JavaScript.</p></noscript>
+
+  <script>
+    // The poster shows until the 3D view has drawn Abang Tapi. This says why when 3D isn't coming: at once if main.js
+    // fails to load or pass its check, and after 15 s with no 3D frame (a slow network; main.js hides it again).
+    (function () {
+      var notes = {
+        none: "3D can't run on this browser, so this is a picture of Abang Tapi.",
+        lost: 'The 3D view stopped, so this is a picture of Abang Tapi.',
+        slow: 'Abang Tapi is taking a while to load. This picture shows him meanwhile.',
+        broken: "This demo couldn't start on this browser."
+      };
+      window.__tapirNote = function (kind) {
+        var n = document.getElementById('view-note'), c = document.getElementById('controls-note');
+        if (!n) return;
+        n.textContent = notes[kind] || notes.none;
+        n.hidden = false;
+        if (c && kind !== 'slow') c.textContent = 'Moves, outfits and the sticker need the 3D view, which is not running here.';
+      };
+      setTimeout(function () {
+        if (!window.__tapir3d) window.__tapirNote('slow');
+      }, 15000);
+    })();
+  </script>
+  <script type="module" src="main.js" onerror="__tapirNote('broken')"></script>
+</body>
+</html>

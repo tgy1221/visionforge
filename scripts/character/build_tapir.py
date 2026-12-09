@@ -209,11 +209,12 @@ for side, s in (('L', 1), ('R', -1)):
 
 # apron: a front panel that follows the belly, a waistband and a bow at the back
 def band_points(z, grow, n=40):
+    # cast from inside the belly outwards: from outside, the rays to the sides would hit his hands first
     pts = []
     for i in range(n):
         a = 2 * math.pi * i / n
         d = Vector((math.cos(a), math.sin(a), 0))
-        hit, loc, *_ = body.ray_cast(Vector((0, 0, z)) + d * 1.0, -d)
+        hit, loc, *_ = body.ray_cast(Vector((0, 0, z)), d)
         pts.append((loc if hit else d * 0.35 + Vector((0, 0, z))) + d * grow)
     return pts
 
