@@ -33,7 +33,7 @@ export function weaveHeight(x, y, size, threads) {
 
 // the eye, by r: 0 at the centre of the pupil, 1 at the back of the eyeball (the sphere's other pole)
 export const IRIS = { pupil: 0.11, iris: 0.34, ring: 0.37 };
-const PUPIL = [10, 7, 7], AMBER = [154, 106, 52], BROWN = [90, 53, 32], RING = [36, 21, 13];
+const PUPIL = [10, 7, 7], AMBER = [140, 92, 50], BROWN = [82, 48, 30], RING = [36, 21, 13];
 const WHITE = [233, 226, 214], BACK = [206, 188, 182];
 const lerp = (a, b, t) => a.map((v, k) => v + (b[k] - v) * Math.min(1, Math.max(0, t)));
 const ease = (e0, e1, x) => {

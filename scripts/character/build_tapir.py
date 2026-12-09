@@ -217,7 +217,7 @@ def strip(bm, rows):
 # eyes: one round eyeball each, its pole (where the pupil is) facing forward and a little outward, set into the head so
 # about 40 % shows. UVs go round that pole, so the page can paint the iris as rings; vertex colours give a plain iris
 # for other 3D apps. Above each, an upper lid: a skin part-shell that the `lids` bone turns down to blink.
-EYE_R, EYE_OUT = 0.032, math.radians(15)
+EYE_R, EYE_OUT = 0.036, math.radians(15)
 IRIS_RINGS = ((0.11, PUPIL), (0.34, IRIS), (0.37, IRIS_RING), (2.0, EYE_WHITE))  # r = angle from the front pole / pi
 eye_centres = []
 bm = bmesh.new()

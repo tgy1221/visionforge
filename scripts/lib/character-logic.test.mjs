@@ -71,9 +71,10 @@ const R = 0.032;
 const APRON = { min: [-0.36, 0.3, -0.34], max: [0.36, 0.65, 0.36] };
 const fur = (p) => furLength(p, EYES_AT, R, APRON);
 
-test('no fur over the eyes, short fur under the apron, full fur elsewhere', () => {
+test('no fur over the eyes, short fur under the apron, full fur elsewhere (from 1.8 eye radii)', () => {
   assert.equal(fur(EYES_AT[0]), 0);
-  assert.equal(fur([0.105 + 1.5 * R, 1.345, 0.27]), 0, 'within 1.6 eye radii');
+  assert.equal(fur([0.105 + 1.05 * R, 1.345, 0.27]), 0, 'just round the eye');
+  assert.equal(fur([0.105 + 1.8 * R, 1.345, 0.27]), 1, 'full fur from 1.8 eye radii, so there is no bald ring');
   assert.ok(Math.abs(fur([0, 0.475, 0.33]) - 0.35) < 1e-9, 'apron front');
   assert.equal(fur([0, 1.3, -0.2]), 1, 'back of the head');
   assert.equal(fur([0, 0.475, -0.33]), 1, 'his back, behind the apron');

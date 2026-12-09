@@ -60,11 +60,11 @@ const smooth = (e0, e1, x) => {
   return t * t * (3 - 2 * t);
 };
 
-// How long the fur is at a point of the body in its rest pose (y up, facing +z), 0..1: none within 1.6 eye radii of
+// How long the fur is at a point of the body in its rest pose (y up, facing +z), 0..1: none within 1.1 eye radii of
 // an eye (so strands never cover the eyes), short (0.35) under the front of the apron, full elsewhere; smooth between.
 export function furLength(p, eyes, eyeRadius, apron) {
   let f = 1;
-  for (const e of eyes) f = Math.min(f, smooth(1.6 * eyeRadius, 2.6 * eyeRadius, Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2])));
+  for (const e of eyes) f = Math.min(f, smooth(1.1 * eyeRadius, 1.7 * eyeRadius, Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2])));
   const inside = (k) => smooth(apron.min[k] - 0.02, apron.min[k] + 0.02, p[k]) * (1 - smooth(apron.max[k] - 0.02, apron.max[k] + 0.02, p[k]));
   return Math.min(f, 1 - 0.65 * inside(0) * inside(1) * smooth(-0.05, 0.05, p[2]));
 }
