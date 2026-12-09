@@ -251,9 +251,9 @@ for s, centre in zip((1, -1), eye_centres):
                      for ph in (-LID_ACROSS + 2 * LID_ACROSS * j / 8 for j in range(9))])
     strip(bm, rows)
 bmesh.ops.solidify(bm, geom=[f for f in bm.faces], thickness=0.004)
-lids = new_obj('lids', bm, MAT_SKIN)
-paint(lids, [DARK] * len(lids.data.vertices))
-parts['lids'] = (lids, 'lids')
+eyelids = new_obj('eyelids', bm, MAT_SKIN)  # not 'lids': that is the bone, and the page finds both by name
+paint(eyelids, [DARK] * len(eyelids.data.vertices))
+parts['eyelids'] = (eyelids, 'lids')
 
 def panel_rows(z_top, z_bottom, half_angle, grow, nr=7, nc=13):
     rows = []
@@ -513,19 +513,141 @@ def wave_pose(swing):
 key_clip('wave', [(0, IDLE0), (0.35, wave_pose(0)), (0.6, wave_pose(-1)), (0.85, wave_pose(1)), (1.1, wave_pose(-1)),
                   (1.35, wave_pose(1)), (1.6, wave_pose(0)), (2.2, IDLE0)])
 
-def dance_pose(beat):
-    s = 1 if beat % 2 == 0 else -1
-    hi, lo = ((0.35, -0.55, 0.45), (0.0, -0.45, 1.0)), ((0.42, -0.35, -0.05), (0.1, -0.7, 0.5))
-    l_up, l_low = hi if s > 0 else lo
-    r_up, r_low = lo if s > 0 else hi
-    return build([('hips', ('rots', [('Y', 12 * s), ('Z', 4 * s)])), ('spine', ('rot', 'Z', -3 * s)),
-                  ('chest', ('rots', [('Y', -9 * s), ('Z', -3 * s)])), ('head', ('rots', [('Z', 7 * s), ('X', -3)])),
-                  ('snout', ('rot', 'X', 5 * s)),
-                  ('upper_leg.L', ('aim', (0.02, -0.25 if s > 0 else 0, -1))), ('lower_leg.L', ('aim', (0, 0.12 if s > 0 else 0, -1))),
-                  ('upper_leg.R', ('aim', (-0.02, -0.25 if s < 0 else 0, -1))), ('lower_leg.R', ('aim', (0, 0.12 if s < 0 else 0, -1)))]
-                 + arms((l_up[0], l_up[1], l_up[2]), l_low, (-r_up[0], r_up[1], r_up[2]), (-r_low[0], r_low[1], r_low[2])))
-beats = [(i * 0.5, dance_pose(i)) for i in range(8)] + [(4.0, dance_pose(0))]
-key_clip('dance', beats, hips_z=[-0.025 if i % 2 == 0 else 0.0 for i in range(9)])
+# The dance: an 8-count groove at 120 beats a minute (4 s, looping), keyed on every frame from functions of the beat b.
+# Counts 1-4: weight shifts from foot to foot, the hips dip on every beat and the free foot taps; elbows bent, arms
+# swinging against the step; the head nods a quarter beat late. Counts 5-6: a hip roll with both arms waving overhead.
+# Counts 7-8: a crouch on the "and", a small hop, land on 7 pointing at the viewer, a shoulder shimmy on 8, then back to
+# the count-1 pose. The feet are placed by a two-bone leg solver, so a planted foot never slides.
+RESTM = {n: rig.data.bones[n].matrix_local.copy() for n in BONES}
+L_UP = (BONES['upper_leg.L'][1] - BONES['upper_leg.L'][0]).length
+L_LOW = (BONES['lower_leg.L'][1] - BONES['lower_leg.L'][0]).length
+FOOT_DIR = BONES['foot.L'][1] - BONES['foot.L'][0]
+ANKLE = {side: BONES[f'foot.{side}'][0].copy() for side in ('L', 'R')}
+
+
+def pose_matrix(name, pose, hips_loc):
+    """Armature-space matrix of a posed bone (its head is the translation)."""
+    parent = BONES[name][2]
+    basis = Matrix.Translation(hips_loc if name == 'hips' else Vector()) @ pose.get(name, Quaternion()).to_matrix().to_4x4()
+    if parent is None:
+        return RESTM[name] @ basis
+    return pose_matrix(parent, pose, hips_loc) @ RESTM[parent].inverted() @ RESTM[name] @ basis
+
+
+def solve_leg(side, ankle, pose, hips_loc):
+    """Bend the leg so its ankle lands on `ankle`, knee forward, foot flat. True if it had to stretch short of it."""
+    hip = pose_matrix(f'upper_leg.{side}', pose, hips_loc).translation
+    to = ankle - hip
+    d = min(max(to.length, abs(L_UP - L_LOW) + 1e-4), L_UP + L_LOW - 1e-4)
+    along = to.normalized()
+    a = (L_UP ** 2 - L_LOW ** 2 + d ** 2) / (2 * d)
+    pole = Vector((0, -1, 0))
+    knee = hip + along * a + (pole - along * pole.dot(along)).normalized() * math.sqrt(max(0.0, L_UP ** 2 - a ** 2))
+    pose[f'upper_leg.{side}'] = aim(f'upper_leg.{side}', knee - hip, pose)
+    pose[f'lower_leg.{side}'] = aim(f'lower_leg.{side}', hip + along * d - knee, pose)
+    pose[f'foot.{side}'] = aim(f'foot.{side}', FOOT_DIR, pose)
+    return to.length > L_UP + L_LOW - 1e-4
+
+
+def ease(e0, e1, x):
+    t = max(0.0, min(1.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
+
+
+def tap(b, first):
+    """A foot's lift on beats first, first + 2, ...: a soft bump 0.3 beats either side of each."""
+    x = ((b - first + 1) % 2) - 1
+    return math.cos(math.pi * x / 0.6) ** 2 if abs(x) < 0.3 else 0.0
+
+
+def mix(vectors_weights):
+    return tuple(sum(v[i] * w for v, w in vectors_weights) for i in range(3))
+
+
+def mirror(v):
+    return (-v[0], v[1], v[2])
+
+
+SWAY, BASE_DIP, BEAT_DIP, TAP, HOP = 0.05, 0.03, 0.03, 0.035, 0.04
+
+
+def dance_frame(b):
+    """(pose, hips location in its bone space, frames stretched) at beat b in [0, 8]."""
+    w_roll = ease(4.0, 4.3, b) * (1 - ease(5.1, 5.35, b))
+    w_end = ease(5.1, 5.35, b) * (1 - ease(7.5, 8.0, b))
+    w_groove = 1 - w_roll - w_end
+    sway = math.cos(math.pi * b)  # +1 on even beats: weight on his right foot (-X)
+    beat = 0.5 + 0.5 * math.cos(2 * math.pi * b)  # 1 on every beat
+
+    # hips: over the weight foot, down on the beat; a circle in the roll; crouch, hop and land at the end
+    u = (b - 5.65) / 0.35
+    air = 4 * HOP * u * (1 - u) if 0 < u < 1 else 0.0
+    x = -SWAY * sway
+    forward = 0.04 * math.sin(math.pi * (b - 4)) * w_roll
+    z = (-BASE_DIP - BEAT_DIP * beat * (w_groove + w_roll)
+         - 0.05 * ease(5.35, 5.55, b) * (1 - ease(5.58, 5.65, b))          # crouch, then push off
+         + air
+         - 0.05 * math.sin(math.pi * min(1.0, max(0.0, (b - 6.0) / 0.4))))  # land soft
+    hips_loc = REST['hips'].inverted() @ Vector((x, -forward, z))
+
+    # arms: groove (elbows bent, swinging against the step, forearms up on the beat), roll (waving overhead), end
+    f, snap = 0.5 * sway, 0.4 * beat
+    groove = ((0.42, -f, -0.8), (0.12, -0.9 - 0.3 * f, 0.05 + snap), (-0.42, f, -0.8), (-0.12, -0.9 + 0.3 * f, 0.05 + snap))
+    wave = 0.4 * math.sin(math.pi * (b - 4))
+    roll = ((0.35, -0.1, 0.93), (0.15 + wave, -0.1, 1.0), (-0.35, -0.1, 0.93), (-0.15 + wave, -0.1, 1.0))
+    back, up = ((0.3, 0.45, -0.84), (0.25, 0.5, -0.8)), ((0.5, -0.3, 0.6), (0.4, -0.5, 0.75))
+    point, on_hip = ((-0.12, -0.97, 0.2), (-0.08, -0.99, 0.12)), ((0.55, 0.15, -0.55), (-0.45, -0.35, -0.6))
+    e1, e2 = ease(5.6, 5.75, b), ease(5.92, 6.08, b)  # arms back for the crouch, up in the air, then the point
+    end_l = [mix([(back[k], (1 - e1)), (up[k], e1 * (1 - e2)), (on_hip[k], e2)]) for k in (0, 1)]
+    end_r = [mix([(mirror(back[k]), (1 - e1)), (mirror(up[k]), e1 * (1 - e2)), (point[k], e2)]) for k in (0, 1)]
+    end = (end_l[0], end_l[1], end_r[0], end_r[1])
+    arm = [mix([(groove[k], w_groove), (roll[k], w_roll), (end[k], w_end)]) for k in range(4)]
+
+    shimmy = 8 * math.sin(4 * math.pi * (b - 7)) * ease(6.9, 7.05, b) * (1 - ease(7.6, 7.9, b))
+    nod = 5 * (0.5 + 0.5 * math.cos(2 * math.pi * (b - 0.25))) * (w_groove + w_roll) + 5 * ease(5.95, 6.1, b) * (1 - ease(6.5, 7.2, b))
+    pose = build([('hips', ('rots', [('Y', -4 * sway * w_groove), ('Z', 3 * sway * (w_groove + w_roll))])),
+                  ('spine', ('rots', [('X', 4 * math.sin(math.pi * (b - 4)) * w_roll), ('Z', -2 * sway * w_groove)])),
+                  ('chest', ('rots', [('Y', 10 * sway * w_groove + shimmy), ('X', -3 * e2 * w_end)])),
+                  ('head', ('rots', [('X', nod), ('Z', -5 * sway * w_groove + 6 * math.sin(math.pi * (b - 4)) * w_roll)])),
+                  ('snout', ('rot', 'X', 7 * math.sin(2 * math.pi * (b - 0.45))))]
+                 + arms(*arm))
+    stretched = 0
+    for side, lift in (('L', TAP * tap(b, 0) * w_groove + air), ('R', TAP * tap(b, 1) * w_groove + air)):
+        stretched += solve_leg(side, ANKLE[side] + Vector((0, 0, lift)), pose, hips_loc)
+    return pose, hips_loc, stretched
+
+
+def key_frames(name, frames):
+    """frames: list of (frame, pose, hips location); linear between frames (a key on every one)."""
+    act = bpy.data.actions.new(name)
+    rig.animation_data_create()
+    rig.animation_data.action = act
+    last = {}
+    for f, pose, loc in frames:
+        for n in KEYED:
+            q = pose.get(n, Quaternion())
+            if n in last and last[n].dot(q) < 0:  # keep each bone's rotations on one side, so no frame flips
+                q = -q
+            last[n] = q
+            pb[n].rotation_quaternion = q
+            pb[n].keyframe_insert('rotation_quaternion', frame=f, group=n)
+        pb['hips'].location = loc
+        pb['hips'].keyframe_insert('location', frame=f, group='hips')
+    for fc in act.fcurves:
+        for k in fc.keyframe_points:
+            k.interpolation = 'LINEAR'
+    track = rig.animation_data.nla_tracks.new()
+    track.name = name
+    track.strips.new(name, 0, act)
+    track.mute = True
+    rig.animation_data.action = None
+    return act
+
+
+DANCE_FRAMES = 4 * FPS
+dance = [dance_frame(8 * i / DANCE_FRAMES) for i in range(DANCE_FRAMES + 1)]
+key_frames('dance', [(i, pose, loc) for i, (pose, loc, _) in enumerate(dance)])
+DANCE_STRETCHED = sum(s for *_, s in dance)
 
 BOWED = build([('spine', ('rot', 'X', 12)), ('chest', ('rot', 'X', 14)), ('neck', ('rot', 'X', 6)), ('head', ('rot', 'X', 10))]
               + arms((0.12, -0.65, -0.35), (-0.55, -0.5, 0.35), (-0.12, -0.65, -0.35), (0.55, -0.5, 0.35)))
@@ -548,6 +670,6 @@ bpy.ops.export_scene.gltf(
     export_def_bones=False, export_cameras=False, export_lights=False, export_materials='EXPORT')
 
 tris = sum(len(p.vertices) - 2 for p in body.data.polygons)
-print('RESULT', {'body_quads': len(body.data.polygons), 'body_tris': tris, 'body_verts': len(body.data.vertices),
+print('RESULT', {'dance_stretched_legs': DANCE_STRETCHED, 'body_quads': len(body.data.polygons), 'body_tris': tris, 'body_verts': len(body.data.vertices),
                  'height': round(body.dimensions.z, 3), 'bones': len(BONES), 'bytes': os.path.getsize(OUT),
                  'seconds': round(time.time() - T0, 2)})

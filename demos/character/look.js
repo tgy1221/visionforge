@@ -217,7 +217,7 @@ export function dressUp(model, { shells, msaa }) {
 
   fuzz(dress('body', furMat()), 1);
   for (const side of ['L', 'R']) fuzz(dress(`ear_shape.${side}`, furMat()), EAR_FUR);
-  dress('lids', furMat());
+  dress('eyelids', furMat());
   dress('eyes', eyeMaterial(T.iris, eyes.centres[0][1], eyes.radius));
   dress('apron', apron);
   dress('strings', strings);
