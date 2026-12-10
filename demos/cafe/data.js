@@ -46,7 +46,7 @@ export const FAQ = [
   { id: 'kitchen', q: 'What is in your kitchen?', a: 'Our kitchen is pork-free: no pork, no lard.' },
   { id: 'pets', q: 'Can I bring my pet?', a: 'Pets are welcome on the patio, on a lead. Not inside.' },
   { id: 'payment', q: 'How can I pay?', a: 'We take cash, cards and e-wallets.' },
-  { id: 'reserve', q: 'Do you take reservations?', a: 'On weekdays, email hello@example.com. At weekends we do not take reservations: join the queue on this page and we will call your number.' },
+  { id: 'reserve', q: 'Do you take reservations?', a: 'On weekdays, email hello@example.com. At weekends, join the walk-in queue on this page and we will call your number. Any day, you can also ask for a table on WhatsApp (demo).' },
   { id: 'catering', q: 'How much notice do you need for catering?', a: 'Please give us at least 3 days for groups up to 50, and a week for more. Send the form on this page or email hello@example.com.' },
 ];
 

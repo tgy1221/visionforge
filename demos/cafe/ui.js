@@ -1,9 +1,10 @@
 // Kopi Contoh (made-up café): makes the static page interactive. No network, no storage of its own.
 import { HOURS, MENU, GIFT_AMOUNTS } from './data.js';
 import {
-  rm, filterMenu, cartAdd, cartTotal, pickupTimes, orderNumber, queueTicket, giftProblems, giftCode, cateringMailto,
+  rm, filterMenu, cartAdd, cartTotal, pickupTimes, pickupLabel, pickupOk, orderNumber, queueTicket, giftProblems, giftCode,
+  cateringMailto,
 } from './logic.js';
-import { myNow, fmtTime, openStatus } from '../open-now.js';
+import { myNow, openStatus } from '../open-now.js';
 import { initTags } from '../tags.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -107,30 +108,34 @@ let cart = {};
 let opener = null;
 let stepTimer = null;
 let placed = false;
+let pickupDay = null; // the day the listed pick-up times belong to
 
-const pad2 = (n) => String(n).padStart(2, '0');
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
-/** "Today" is left out; tomorrow is "Tomorrow"; later days read like "Wed 16 Dec". */
-function dayPrefix(day, now) {
-  if (sameDay(day, now)) return '';
-  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  if (sameDay(day, tomorrow)) return 'Tomorrow ';
-  return `${day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} `;
-}
+// A line in the status region, above the ticket: says when a chosen pick-up time has passed.
+const orderMsg = document.createElement('p');
+orderMsg.className = 'err order-msg';
+orderMsg.hidden = true;
+ticketBox.prepend(orderMsg);
+const tellOrder = (text) => {
+  orderMsg.textContent = text;
+  orderMsg.hidden = !text;
+};
 
+/** List the pick-up times for now. A chosen time is kept only if it is still offered on the same day. */
 function renderPickup() {
   const now = myNow();
   const { day, times } = pickupTimes(HOURS, now);
   const keep = pickup.value;
+  const sameList = pickupDay && sameDay(pickupDay, day);
+  pickupDay = day;
   pickup.textContent = '';
   if (!times.length) {
     pickup.append(new Option('No pick-up times left', ''));
     return;
   }
-  const prefix = dayPrefix(day, now);
-  for (const t of times) pickup.append(new Option(`${prefix}${fmtTime(t)}`, String(t)));
-  if (keep && times.includes(Number(keep))) pickup.value = keep;
+  for (const t of times) pickup.append(new Option(pickupLabel(day, t, now), String(t)));
+  if (keep && sameList && times.includes(Number(keep))) pickup.value = keep;
 }
 
 function renderTray() {
@@ -176,7 +181,10 @@ function renderTray() {
   $('#order-total').textContent = rm(cartTotal(cart, MENU));
   placeBtn.disabled = !ids.length || !pickup.value;
 }
-pickup.addEventListener('change', renderTray);
+pickup.addEventListener('change', () => {
+  tellOrder('');
+  renderTray();
+});
 
 function sheetParts() {
   return [...$('.sheet', dialog).children].filter((el) => !el.classList.contains('sheet-head') && el !== ticketBox);
@@ -190,10 +198,10 @@ function setStep(i) {
     if (k === i) li.setAttribute('aria-current', 'step');
     else li.removeAttribute('aria-current');
   });
-  let live = $('.stage', ticket);
+  let live = $('.order-stage', ticket);
   if (!live) {
     live = document.createElement('p');
-    live.className = 'stage sr-only';
+    live.className = 'order-stage sr-only';
     ticket.append(live);
   }
   live.textContent = `Order status: ${lis[i].textContent}`;
@@ -206,6 +214,7 @@ function startOrder() {
   ticket.hidden = true;
   $('.new-order', ticket)?.remove();
   for (const el of sheetParts()) el.hidden = false;
+  tellOrder('');
   renderPickup();
   renderTray();
 }
@@ -213,11 +222,21 @@ function startOrder() {
 function placeOrder() {
   if (placeBtn.disabled) return;
   const now = myNow();
-  const { day } = pickupTimes(HOURS, now);
+  const min = Number(pickup.value);
+  // The list may be stale (the sheet stayed open past the cut-off): never move the order to another day silently.
+  if (!pickupDay || !pickupOk(HOURS, pickupDay, min, now)) {
+    renderPickup();
+    renderTray();
+    tellOrder('That pick-up time has passed, so the list of times is updated. Please choose a time and place the order again.');
+    pickup.focus();
+    return;
+  }
+  tellOrder('');
   clearTimeout(stepTimer);
   placed = true;
-  $('[data-slot="number"]', ticket).textContent = orderNumber(new Date());
-  $('[data-slot="time"]', ticket).textContent = `${dayPrefix(day, now)}${fmtTime(Number(pickup.value))}`;
+  const number = $('[data-slot="number"]', ticket);
+  number.textContent = orderNumber(new Date());
+  $('[data-slot="time"]', ticket).textContent = pickupLabel(pickupDay, min, now);
   for (const el of sheetParts()) el.hidden = true;
   const again = document.createElement('button');
   again.type = 'button';
@@ -236,6 +255,7 @@ function placeOrder() {
   };
   if (reduced()) setStep(steps - 1);
   else advance(0);
+  number.focus(); // the Place button is hidden now: focus moves to the order number
 }
 placeBtn.addEventListener('click', placeOrder);
 
@@ -380,21 +400,35 @@ const cater = $('#catering-form');
 const caterErr = document.createElement('p');
 caterErr.className = 'err';
 caterErr.id = 'cater-err';
-caterErr.setAttribute('role', 'alert');
 caterErr.hidden = true;
 cater.append(caterErr);
 
+// A problem is written under the form and tied to its field, which takes focus (as in the gift form).
 cater.addEventListener('submit', (e) => {
   e.preventDefault();
   const f = Object.fromEntries(['kind', 'date', 'people', 'name', 'email'].map((k) => [k, cater.elements[k].value.trim()]));
   const people = Number(f.people);
   let problem = '';
-  if (!f.date) problem = 'Choose a date.';
-  else if (!(people >= 10 && people <= 200)) problem = 'Tell us how many people: 10 to 200.';
-  else if (!f.name) problem = 'Write your name.';
-  else if (!/^\S+@\S+\.\S+$/.test(f.email)) problem = 'Write an email address we can reply to.';
+  let field = null;
+  if (!f.date) [problem, field] = ['Choose a date.', 'date'];
+  else if (!(people >= 10 && people <= 200)) [problem, field] = ['Tell us how many people: 10 to 200.', 'people'];
+  else if (!f.name) [problem, field] = ['Write your name.', 'name'];
+  else if (!/^\S+@\S+\.\S+$/.test(f.email)) [problem, field] = ['Write an email address we can reply to.', 'email'];
   caterErr.textContent = problem;
   caterErr.hidden = !problem;
-  if (problem) return;
+  for (const el of $$('input, select', cater)) {
+    const bad = el.name === field;
+    if (bad) {
+      el.setAttribute('aria-invalid', 'true');
+      el.setAttribute('aria-describedby', caterErr.id);
+    } else {
+      el.removeAttribute('aria-invalid');
+      el.removeAttribute('aria-describedby');
+    }
+  }
+  if (problem) {
+    cater.elements[field].focus();
+    return;
+  }
   location.href = cateringMailto(f);
 });

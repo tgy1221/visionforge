@@ -29,6 +29,9 @@
     /* Light cards inside dark bands, and the kaya band: rings that still reach 3:1 there. */
     .form-card :focus-visible { outline-color: var(--kaya-dk); }
     .kaya-band :focus-visible { outline-color: var(--bean); }
+    .skip { position: absolute; left: 12px; top: -80px; z-index: 50; padding: 10px 14px; border-radius: 10px; background: var(--bean); color: var(--cream);
+      font-weight: 700; }
+    .skip:focus { top: 12px; }
     .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
     .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
 
@@ -450,6 +453,7 @@
   </style>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <div class="topbar">
     <div class="demo-banner" role="note">
       <span>Demo by Vision Forge — a made-up business, not a real one.</span>
@@ -473,7 +477,7 @@
     </div>
   </div>
 
-  <main>
+  <main id="main">
     <div class="wrap">
       <div class="hero">
         <p class="pkg">Package: Corporate Landing Page</p>
@@ -490,7 +494,7 @@
         </div>
         <figure class="dish">
           <img src="media/kaya-toast.webp" width="720" height="720" alt="Kaya butter toast on a green-rimmed enamel plate, with a cup of kopi on a marble kopitiam table" />
-          <figcaption><span class="tag">Kaya toast + kopi · RM 9.50</span><span class="credit">Photo: AI-generated for this demo</span></figcaption>
+          <figcaption><span class="tag">Kaya toast + Kopi O · RM 9.50</span><span class="credit">Photo: AI-generated for this demo</span></figcaption>
         </figure>
       </div>
     </div>
@@ -657,7 +661,7 @@
         <div>
           <p class="kicker">Tables &amp; queue</p>
           <h2>Busy weekend? Queue from your phone.</h2>
-          <p class="sub">We don't take bookings at weekends. Join the queue here, take a walk, and come back when your table is ready.</p>
+          <p class="sub">At weekends, tables are walk-in: join the queue here, take a walk, and come back when your table is ready. You can also ask for a table on WhatsApp.</p>
           <figure class="busy">
             <figcaption><b>How busy it usually is</b><span class="fine">Example numbers for this demo, hour by hour.</span></figcaption>
             <ol id="busy-bars" class="bars">
@@ -703,7 +707,7 @@
             </div>
           </div>
           <p class="fine">Demo only: the ticket counts down on a short timer, and nothing is sent.</p>
-          <p id="reserve" class="reserve"><b>Weekdays:</b> reserve a table by email at <a href="mailto:hello@example.com?subject=Table%20reservation">hello@example.com</a>, or <a href="../whatsapp/#cafe">chat with us on WhatsApp (demo) →</a></p>
+          <p id="reserve" class="reserve"><b>Weekdays:</b> reserve a table by email at <a href="mailto:hello@example.com?subject=Table%20reservation">hello@example.com</a>. <b>Any day:</b> <a href="../whatsapp/#cafe">ask for a table on WhatsApp (demo) →</a></p>
         </div>
       </div>
     </section>
@@ -945,7 +949,7 @@
           <details><summary>What is in your kitchen?</summary><p>Our kitchen is pork-free: no pork, no lard.</p></details>
           <details><summary>Can I bring my pet?</summary><p>Pets are welcome on the patio, on a lead. Not inside.</p></details>
           <details><summary>How can I pay?</summary><p>We take cash, cards and e-wallets.</p></details>
-          <details><summary>Do you take reservations?</summary><p>On weekdays, email <a href="mailto:hello@example.com">hello@example.com</a>. At weekends we do not take reservations: join the queue on this page and we will call your number.</p></details>
+          <details><summary>Do you take reservations?</summary><p>On weekdays, email <a href="mailto:hello@example.com">hello@example.com</a>. At weekends, join the walk-in queue on this page and we will call your number. Any day, you can also ask for a table on <a href="../whatsapp/#cafe">WhatsApp (demo)</a>.</p></details>
           <details><summary>How much notice do you need for catering?</summary><p>Please give us at least 3 days for groups up to 50, and a week for more. Send the form on this page or email <a href="mailto:hello@example.com">hello@example.com</a>.</p></details>
         </div>
       </div>
@@ -992,8 +996,8 @@
       <div id="order-ticket" role="status">
         <div class="ticket" hidden>
           <p class="kicker">Order placed</p>
-          <p class="ticket-no" data-slot="number">K-0000</p>
-          <p>Pick up at <b data-slot="time">7.30am</b>. Pay at the counter.</p>
+          <p class="ticket-no" data-slot="number" tabindex="-1">K-0000</p>
+          <p>Pick-up: <b data-slot="time">Today, 7.30am</b>. Pay at the counter.</p>
           <ol class="steps"><li>Received</li><li>Making</li><li>Ready</li></ol>
         </div>
       </div>

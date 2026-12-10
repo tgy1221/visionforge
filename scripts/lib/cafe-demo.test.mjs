@@ -11,7 +11,7 @@ import { splitNoPreference } from './css-motion.mjs';
 import { contrastRatio } from './contrast.mjs';
 import { ITEMS } from '../../demos/cafe/menu3d/items.js';
 import {
-  rm, filterMenu, cartAdd, cartTotal, pickupTimes, orderNumber, queueTicket,
+  rm, filterMenu, cartAdd, cartTotal, pickupTimes, pickupLabel, pickupOk, orderNumber, queueTicket,
   giftProblems, giftCode, cateringMailto,
 } from '../../demos/cafe/logic.js';
 import { reply } from '../../demos/cafe/chat.js';
@@ -149,6 +149,84 @@ test('hamper, beans and stamps are not shadowed by dish names', () => {
   assert.match(reply('tell me about kopi kaki'), /10 stamps/);
   assert.match(reply('how much is kopi peng'), /RM 4\.50/);
   assert.match(reply('kopi o price'), /RM 3\.50/);
+});
+
+test('chat: a greeting does not hide the real question', () => {
+  assert.match(reply('Hi, are you open on Tuesday?'), /Tuesday closed/);
+  assert.match(reply('hello, can I order ahead?'), /pick-up time/);
+  assert.match(reply('good morning, is there parking?'), /car park/);
+  assert.match(reply('hi'), /^Hi!/);
+  assert.match(reply('salam'), /^Hi!/);
+});
+
+test('chat: "close to" and "near" ask where, "open house" is catering, not hours', () => {
+  for (const q of ['are you close to the LRT?', 'is the café near the train?']) {
+    assert.match(reply(q), /Jalan Contoh 3/, q);
+    assert.doesNotMatch(reply(q), /Monday/, q);
+  }
+  assert.match(reply('is there parking near the LRT'), /car park/);
+  for (const q of ['open house catering', 'can you cater my open house?']) {
+    assert.match(reply(q), /at least 3 days/, q);
+    assert.doesNotMatch(reply(q), /Monday/, q);
+  }
+  assert.match(reply('what time do you close'), /Monday/);
+});
+
+test('chat: "kopi-o" is Kopi O, not Kopi', () => {
+  for (const q of ['kopi-o', 'do you have kopi-o?', 'Kopi-O price']) {
+    assert.match(reply(q), /^Kopi O: RM 3\.50/, q);
+  }
+  assert.match(reply('kopi'), /^Kopi: RM 3\.80/);
+  assert.match(reply('onde-onde'), /^Onde-onde: RM 3\.50/);
+  assert.match(reply('half boiled eggs'), /^Half-boiled eggs: RM 4\.50/);
+});
+
+test('chat: Malay order words', () => {
+  for (const q of ['boleh tapau?', 'nak bungkus']) assert.match(reply(q), /pick-up time/, q);
+  for (const q of ['nak tempah meja', 'ada meja kosong?']) assert.match(reply(q), /queue/, q);
+});
+
+test('chat: delivery and the shop are answered only from the page', () => {
+  for (const q of ['do you deliver', 'do you sell kopi beans', 'delivery']) {
+    const a = reply(q);
+    assert.match(a, /online shop/, q);
+    assert.match(a, /pick-up/i, q);
+    assert.ok(a.includes(HAMPER.name) && a.includes(`RM ${HAMPER.price / 100}`) && a.includes(HAMPER.ships), q);
+    assert.doesNotMatch(a, /don't deliver|do not deliver|beans? ship|coffee beans/i, q);
+  }
+});
+
+test('chat: pets are whole words; dish questions give price, note and labels', () => {
+  assert.doesNotMatch(reply('do you have petai'), /patio/);
+  assert.match(reply('do you have petai'), /hello@example\.com/);
+  for (const q of ['can I bring my pet', 'are dogs allowed', 'pets?']) assert.match(reply(q), /patio/, q);
+  const laksa = reply('is the curry laksa spicy');
+  assert.match(laksa, /RM 13\.50/);
+  assert.match(laksa, /spicy/);
+  assert.match(laksa, /egg/);
+  const set = reply("what's in the breakfast set");
+  assert.match(set, /RM 12\.50/);
+  assert.ok(set.includes(byId('breakfast-set').note), set);
+  assert.match(set, /vegetarian/);
+  assert.doesNotMatch(reply('kopi o price'), /spicy|egg/);
+  assert.match(reply('kuih lapis'), /2 pieces/);
+});
+
+test('pickupLabel: today, tomorrow or a short date, then the time', () => {
+  const mon = new Date(2026, 11, 7, 6, 0); // Mon 7 Dec 2026
+  assert.equal(pickupLabel(new Date(2026, 11, 7), 450, mon), 'Today, 7.30am');
+  assert.equal(pickupLabel(new Date(2026, 11, 8), 450, mon), 'Tomorrow, 7.30am');
+  assert.equal(pickupLabel(new Date(2026, 11, 9), 450, mon), 'Wed 9 Dec, 7.30am');
+  assert.equal(pickupLabel(new Date(2026, 11, 9), 1080, mon), 'Wed 9 Dec, 6pm');
+  assert.equal(pickupLabel(new Date(2027, 0, 1), 480, new Date(2026, 11, 31, 22, 0)), 'Tomorrow, 8am');
+});
+
+test('pickupOk: a chosen time is still offered for the same day', () => {
+  const mon = new Date(2026, 11, 7);
+  assert.equal(pickupOk(HOURS, mon, 1050, new Date(2026, 11, 7, 17, 0)), true);
+  assert.equal(pickupOk(HOURS, mon, 1050, new Date(2026, 11, 7, 17, 15)), false, 'the cut-off has passed');
+  assert.equal(pickupOk(HOURS, new Date(2026, 11, 9), 1050, new Date(2026, 11, 7, 17, 15)), true, 'Wednesday is now the day');
+  assert.equal(pickupOk(HOURS, mon, 1065, new Date(2026, 11, 7, 8, 0)), false, 'not a time on the list');
 });
 
 // ---------------------------------------------------------------- the page (demos/cafe/index.html)
@@ -450,8 +528,60 @@ test('page: focus rings reach 3:1 on the light catering card inside its dark ban
   assert.ok(contrastRatio(kaya.color, bg('.kaya-band')) >= 3, `${kaya.color} on ${bg('.kaya-band')}`);
 });
 
+test('page: weekend tables agree with the WhatsApp café (walk-in queue here, or a table on WhatsApp)', () => {
+  const q = squash(root.querySelector('section#queue').text);
+  const faq = FAQ.find((f) => f.id === 'reserve').a;
+  for (const t of [q, faq]) {
+    assert.doesNotMatch(t, /don't take bookings|do not take reservations|no bookings/i, t);
+    assert.match(t, /WhatsApp/, t);
+  }
+  assert.match(faq, /weekends/i);
+  assert.match(faq, /queue/i);
+  assert.ok(root.querySelector('section#faq a[href="../whatsapp/#cafe"]'), 'the FAQ links the WhatsApp café');
+  assert.equal(reply('do you take reservations'), faq);
+});
+
+test('page: the hero caption adds up from MENU', () => {
+  const tag = squash(root.querySelector('.hero .dish .tag').text);
+  assert.equal(tag, `Kaya toast + Kopi O · ${rm(byId('kaya-toast').price + byId('kopi-o').price)}`);
+});
+
+test('page: a skip link to main, shown on focus', () => {
+  const first = root.querySelector('body').childNodes.find((n) => n.nodeType === 1);
+  assert.equal(first.tagName, 'A');
+  assert.equal(first.getAttribute('href'), '#main');
+  assert.equal(first.classList.contains('skip'), true);
+  assert.equal(squash(first.text), 'Skip to content');
+  assert.equal(root.querySelector('main').id, 'main');
+  assert.match(css, /\.skip\s*\{[^}]*position:\s*absolute[^}]*top:\s*-\d+px/);
+  assert.match(css, /\.skip:focus\s*\{\s*top:\s*\d+px/);
+});
+
+test('page: the order ticket says "Pick-up:" and its number can take focus', () => {
+  const t = root.querySelector('#order-ticket .ticket');
+  assert.match(squash(t.text), /Pick-up: \S/);
+  assert.doesNotMatch(squash(t.text), /Pick up at/);
+  assert.equal(t.querySelector('[data-slot="number"]').getAttribute('tabindex'), '-1');
+});
+
 // ---- Task 4: demos/cafe/ui.js source guards ----
 const ui = () => read('demos/cafe/ui.js');
+
+test('ui.js: the order status line has its own class (not the 3D viewer\'s .stage)', () => {
+  const src = ui();
+  assert.doesNotMatch(src, /['"`.]stage\b/);
+  assert.match(src, /order-stage/);
+});
+
+test('ui.js: placing an order moves focus to the ticket number; a stale pick-up time is re-listed and explained', () => {
+  const src = ui();
+  const place = src.slice(src.indexOf('function placeOrder'), src.indexOf('placeBtn.addEventListener'));
+  assert.match(place, /const (\w+) = \$\('\[data-slot="number"\]', ticket\);[\s\S]*\b\1\.focus\(\)/);
+  assert.match(place, /pickupOk\(/);
+  assert.match(place, /renderPickup\(\)/);
+  assert.match(place, /pickupLabel\(/);
+  assert.doesNotMatch(place, /pickupTimes\(/, 'the ticket uses the day the visitor saw');
+});
 
 test('ui.js: imports the open-now and logic modules and calls initTags', () => {
   const src = ui();
@@ -500,4 +630,13 @@ test('ui.js: opens the dialog from [data-order] and Add buttons, and keeps focus
   assert.match(src, /cateringMailto/);
   assert.match(src, /giftProblems/);
   assert.match(src, /giftCode/);
+});
+
+test('ui.js: no role="alert"; a catering problem is described on its field, which takes focus', () => {
+  const src = ui();
+  assert.doesNotMatch(src, /'alert'|role="alert"/);
+  const cater = src.slice(src.indexOf('// ---- Catering'));
+  assert.match(cater, /aria-invalid/);
+  assert.match(cater, /aria-describedby/);
+  assert.match(cater, /\.focus\(\)/);
 });

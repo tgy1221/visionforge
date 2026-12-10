@@ -1,5 +1,6 @@
 // Café demo logic: pure functions, no DOM. Money is in sen.
 import { GIFT_AMOUNTS, GIFT_DESIGNS } from './data.js';
+import { fmtTime } from '../open-now.js';
 
 export const rm = (sen) => `RM ${(sen / 100).toFixed(2)}`;
 
@@ -41,6 +42,26 @@ export function pickupTimes(hours, now) {
     if (times.length) return { day, times };
   }
   return { day: now, times: [] };
+}
+
+const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+/** True while `min` on `day` is still one of the pick-up times offered at `now`. */
+export function pickupOk(hours, day, min, now) {
+  const { day: d, times } = pickupTimes(hours, now);
+  return sameDay(d, day) && times.includes(min);
+}
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "Today, 7.30am", "Tomorrow, 7.30am" or "Wed 9 Dec, 7.30am". */
+export function pickupLabel(day, min, now) {
+  const diff = Math.round(
+    (Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000,
+  );
+  const when = diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : `${WEEKDAYS[day.getDay()]} ${day.getDate()} ${MONTHS[day.getMonth()]}`;
+  return `${when}, ${fmtTime(min)}`;
 }
 
 const pad = (n, w) => String(n).padStart(w, '0');
