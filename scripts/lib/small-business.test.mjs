@@ -108,6 +108,12 @@ test('demo previews are inert, so keyboard focus cannot enter them', () => {
   for (const f of frames) assert.ok(f.parentNode.hasAttribute('inert'), f.getAttribute('src'));
 });
 
+test('the clinic card says its online booking is a tagged custom feature', () => {
+  const card = parse(page).querySelectorAll('article').find((a) => a.querySelector('iframe[src="demos/clinic/"]'));
+  const matches = card.querySelector('p.mono-label.secondary.mt-4');
+  assert.equal(matches.text.trim(), 'Matches: Business Website · AI Chatbot Widget, plus a tagged custom feature');
+});
+
 test('café demo never lists a day as both open and closed', () => {
   const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
   const rows = parse(read('demos/cafe/index.html')).querySelectorAll('.hours div').map((d) => d.text.toLowerCase());
