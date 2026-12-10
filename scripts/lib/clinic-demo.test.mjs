@@ -265,6 +265,7 @@ test('pages: banner, noindex, title, one main, chat and scripts on all five', ()
     assert.match(squash(banner.text), /a made-up business, not a real one/, p);
     assert.match(squash(banner.text), /Black tags show which Vision Forge package each part comes with/, p);
     assert.ok(banner.querySelector('button.tags-toggle[type="button"]'), `${p}: Hide tags button`);
+    assert.equal(banner.querySelector('button.tags-toggle').getAttribute('aria-pressed'), undefined, `${p}: label changes, so no aria-pressed`);
     assert.ok(banner.querySelector('a[href="../../small-business.html"]'), `${p}: back link`);
     assert.equal(root.querySelector('meta[name="robots"]')?.getAttribute('content'), 'noindex', p);
     assert.equal(root.querySelector('html').getAttribute('lang'), 'en', p);

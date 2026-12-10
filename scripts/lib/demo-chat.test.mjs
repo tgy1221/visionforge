@@ -77,3 +77,13 @@ test('"is it safe / suitable" goes to the dentists; pain still wins', () => {
   }
   assert.match(reply('is it safe, my gum is bleeding'), /^Sorry you're in pain/);
 });
+
+// ---- round 2: the safety entry needs something dental in the question ----
+test('safety words count only with a dental word', () => {
+  const clinical = reply('does whitening hurt');
+  for (const q of ['is whitening safe for me?', 'is scaling safe for my child', 'is it safe for my gigi', 'are braces suitable for me']) assert.equal(reply(q), clinical, q);
+  assert.notEqual(reply('selamat pagi'), clinical);
+  assert.notEqual(reply('is the car park safe at night?'), clinical);
+  assert.match(reply('is the car park safe at night?'), /park/i);
+  assert.match(reply('is it safe, my gum is bleeding'), /^Sorry you're in pain/);
+});

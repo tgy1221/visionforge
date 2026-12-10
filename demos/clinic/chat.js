@@ -40,6 +40,10 @@ const LANGUAGES = [
   [/english/, 'English'],
 ];
 
+// Safety words count only when the question also names something dental ("selamat pagi", "is the car park safe" do not).
+const SAFETY_RE = /\b(safe|side effects?|suitable|selamat)\b/;
+const DENTAL_RE = /\b(whiten(ing)?|fillings?|clean(ing)?|scaling|check-?up|child(ren)?|tooth|teeth|gum|gums|gigi|gusi|braces|x-?rays?)\b/;
+
 const SCRIPT = [
   {
     re: CLINICAL_RE,
@@ -53,7 +57,7 @@ const SCRIPT = [
   },
   {
     // Safe / suitable / side effects are for the dentists. After the pain entry: "is it safe, my gum is bleeding" is pain.
-    keys: ['safe', 'side effect', 'side effects', 'suitable', 'selamat'],
+    when: (raw) => SAFETY_RE.test(raw) && DENTAL_RE.test(raw),
     answer:
       "Our dentists can answer that one. Please email hello@example.com and the clinic will get back to you as soon as it can.",
   },

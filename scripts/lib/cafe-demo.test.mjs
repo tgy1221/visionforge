@@ -271,6 +271,7 @@ test('page: the tag is a small black pill that "Hide tags" can hide', () => {
   assert.match(squash(banner.text), /a made-up business, not a real one/);
   assert.match(squash(banner.text), /Black tags show which Vision Forge package each part comes with/);
   assert.ok(banner.querySelector('button.tags-toggle[type="button"]'));
+  assert.equal(banner.querySelector('button.tags-toggle').getAttribute('aria-pressed'), undefined, 'label changes, so no aria-pressed');
 });
 
 test('page: the header has the design nav and an Order ahead button; phones get a bottom bar', () => {
