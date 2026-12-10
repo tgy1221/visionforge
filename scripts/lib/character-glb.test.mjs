@@ -252,3 +252,9 @@ test('the free foot taps, and the hop lifts both feet', () => {
   assert.ok(tapL && tapR, `taps: left ${tapL}, right ${tapR}`);
   assert.ok(frames.some((x) => lift(x, 'foot.L') >= 0.02 && lift(x, 'foot.R') >= 0.02), 'no hop');
 });
+
+test('the build script defines each function once (a second def silently replaces the first for every later call)', () => {
+  const py = readFileSync('scripts/character/build_tapir.py', 'utf8');
+  const defs = [...py.matchAll(/^def (\w+)\(/gm)].map((m) => m[1]);
+  assert.deepEqual(defs.filter((d, i) => defs.indexOf(d) !== i), []);
+});

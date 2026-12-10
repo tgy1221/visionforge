@@ -537,7 +537,8 @@ def tap(b, first):
     return math.cos(math.pi * x / 0.6) ** 2 if abs(x) < 0.3 else 0.0
 
 
-def mix(vectors_weights):
+def blend(vectors_weights):
+    """A weighted sum of 3-vectors, from [(vector, weight), ...]."""
     return tuple(sum(v[i] * w for v, w in vectors_weights) for i in range(3))
 
 
@@ -575,10 +576,10 @@ def dance_frame(b):
     back, up = ((0.3, 0.45, -0.84), (0.25, 0.5, -0.8)), ((0.5, -0.3, 0.6), (0.4, -0.5, 0.75))
     point, on_hip = ((-0.12, -0.97, 0.2), (-0.08, -0.99, 0.12)), ((0.55, 0.15, -0.55), (-0.45, -0.35, -0.6))
     e1, e2 = ease(5.6, 5.75, b), ease(5.92, 6.08, b)  # arms back for the crouch, up in the air, then the point
-    end_l = [mix([(back[k], (1 - e1)), (up[k], e1 * (1 - e2)), (on_hip[k], e2)]) for k in (0, 1)]
-    end_r = [mix([(mirror(back[k]), (1 - e1)), (mirror(up[k]), e1 * (1 - e2)), (point[k], e2)]) for k in (0, 1)]
+    end_l = [blend([(back[k], (1 - e1)), (up[k], e1 * (1 - e2)), (on_hip[k], e2)]) for k in (0, 1)]
+    end_r = [blend([(mirror(back[k]), (1 - e1)), (mirror(up[k]), e1 * (1 - e2)), (point[k], e2)]) for k in (0, 1)]
     end = (end_l[0], end_l[1], end_r[0], end_r[1])
-    arm = [mix([(groove[k], w_groove), (roll[k], w_roll), (end[k], w_end)]) for k in range(4)]
+    arm = [blend([(groove[k], w_groove), (roll[k], w_roll), (end[k], w_end)]) for k in range(4)]
 
     shimmy = 8 * math.sin(4 * math.pi * (b - 7)) * ease(6.9, 7.05, b) * (1 - ease(7.6, 7.9, b))
     nod = 5 * (0.5 + 0.5 * math.cos(2 * math.pi * (b - 0.25))) * (w_groove + w_roll) + 5 * ease(5.95, 6.1, b) * (1 - ease(6.5, 7.2, b))

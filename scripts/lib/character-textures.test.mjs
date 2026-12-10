@@ -2,7 +2,7 @@
 // tiles, the copies a mark needs so a tile wraps, and a seamless weave.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rng, wrapCopies, weaveHeight } from '../../demos/character/textures.js';
+import { rng, wrapCopies, weaveHeight, drawTiles } from '../../demos/character/textures.js';
 
 test('rng repeats from a seed and stays in [0, 1)', () => {
   const a = rng(42), b = rng(42), c = rng(43);
@@ -36,4 +36,27 @@ test('weave tiles seamlessly and stays in [0, 1]', () => {
   // threads rise and fall: not flat
   const hs = Array.from({ length: 64 }, (_, i) => weaveHeight(i * 4, 7, 256, 16));
   assert.ok(Math.max(...hs) - Math.min(...hs) > 0.5);
+});
+
+// a stand-in 2D canvas that accepts every drawing call
+const ctx = () => new Proxy({}, {
+  get: (t, k) => (k in t ? t[k]
+    : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) })
+    : k === 'createRadialGradient' ? () => ({ addColorStop() {} })
+    : () => {}),
+});
+
+test('drawTiles draws every tile the look uses, each in its own turn, so the page never stalls on them all at once', async () => {
+  const saved = globalThis.document;
+  let made = 0;
+  globalThis.document = { createElement: () => { made++; return { getContext: ctx }; } };
+  try {
+    const seen = [];
+    const tiles = await drawTiles(1221, async () => seen.push(made));
+    assert.deepEqual(Object.keys(tiles).sort(), ['badge', 'braid', 'fur', 'peel', 'velvet', 'weave']);
+    assert.deepEqual(seen, [0, 1, 2, 3, 4, 5], 'a pause before each tile, none drawn two to a turn');
+    assert.equal(made, 6);
+  } finally {
+    globalThis.document = saved;
+  }
 });

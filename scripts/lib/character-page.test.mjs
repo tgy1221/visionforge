@@ -165,6 +165,27 @@ test('a shader a phone cannot compile falls back to plain materials', () => {
   const view = readFileSync(`${dir}/view3d.js`, 'utf8');
   assert.match(view, /renderer\.debug\.onShaderError\s*=/);
   assert.match(view, /onShaderError[\s\S]{0,200}\.plain\(\)/);
+  // three.js prints nothing once the page handles the error, so the page logs the driver's own messages
+  assert.match(view, /onShaderError\s*=\s*\(gl, program, vs, fs\)\s*=>[\s\S]{0,200}shaderReport\(gl, program, vs, fs\)/);
+});
+
+test('a sticker never catches him mid-blink', () => {
+  const view = readFileSync(`${dir}/view3d.js`, 'utf8');
+  const sticker = view.slice(view.indexOf('sticker() {'), view.indexOf('advance(dt)'));
+  assert.match(sticker, /lids\.scale\.y\s*=\s*1;[\s\S]{0,300}renderer\.render\(scene, cam\)/, 'eyes open before the sticker is drawn');
+  assert.match(sticker, /finally\s*\{[\s\S]*blink\(\)/, 'and back to where the blink was after');
+});
+
+test('the festive parts are built in the background, so the first outfit switch does not stall', () => {
+  const view = readFileSync(`${dir}/view3d.js`, 'utf8');
+  assert.match(view, /renderer\.compileAsync\(scene, camera\)/, 'every shader, hidden parts too');
+  assert.match(view, /renderer\.initTexture\(/, 'and every texture sent to the GPU');
+});
+
+test('the fur and cloth patterns are drawn while the model downloads, not after it arrives', () => {
+  const view = readFileSync(`${dir}/view3d.js`, 'utf8'), look = readFileSync(`${dir}/look.js`, 'utf8');
+  assert.match(view, /Promise\.all\(\[[^\]]*loadAsync[^\]]*drawTiles\(/, 'the drawing starts with the download');
+  assert.doesNotMatch(look, /(fur|weave|braid|velvet|peel|badge)Tile\(/, 'dressing him up only wraps tiles already drawn');
 });
 
 test('a Close up button, off at first, among the controls', () => {

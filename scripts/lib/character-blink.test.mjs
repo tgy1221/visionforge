@@ -2,7 +2,7 @@
 // quick (shut in 70 ms, open again 110 ms later).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blinks, closure, nextBlink, BLINK } from '../../demos/character/blink.js';
+import { blinks, closure, nextBlink, untilNextBlink, BLINK } from '../../demos/character/blink.js';
 
 // a double blink's second start comes BLINK.double after its first; fold those into one event
 const events = (starts) => starts.filter((s, i) => i === 0 || s - starts[i - 1] > BLINK.double + 1e-9);
@@ -58,4 +58,23 @@ test('nextBlink finds the next start, or null after the last', () => {
   assert.equal(nextBlink(2, s), 5.5);
   assert.equal(nextBlink(5.6, s), 5.75);
   assert.equal(nextBlink(9, s), null);
+});
+
+const near = (a, b) => Math.abs(a - b) < 1e-9;
+
+test("untilNextBlink waits for the next blink, and after the hour's last one, for the first of the next hour", () => {
+  const s = [2, 5.5, 5.75, 3597];
+  assert.ok(near(untilNextBlink(0, s, 3600), 2));
+  assert.ok(near(untilNextBlink(5.6, s, 3600), 0.15));
+  assert.ok(near(untilNextBlink(3597, s, 3600), 5), 'the clock wraps at the hour, then 2 s to the first blink');
+  assert.ok(near(untilNextBlink(3599.5, s, 3600), 2.5));
+  assert.equal(untilNextBlink(10, [], 3600), null);
+});
+
+test("the page's own blinks never run out: from any moment, the next one is at most 12 s away", () => {
+  const s = blinks(1221, 3600);
+  for (let t = 0; t < 3600; t += 0.37) {
+    const d = untilNextBlink(t, s, 3600);
+    assert.ok(d > 0 && d <= 12, `at ${t.toFixed(2)} s the next blink is ${d} s away`);
+  }
 });

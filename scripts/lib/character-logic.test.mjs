@@ -2,7 +2,7 @@
 // canvas into a PNG blob on browsers with and without canvas.toBlob.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nextMove, springFor, SPRING_CHAINS, FUR_SHELLS, furLength, framing } from '../../demos/character/character.js';
+import { nextMove, springFor, SPRING_CHAINS, FUR_SHELLS, furLength, framing, shaderReport } from '../../demos/character/character.js';
 import { canvasToBlob } from '../../demos/character/sticker.js';
 
 test('a tap starts that move', () => {
@@ -108,4 +108,15 @@ test('framing: Close up is nearer, and the full view still fits all of him as be
   }
   assert.deepEqual(framing(false, 1).target, [0, 0.8, 0]);
   assert.deepEqual(framing(true, 1).target, [0, 1.05, 0.05]);
+});
+
+test("a shader the GPU cannot build is reported with the driver's own messages", () => {
+  const logs = new Map([['P', 'link failed\n'], ['V', ''], ['F', "ERROR: 0:12: 'triH' : undeclared identifier\n"]]);
+  const gl = { getProgramInfoLog: (p) => logs.get(p), getShaderInfoLog: (s) => logs.get(s) };
+  const r = shaderReport(gl, 'P', 'V', 'F');
+  assert.match(r, /program: link failed/);
+  assert.match(r, /fragment shader: ERROR: 0:12: 'triH' : undeclared identifier/);
+  assert.doesNotMatch(r, /vertex shader/, 'an empty log is left out');
+  const quiet = { getProgramInfoLog: () => null, getShaderInfoLog: () => null };
+  assert.match(shaderReport(quiet, 'P', 'V', 'F'), /no message from the driver/);
 });

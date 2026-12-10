@@ -36,3 +36,11 @@ export function closure(t, starts) {
 export function nextBlink(t, starts) {
   return starts.find((s) => s > t) ?? null;
 }
+
+// seconds from t until the next blink starts, on a clock that wraps every `period` seconds: after the period's last
+// blink comes the first one of the next period. Null if there are no blinks at all.
+export function untilNextBlink(t, starts, period) {
+  if (!starts.length) return null;
+  const next = nextBlink(t, starts);
+  return next !== null ? next - t : period - t + starts[0];
+}

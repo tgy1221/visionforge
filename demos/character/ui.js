@@ -73,6 +73,7 @@ export function createControls({ onMove, onOutfit, onSticker, onCloseUp = () => 
     setReady(ready) {
       fieldset.disabled = !ready;
       $('#controls-note').hidden = ready;
+      if (!ready) closeup.setAttribute('aria-pressed', 'false'); // the poster has no Close up
     },
   };
 }

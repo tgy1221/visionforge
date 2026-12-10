@@ -1,10 +1,9 @@
 // Abang Tapi's look, drawn by the page: fur with a velvet sheen and fur shells for a soft outline, a cotton apron with a
 // stitched café badge and hems, gold braid, a velvet songkok and dimpled oranges (the cartoon eyes keep the model's own
-// colours). The textures come from textures.js (drawn in a canvas at load) and are wrapped on from three sides in the
+// colours). The textures come from textures.js (drawn in a canvas while the model downloads) and are wrapped on from three sides in the
 // model's rest pose, so nothing needs unwrapping and they move with him. Also the key and rim lights, which turn with
 // the camera so the rim stays behind him.
 import * as THREE from 'three';
-import { rng, furTile, weaveTile, badgeTile, braidTile, velvetTile, peelTile } from './textures.js';
 import { furLength } from './character.js';
 
 const SHELL_LEN = 0.012; // the outermost fur layer, in metres from the skin
@@ -148,15 +147,15 @@ function addFurLength(mesh, scale, eyes, apron) {
 }
 
 /**
- * Dress the loaded model. `shells`: fur layers (0 for none); `msaa`: whether the canvas has multisampling.
- * Returns setOutfit({ apron, trim }) to colour the apron (and its strings) and the trim, and plain() to put back the
- * model's own materials (for a phone whose GPU can't compile these shaders).
+ * Dress the loaded model. `shells`: fur layers (0 for none); `msaa`: whether the canvas has multisampling; `tiles`: the
+ * canvases from textures.js drawTiles(). Returns setOutfit({ apron, trim }) to colour the apron (and its strings) and
+ * the trim, plain() to put back the model's own materials (for a phone whose GPU can't compile these shaders), and
+ * `textures`, to send to the GPU ahead of time.
  */
-export function dressUp(model, { shells, msaa }) {
-  const rand = rng(1221);
+export function dressUp(model, { shells, msaa, tiles }) {
   const T = {
-    fur: tex(furTile(rand)), weave: tex(weaveTile(rand)), braid: tex(braidTile(rand)), velvet: tex(velvetTile(rand)),
-    peel: tex(peelTile(rand)), badge: tex(badgeTile(), { clamp: true }),
+    fur: tex(tiles.fur), weave: tex(tiles.weave), braid: tex(tiles.braid), velvet: tex(tiles.velvet),
+    peel: tex(tiles.peel), badge: tex(tiles.badge, { clamp: true }),
   };
 
   const get = (n) => model.getObjectByName(name(n));
@@ -210,6 +209,7 @@ export function dressUp(model, { shells, msaa }) {
 
   let colours = { apron: '#2f6b45', trim: '#e2b23c' };
   return {
+    textures: Object.values(T),
     setOutfit({ apron: a, trim: t }) {
       colours = { apron: a ?? colours.apron, trim: t ?? colours.trim };
       for (const m of [apron, strings, own.get(apronMesh)]) m?.color.set(colours.apron);

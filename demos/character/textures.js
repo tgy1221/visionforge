@@ -1,4 +1,4 @@
-// Abang Tapi's textures, drawn in a canvas when the page loads (nothing is downloaded): fur, cotton weave, the stitched
+// Abang Tapi's textures, drawn in a canvas while the model downloads (nothing is downloaded): fur, cotton weave, the stitched
 // café badge, gold braid, songkok velvet and orange peel. Heights go in the red channel (0..1). Everything
 // comes from a fixed seed, so every visit draws the same tiles. The maths at the top is pure and unit-tested
 // (scripts/lib/character-textures.test.mjs); the drawers below it need a document.
@@ -147,4 +147,15 @@ export function badgeTile(size = 512) {
   g.font = '700 58px Georgia, serif';
   g.fillText('CONTOH', 256, 432);
   return c;
+}
+
+// Every tile the look uses, from one seed, in the order they have always been drawn (so they look the same as ever).
+// Each one is drawn in its own turn, after a pause, so the page stays responsive while the model downloads.
+export async function drawTiles(seed, pause = () => new Promise((r) => setTimeout(r, 0))) {
+  const rand = rng(seed), tiles = {};
+  for (const [name, draw] of [['fur', furTile], ['weave', weaveTile], ['braid', braidTile], ['velvet', velvetTile], ['peel', peelTile], ['badge', () => badgeTile()]]) {
+    await pause();
+    tiles[name] = draw(rand);
+  }
+  return tiles;
 }

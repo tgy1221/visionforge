@@ -7,9 +7,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { pickTier, createGovernor, wantsAntialias } from '../cafe-3d/perf.js';
-import { MOVES, OUTFITS, ACCESSORIES, SPRING_CHAINS, STICKER, FUR_SHELLS, EYES, nextMove, springFor, framing } from './character.js';
-import { blinks, closure, nextBlink, BLINK } from './blink.js';
+import { MOVES, OUTFITS, ACCESSORIES, SPRING_CHAINS, STICKER, FUR_SHELLS, EYES, nextMove, springFor, framing, shaderReport } from './character.js';
+import { blinks, closure, untilNextBlink, BLINK } from './blink.js';
 import { dressUp, addLights } from './look.js';
+import { drawTiles } from './textures.js';
 import { createChain, step, drawn } from './springs.js';
 import { canvasToBlob, outline } from './sticker.js';
 
@@ -96,19 +97,19 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
   }
 
   // blinks: the cartoon eyes squash shut, by scaling the lids bone's y (it stands upright at eye height)
-  const BLINKS = blinks(1221, 3600), born = performance.now();
+  const HOUR = 3600, BLINKS = blinks(1221, HOUR), born = performance.now();
   let lids = null;
-  const clockS = () => ((performance.now() - born) / 1000) % 3600;
+  const clockS = () => ((performance.now() - born) / 1000) % HOUR;
   function blink() {
     if (!lids) return;
     lids.scale.y = 1 - (1 - EYES.closedScale) * closure(clockS(), BLINKS);
   }
-  // under reduced motion nothing else keeps drawing, so wake for each blink
+  // under reduced motion nothing else keeps drawing, so wake for each blink (round the hour, too)
   let blinkTimer = 0;
   function wakeForBlink() {
     clearTimeout(blinkTimer);
-    const now = clockS(), next = nextBlink(now, BLINKS);
-    if (next !== null) blinkTimer = setTimeout(() => wake(BLINK.close + BLINK.open + 0.05), (next - now) * 1000);
+    const wait = untilNextBlink(clockS(), BLINKS, HOUR);
+    if (wait !== null) blinkTimer = setTimeout(() => wake(BLINK.close + BLINK.open + 0.05), wait * 1000);
   }
 
   let model = null, mixer = null, look = null, current = 'idle', outfitId = OUTFITS[0].id;
@@ -210,6 +211,7 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
       if (model && !shown) {
         shown = true;
         onFirstFrame();
+        later(prewarm);
       }
       const dpr = model && !reduceMotion ? governor.sample(Math.min(dt, MAX_DT)) : null;
       if (dpr) {
@@ -224,6 +226,16 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
     } catch (err) {
       if (stop()) onError(err);
     }
+  }
+  // After the first frame, when the browser is idle: build the shaders of the parts no outfit has shown yet (a hidden
+  // part's shader is otherwise built the first time it shows, which stalls that frame) and send every texture to the
+  // GPU, so the first festive switch is as smooth as the rest.
+  const later = window.requestIdleCallback ?? ((f) => setTimeout(f, 50));
+  function prewarm() {
+    if (dead) return;
+    renderer.compileAsync(scene, camera)
+      .then(() => { if (!dead) for (const t of look.textures) renderer.initTexture(t); })
+      .catch((err) => console.warn('3D character: could not build the outfits ahead of time', err));
   }
   // stop for good: free the GPU and the listeners (the page shows the poster); false if it had already stopped
   function stop(lost = false) {
@@ -266,17 +278,18 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
   sized.observe(canvas);
   resize();
 
-  new GLTFLoader().loadAsync(new URL('abang-tapi.glb', import.meta.url).href).then((gltf) => {
+  // the fur and cloth patterns are drawn while the model downloads, a tile at a time
+  Promise.all([new GLTFLoader().loadAsync(new URL('abang-tapi.glb', import.meta.url).href), drawTiles(1221)]).then(([gltf, tiles]) => {
     if (dead) return;
     model = gltf.scene;
     model.traverse((o) => {
       if (!o.isMesh) return;
       o.frustumCulled = false; // skinned bounds are from the rest pose; a bow or a wave can leave them
     });
-    look = dressUp(model, { shells: FUR_SHELLS[tier], msaa: !!renderer.getContext().getContextAttributes()?.antialias });
+    look = dressUp(model, { shells: FUR_SHELLS[tier], msaa: !!renderer.getContext().getContextAttributes()?.antialias, tiles });
     // a phone whose GPU can't compile the look's shaders still gets him, in the model's own plain materials
-    renderer.debug.onShaderError = () => {
-      console.warn('3D character: a shader did not compile here, so the plain look is used');
+    renderer.debug.onShaderError = (gl, program, vs, fs) => {
+      console.warn(`3D character: a shader did not compile here, so the plain look is used.\n${shaderReport(gl, program, vs, fs)}`);
       look.plain();
     };
     for (const name of ACCESSORIES) parts[name] = model.getObjectByName(nodeName(name));
@@ -333,9 +346,11 @@ export function createCharacterView({ canvas, gpu, reduceMotion, quality, onFirs
         scene.background = null;
         shadow.visible = false;
         renderer.setClearColor(0x000000, 0);
+        if (lids) lids.scale.y = 1; // eyes open: a sticker never catches him mid-blink
         renderer.render(scene, cam);
         outline(out.getContext('2d'), canvas, size, 6);
       } finally {
+        blink();
         scene.background = background;
         shadow.visible = true;
         renderer.setDrawingBufferSize(was.x, was.y, dpr);

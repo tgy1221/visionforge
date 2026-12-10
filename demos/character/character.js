@@ -48,6 +48,14 @@ export function nextMove(current, tapped) {
 
 export const STICKER = { name: 'abang-tapi-sticker.png', size: 512 };
 
+// What to log when the GPU can't build one of the look's shaders: the driver's own messages, trimmed, empty ones left
+// out. three.js prints nothing itself once the page handles shader errors, so without this a failure leaves no clue.
+export function shaderReport(gl, program, vertex, fragment) {
+  const logs = [['program', gl.getProgramInfoLog(program)], ['vertex shader', gl.getShaderInfoLog(vertex)], ['fragment shader', gl.getShaderInfoLog(fragment)]];
+  const said = logs.map(([what, log]) => [what, (log ?? '').trim()]).filter(([, log]) => log);
+  return said.length ? said.map(([what, log]) => `${what}: ${log}`).join('\n') : 'no message from the driver';
+}
+
 // The cartoon eyes ride on the `lids` bone, which stands upright at eye height: scaling its y down to `closedScale`
 // squashes both eyes shut for a blink.
 export const EYES = { closedScale: 0.1 };
