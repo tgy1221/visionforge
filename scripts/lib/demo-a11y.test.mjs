@@ -41,7 +41,7 @@ test('clinic chat: quick-reply text is at least 4.5:1 on its background', () => 
 });
 
 test('clinic chat only moves focus after the visitor opens it', () => {
-  const js = src('demos/clinic/chat.js');
+  const js = src('demos/chat.js');
   assert.equal((js.match(/\.focus\(\)/g) || []).length, 1);
   assert.match(js, /toggle\?\.addEventListener\('click'[\s\S]*input\.focus\(\)/);
 });

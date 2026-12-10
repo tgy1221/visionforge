@@ -1,3 +1,5 @@
+import { makeReply, mountChat } from '../chat.js';
+
 // Demo chatbot for the made-up "Klinik Gigi Contoh": scripted answers only, no AI and
 // no network calls. A real build would answer from the clinic's own documents.
 
@@ -62,55 +64,6 @@ const FALLBACK =
   "I'm a demo bot with a short script, so I don't know that one. Please email hello@example.com and the clinic will reply.";
 
 /** The scripted reply to a visitor's question. */
-export function reply(question) {
-  const q = ` ${question.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()} `;
-  if (!q.trim()) return PROMPT;
-  // A keyword must start a word: "time" doesn't match "sometimes", "bleed" matches "bleeding".
-  const raw = question.toLowerCase();
-  // A keyword written "=close" must be a whole word ("closest" is not "close").
-  const hit = (k) => (k.startsWith('=') ? q.includes(` ${k.slice(1)} `) : q.includes(` ${k}`));
-  for (const { keys = [], re, answer } of SCRIPT) {
-    if (keys.some(hit) || re?.test(raw)) return answer;
-  }
-  return FALLBACK;
-}
+export const reply = makeReply(SCRIPT, { prompt: PROMPT, fallback: FALLBACK });
 
-// ---- Widget wiring (browser only) ----
-if (typeof document !== 'undefined') {
-  const toggle = document.getElementById('chat-toggle');
-  const panel = document.getElementById('chat-panel');
-  const log = document.getElementById('chat-log');
-  const form = document.getElementById('chat-form');
-  const input = document.getElementById('chat-input');
-
-  const say = (who, text) => {
-    const p = document.createElement('p');
-    p.className = `msg ${who}`;
-    p.textContent = text;
-    log.append(p);
-    log.scrollTop = log.scrollHeight;
-  };
-
-  toggle?.addEventListener('click', () => {
-    const open = panel.hidden;
-    panel.hidden = !open;
-    toggle.setAttribute('aria-expanded', String(open));
-    if (open) {
-      if (!log.childElementCount) say('bot', `Hi! ${PROMPT}`);
-      input.focus();
-    }
-  });
-  form?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const text = input.value;
-    if (text.trim()) say('you', text);
-    say('bot', reply(text));
-    input.value = '';
-  });
-  document.querySelectorAll('[data-ask]').forEach((b) =>
-    b.addEventListener('click', () => {
-      say('you', b.dataset.ask);
-      say('bot', reply(b.dataset.ask));
-    }),
-  );
-}
+if (typeof document !== 'undefined') mountChat({ reply, greeting: `Hi! ${PROMPT}` });
