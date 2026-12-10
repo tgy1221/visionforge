@@ -146,11 +146,15 @@ export function icsFor(b) {
   ].join('\r\n');
 }
 
+const valid = (b) =>
+  !!b && typeof b === 'object' && typeof b.day === 'string' && typeof b.dentist === 'string' &&
+  Number.isFinite(b.min) && !!treatment(b.treatment) && DENTISTS.some((d) => d.id === b.dentist);
+
 /** Saved bookings; any storage problem or bad data gives an empty list. */
 export function loadBookings(storage) {
   try {
     const list = JSON.parse(storage.getItem(STORAGE_KEY));
-    return Array.isArray(list) ? list : [];
+    return Array.isArray(list) ? list.filter(valid) : [];
   } catch {
     return [];
   }

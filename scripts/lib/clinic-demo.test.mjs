@@ -76,18 +76,29 @@ test('bookDays skips holidays and Sundays', () => {
   assert.deepEqual(days.slice(0, 3).map((d) => d.getDate()), [26, 28, 29]);
 });
 
-test('double booking: a booked visit blocks every half-hour it covers', () => {
+test('double booking: a booked visit blocks every half-hour it covers, and "any" moves to the other dentist', () => {
   const day = wed();
-  const base = freeStarts(day, day, 'fillings', 'ravi', []).map((s) => s.min);
-  const aina = freeStarts(day, day, 'fillings', 'aina', []).map((s) => s.min);
-  const s = base.find((m) => aina.includes(m));
-  assert.ok(s !== undefined);
-  const b = makeBooking({ treatment: 'fillings', dentist: 'ravi', day: '2026-12-09', min: s, name: 'Nurul Contoh', email: 'nurul@example.com', who: 'me', returning: false, note: '' }, day);
-  const after = freeStarts(day, day, 'fillings', 'ravi', [b]).map((x) => x.min);
+  const ainaStarts = freeStarts(day, day, 'fillings', 'aina', []).map((x) => x.min);
+  const raviStarts = freeStarts(day, day, 'fillings', 'ravi', []).map((x) => x.min);
+  const s = ainaStarts.find((m) => raviStarts.includes(m));
+  assert.ok(s !== undefined, 'a start where both are free');
+  const before = freeStarts(day, day, 'fillings', 'any', []).find((x) => x.min === s);
+  assert.equal(before.dentist, 'aina');
+  const b = makeBooking({ treatment: 'fillings', dentist: 'aina', day: '2026-12-09', min: s, name: 'Nurul Contoh', email: 'nurul@example.com', who: 'me', returning: false, note: '' }, day);
+  const after = freeStarts(day, day, 'fillings', 'aina', [b]).map((x) => x.min);
   for (const m of [s - 30, s, s + 30]) assert.ok(!after.includes(m), String(m));
   const any = freeStarts(day, day, 'fillings', 'any', [b]).find((x) => x.min === s);
-  assert.equal(any.dentist, 'aina');
+  assert.equal(any.dentist, 'ravi');
   assert.equal(b.arrived, false);
+});
+
+test('malformed saved entries are dropped and never crash', () => {
+  const good = makeBooking({ treatment: 'checkup', dentist: 'aina', day: '2026-12-09', min: 600, name: 'Nurul Contoh', email: 'nurul@example.com' }, wed());
+  const st = { getItem: () => JSON.stringify([null, 5, {}, { day: '2026-12-09' }, { day: '2026-12-09', dentist: 'aina', min: 600, treatment: 'nope' }, good]) };
+  const list = loadBookings(st);
+  assert.deepEqual(list, [good]);
+  assert.doesNotThrow(() => freeStarts(wed(), wed(), 'checkup', 'any', list));
+  assert.doesNotThrow(() => dayBoard(wed(), list));
 });
 
 test('storage never throws and round-trips', () => {
@@ -161,4 +172,13 @@ test('chat: nothing risky and no invented names', () => {
     for (const p of PANELS) rest = rest.replaceAll(p, '');
     assert.doesNotMatch(rest, /Insurans|Takaful|Jaminan|Kad Kesihatan|Panel Contoh/, q);
   }
+});
+
+test('chat: cancel, reschedule and first-visit questions are not hours questions', () => {
+  assert.match(reply('can I cancel within 24 hours'), /24 hours' notice/);
+  assert.match(reply('can I reschedule to another time'), /Book page/);
+  assert.doesNotMatch(reply('can I reschedule to another time'), /Monday to Saturday/);
+  assert.match(reply('is this my first time'), /\bIC\b/);
+  for (const q of ['what time do you open', 'pukul berapa buka', 'are you open on sunday']) assert.match(reply(q), /Monday to Saturday/, q);
+  assert.match(reply('berapa harga'), /before any treatment/);
 });

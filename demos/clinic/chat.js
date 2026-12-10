@@ -34,6 +34,14 @@ const SCRIPT = [
     answer: `We're in ${PLACE}.`,
   },
   {
+    keys: ['cancel', 'reschedule', 'change my', 'batal', 'lambat', 'am late', 'm late', 'minutes late', 'running late'],
+    answer: `${POLICIES[1]} ${POLICIES[2]} You can change or cancel on the Book page.`,
+  },
+  {
+    keys: ['bring', 'first visit', 'first time', 'new patient', '=ic', 'xray', 'x ray', 'documents'],
+    answer: `For your first visit, please bring ${BRING.slice(0, -1).join(', ')} and ${BRING[BRING.length - 1]}.`,
+  },
+  {
     keys: ['hour', 'open', '=close', '=closes', 'time', 'sunday', 'weekend', 'holiday', 'buka', 'tutup', 'pukul', 'what time'],
     answer: `We're open ${HOURS_TEXT}, and closed on Sundays and public holidays.`,
   },
@@ -59,10 +67,6 @@ const SCRIPT = [
     },
   },
   {
-    keys: ['bring', 'first visit', 'first time', 'new patient', '=ic', 'xray', 'x ray', 'documents'],
-    answer: `For your first visit, please bring ${BRING.slice(0, -1).join(', ')} and ${BRING[BRING.length - 1]}.`,
-  },
-  {
     keys: ['child', 'kid', 'anak', 'baby', 'toddler'],
     answer:
       "Yes, we see children. Dr. Wei Ling does children's check-ups (30 minutes), and we have a children's corner. Book on the Book page.",
@@ -74,10 +78,6 @@ const SCRIPT = [
   {
     keys: ['pay', 'payment', 'cash', 'transfer', 'bayar'],
     answer: POLICIES[0],
-  },
-  {
-    keys: ['=late', 'cancel', 'batal', 'lambat', 'reschedule'],
-    answer: `${POLICIES[1]} ${POLICIES[2]} You can change or cancel on the Book page.`,
   },
   {
     keys: ['price', 'cost', 'how much', 'fee', 'charge', 'rm', 'berapa', 'harga'],
