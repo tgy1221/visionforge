@@ -15,7 +15,7 @@ const REASONS = [
   'Try it before you pay',
   'Get found on Google and Xiaohongshu',
   'Stand out with ads and 3D',
-  'Visitors become customers',
+  'Built to turn visitors into customers',
   "Fixed price, and it's yours",
   'Real AI skills behind it',
 ];
@@ -46,6 +46,18 @@ test('home why: six questions in order, honest reviews answer', () => {
   const body = text(s);
   assert.ok(body.includes("Led by a PhD candidate at Monash and Carnegie Mellon's AirLab."), 'founder line');
   assert.ok(body.includes('Xiaohongshu (小红书)'), 'Xiaohongshu named with its Chinese name');
+});
+
+// Final review: factory packages have no demo, and only the café's week demo follows a customer in.
+test('home why: no claim reaches past what the site shows', () => {
+  const s = why();
+  assert.ok(s, 'section#why');
+  const body = text(s);
+  assert.doesNotMatch(body, /every package/i);
+  assert.doesNotMatch(body, /each demo shows/i);
+  const dds = s.querySelectorAll('dl dd').map(text);
+  assert.match(dds[QUESTIONS.indexOf('Can I try a working version first?')], /^For most packages, yes/);
+  assert.match(dds[QUESTIONS.indexOf('Does it bring customers in, or only look nice?')], /café's week demo follows one customer from an ad to her review/);
 });
 
 test('home why: every link lands', () => {

@@ -33,27 +33,31 @@ customers look.
 - Intro (keeps the DIY note the tests pin): "A lot of this you can now do yourself with AI tools, and each page says
   which parts. Here is what you get with us, and you can check every point today."
 - Six reasons, in this order (h3, one line, one link where there is proof):
-  1. **Try it before you pay** — Every package has a working demo you can click, not a screenshot.
+  1. **Try it before you pay** — Working demos you can click, not screenshots: a café, a clinic, a shop, ads and more.
      → "See the demos" `small-business.html#demos`
   2. **Get found on Google and Xiaohongshu** — Your Google Maps listing filled in, a review QR card for real
      customers, and ads in 中文 sized for Xiaohongshu (小红书). → "See the Google Listing Starter"
      `small-business.html#packages`
   3. **Stand out with ads and 3D** — AI video ads with a character made for you, and menus and products people can
      turn in 3D. → "See the AI ads" `ai-ads.html`
-  4. **Visitors become customers** — Ad, page, WhatsApp, ordering and booking, built by one team to work together.
+  4. **Built to turn visitors into customers** — Ad, page, WhatsApp, ordering and booking, built by one team to work together.
      → "See a café's week" `demos/growth/`
   5. **Fixed price, and it's yours** — Agreed in writing, half to start and half when it goes live. You get the
      code and 30 days of support.
   6. **Real AI skills behind it** — Led by a PhD candidate at Monash and Carnegie Mellon's AirLab. → "About us"
      `about.html`
 - h3 **Questions to ask anyone you hire, including us**, as a definition list, in this order:
-  - Can I try a working version first? — Yes. Every package has a demo.
+  - Can I try a working version first? — For most packages, yes: look for the demo links on each page.
   - Is the whole price in writing before you start? — Yes. Half to start, half when it goes live.
   - Will I own what you make? — Yes. Once it's paid, we assign you the rights we hold, in writing.
-  - Does it bring customers in, or only look nice? — Each demo shows where customers come in: Google, WhatsApp,
-    ordering or booking.
+  - Does it bring customers in, or only look nice? — The café's week demo follows one customer from an ad to her
+    review.
   - Who looks after it afterwards? — We do: 30 days of support, then a care plan you can cancel any month.
   - Do you buy or write reviews? — Never. We help your real customers leave one, with no reward attached.
+
+Changed after the final review: reason 1 and the first answer no longer say every package has a demo (factory
+packages have none); reason 4's heading no longer reads as a promised outcome; the fourth answer points at the one
+demo that follows a customer in.
 
 ## Elsewhere
 
