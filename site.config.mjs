@@ -82,6 +82,8 @@ export const site = {
   // Overclaims: phrases a page must not use (case-insensitive) — physics
   // estimates are research-grade, so nothing may read as guaranteed or real.
   overclaims: {
+    // The home page never promises results or ranks itself above others.
+    'index.html': ['guaranteed', 'best in malaysia', 'number one', 'no. 1', 'cheapest', 'top-rated', '5-star'],
     // The audit and pilots are measured on the client's data, never promised in advance.
     'factories.html': ['guaranteed', 'never misses', 'zero escapes', '100% accurate', 'only pay if'],
     // Clinic copy never promises results or comfort, and never calls a clinic the best.

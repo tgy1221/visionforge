@@ -1,0 +1,74 @@
+// "Why Vision Forge?" on the home page: six reasons a visitor can check today, six questions to ask anyone they hire.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { parse } from 'node-html-parser';
+import { site } from '../../site.config.mjs';
+
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+const page = (p) => parse(read(p));
+const squash = (s) => s.replace(/\s+/g, ' ').trim();
+const text = (el) => squash(el.text);
+const why = () => page('index.html').querySelector('section#why');
+
+const REASONS = [
+  'Try it before you pay',
+  'Get found on Google and Xiaohongshu',
+  'Stand out with ads and 3D',
+  'Visitors become customers',
+  "Fixed price, and it's yours",
+  'Real AI skills behind it',
+];
+
+const QUESTIONS = [
+  'Can I try a working version first?',
+  'Is the whole price in writing before you start?',
+  'Will I own what you make?',
+  'Does it bring customers in, or only look nice?',
+  'Who looks after it afterwards?',
+  'Do you buy or write reviews?',
+];
+
+test('home why: heading, six reasons in order', () => {
+  const s = why();
+  assert.ok(s, 'section#why');
+  assert.equal(text(s.querySelector('h2')), 'Why Vision Forge?');
+  assert.deepEqual(s.querySelectorAll('h3').map(text), [...REASONS, 'Questions to ask anyone you hire, including us']);
+});
+
+test('home why: six questions in order, honest reviews answer', () => {
+  const s = why();
+  assert.ok(s, 'section#why');
+  assert.deepEqual(s.querySelectorAll('dl dt').map(text), QUESTIONS);
+  const dds = s.querySelectorAll('dl dd').map(text);
+  assert.equal(dds.length, QUESTIONS.length);
+  assert.match(dds[QUESTIONS.indexOf('Do you buy or write reviews?')], /^Never\./);
+  const body = text(s);
+  assert.ok(body.includes("Led by a PhD candidate at Monash and Carnegie Mellon's AirLab."), 'founder line');
+  assert.ok(body.includes('Xiaohongshu (小红书)'), 'Xiaohongshu named with its Chinese name');
+});
+
+test('home why: every link lands', () => {
+  const s = why();
+  assert.ok(s, 'section#why');
+  const hrefs = s.querySelectorAll('a[href]').map((a) => a.getAttribute('href'));
+  assert.deepEqual(
+    [...new Set(hrefs)].sort(),
+    ['small-business.html#demos', 'small-business.html#packages', 'ai-ads.html', 'demos/growth/', 'about.html'].sort(),
+  );
+  for (const href of hrefs) {
+    const [path, frag] = href.split('#');
+    const file = path.endsWith('/') ? `${path}index.html` : path;
+    assert.ok(existsSync(new URL(`../../${file}`, import.meta.url)), `${href}: ${file} exists`);
+    const top = file.split('/')[0];
+    assert.ok(site.publish.includes(file) || site.publish.includes(top), `${href}: published`);
+    if (frag) assert.ok(page(file).querySelector(`#${frag}`), `${href}: #${frag} exists in ${file}`);
+  }
+});
+
+test('home why: no overclaims', () => {
+  const words = ['guaranteed', 'best in malaysia', 'number one', 'no. 1', 'cheapest', 'top-rated', '5-star'];
+  assert.deepEqual(site.overclaims['index.html'], words);
+  const main = text(page('index.html').querySelector('main')).toLowerCase();
+  for (const w of words) assert.ok(!main.includes(w), `home says "${w}"`);
+});
