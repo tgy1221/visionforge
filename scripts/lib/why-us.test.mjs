@@ -72,3 +72,17 @@ test('home why: no overclaims', () => {
   const main = text(page('index.html').querySelector('main')).toLowerCase();
   for (const w of words) assert.ok(!main.includes(w), `home says "${w}"`);
 });
+
+test('door pages: DIY box links to the why section', () => {
+  for (const p of ['small-business.html', 'clinics.html', 'sellers.html', 'factories.html']) {
+    const links = page(p).querySelectorAll('[data-diy] a[href="index.html#why"]');
+    assert.equal(links.length, 1, `${p}: one link to index.html#why`);
+    assert.equal(text(links[0]), 'Why Vision Forge? →', p);
+  }
+});
+
+test('ai-ads: phone cuts name Xiaohongshu', () => {
+  assert.ok(
+    text(page('ai-ads.html').querySelector('body')).includes('cuts for phones (TikTok, Instagram and Xiaohongshu) and mall screens'),
+  );
+});
