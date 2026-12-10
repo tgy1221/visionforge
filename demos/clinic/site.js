@@ -41,12 +41,17 @@ export function previsitSummary({ name = '', meds = '', reason = '', note = '' }
   ];
 }
 
+// Refreshed every minute, like the café's, so a page left open does not say "Open now" after closing.
 function initStatus() {
   const line = document.getElementById('status-line');
   if (!line) return;
-  const { open, text } = openStatus(HOURS, myNow(), HOLIDAYS);
-  line.textContent = text;
-  line.closest('.status')?.setAttribute('data-open', String(open));
+  const show = () => {
+    const { open, text } = openStatus(HOURS, myNow(), HOLIDAYS);
+    if (line.textContent !== text) line.textContent = text;
+    line.closest('.status')?.setAttribute('data-open', String(open));
+  };
+  show();
+  setInterval(show, 60000);
 }
 
 // Under 560 px the page links fold behind a Menu button (CSS shows them on wider screens and without JavaScript).

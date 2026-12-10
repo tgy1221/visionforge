@@ -17,6 +17,21 @@ const CLINICAL_RE = new RegExp(
     '|.*\\bhow painful\\b' +
     `|.*\\b(${TREATMENT})\\b[^.?!,]*\\b(hurt|hurts|painful|sakit)\\b)`,
 );
+// "How long does a filling take?": the minutes from TREATMENTS. Children's check-up is tested before check-up.
+const LONG_RE = /\b(how long|how many minutes|how much time|berapa lama)\b/;
+const TREATMENT_WORDS = [
+  ['child', /\b(child|children|kid|kids|anak)\b/],
+  ['checkup', /\b(check ?-?up|cleaning|clean|scaling)\b/],
+  ['fillings', /\bfillings?\b/],
+  ['whitening', /\bwhiten(ing)?\b/],
+  ['toothache', /\b(toothache|urgent)\b/],
+];
+const named = (raw) => {
+  const ids = TREATMENT_WORDS.filter(([, re]) => re.test(raw)).map(([id]) => id);
+  return ids.filter((id) => !(id === 'checkup' && ids.includes('child'))).map((id) => TREATMENTS.find((t) => t.id === id));
+};
+const minutesOf = (t) => `${t.name}: ${t.minutes} minutes`;
+
 const SCRIPT = [
   {
     re: CLINICAL_RE,
@@ -26,20 +41,35 @@ const SCRIPT = [
   {
     keys: ['pain', 'toothache', 'emergency', 'urgent', 'bleed', 'swollen', 'hurt', 'sakit', 'bengkak', 'berdarah'],
     answer:
-      "Sorry you're in pain. Please email hello@example.com and the clinic will get back to you as soon as it can. For a medical emergency, go to the nearest hospital.",
+      "Sorry you're in pain. You can book the first free time on the Book page, or email hello@example.com and the clinic will get back to you as soon as it can. For a medical emergency, go to the nearest hospital.",
+  },
+  {
+    // "parking close by" and "is the car park open" are parking, not opening hours or where.
+    keys: ['parking', 'park', 'letak kereta'],
+    answer: PARKING,
   },
   {
     // "close to the LRT" / "near Sunway" ask where, not when: checked before opening hours.
-    keys: ['close to', 'near'],
+    keys: ['close to', 'close by', 'near'],
     answer: `We're in ${PLACE}.`,
   },
   {
-    keys: ['cancel', 'reschedule', 'change my', 'batal', 'lambat', 'am late', 'm late', 'minutes late', 'running late'],
+    keys: ['cancel', 'reschedule', 'change my', 'change the time', 'change time', 'batal', 'lambat', 'am late', 'm late', 'minutes late', 'running late'],
     answer: `${POLICIES[1]} ${POLICIES[2]} You can change or cancel on the Book page.`,
   },
   {
     keys: ['bring', 'first visit', 'first time', 'new patient', '=ic', 'xray', 'x ray', 'documents'],
     answer: `For your first visit, please bring ${BRING.slice(0, -1).join(', ')} and ${BRING[BRING.length - 1]}.`,
+  },
+  {
+    // Only when a visit is meant: "how long are you open" stays an opening-hours question.
+    when: (raw) => LONG_RE.test(raw) && (named(raw).length > 0 || /\b(visit|appointment|treatment)s?\b/.test(raw)),
+    answer: (raw) => {
+      const ts = named(raw);
+      return ts.length
+        ? `${ts.map(minutesOf).join('. ')}.`
+        : `Here is how long each visit takes. ${TREATMENTS.map(minutesOf).join('. ')}.`;
+    },
   },
   {
     keys: ['hour', 'open', '=close', '=closes', 'time', 'sunday', 'weekend', 'holiday', 'buka', 'tutup', 'pukul', 'what time'],
@@ -70,10 +100,6 @@ const SCRIPT = [
     keys: ['child', 'kid', 'anak', 'baby', 'toddler'],
     answer:
       "Yes, we see children. Dr. Wei Ling does children's check-ups (30 minutes), and we have a children's corner. Book on the Book page.",
-  },
-  {
-    keys: ['parking', 'park', 'letak kereta'],
-    answer: PARKING,
   },
   {
     keys: ['pay', 'payment', 'cash', 'transfer', 'bayar'],

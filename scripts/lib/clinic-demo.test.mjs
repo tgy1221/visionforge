@@ -14,7 +14,7 @@ import {
   bookDays, dayBoard, exampleBookings, exampleTaken, freeStarts, icsFor, loadBookings, makeBooking, saveBookings, STORAGE_KEY,
 } from '../../demos/clinic/booking.js';
 import {
-  allStarts, deskColumns, dayLabel, dayLabelLong, makeStore, openDays, parseParams, removeBooking, replaceBooking, resolveSlot, sortMine,
+  allStarts, deskColumns, deskDays, dayLabel, dayLabelLong, makeStore, openDays, parseParams, removeBooking, replaceBooking, resolveSlot, sortMine,
   stepAfterReason, toggleArrived, toothacheNote,
 } from '../../demos/clinic/book.js';
 import { reply } from '../../demos/clinic/chat.js';
@@ -195,6 +195,36 @@ test('chat: cancel, reschedule and first-visit questions are not hours questions
   assert.match(reply('berapa harga'), /before any treatment/);
 });
 
+test('chat: pain also points to the first free time on the Book page; pain still comes first', () => {
+  for (const q of ['I have a toothache', 'my tooth hurts, are you open now?', 'gigi saya sakit']) {
+    const a = reply(q);
+    assert.match(a, /^Sorry you're in pain/, q);
+    assert.match(a, /first free time on the Book page/, q);
+    assert.match(a, /hello@example\.com/, q);
+    assert.match(a, /nearest hospital/, q);
+  }
+});
+
+test('chat: how long a visit takes comes from TREATMENTS', () => {
+  const mins = (id) => TREATMENTS.find((t) => t.id === id).minutes;
+  assert.match(reply('how long does a filling take'), new RegExp(`Fillings: ${mins('fillings')} minutes`));
+  assert.match(reply('how long is a check-up?'), new RegExp(`Check-up & cleaning: ${mins('checkup')} minutes`));
+  assert.match(reply("how long is my child's check-up"), new RegExp(`Children's check-up: ${mins('child')} minutes`));
+  assert.match(reply('how long does whitening take'), new RegExp(`Whitening consultation: ${mins('whitening')} minutes`));
+  const all = reply('how long is a visit');
+  for (const t of TREATMENTS) assert.ok(all.includes(`${t.name}: ${t.minutes} minutes`), t.name);
+  assert.match(reply('how long are you open on saturday'), /Monday to Saturday/, 'opening hours stay opening hours');
+});
+
+test('chat: parking close by is parking; "change the time" is a change', () => {
+  for (const q of ['is there parking close by', 'parking near the clinic?', 'is the car park open']) assert.equal(reply(q), PARKING, q);
+  for (const q of ['can I change the time of my visit', 'change time please']) {
+    assert.match(reply(q), /change or cancel on the Book page/, q);
+    assert.doesNotMatch(reply(q), /Monday to Saturday/, q);
+  }
+  assert.match(reply('is it close by the LRT'), /Taman Contoh/);
+});
+
 // ---------------------------------------------------------------- the five pages (Task 6)
 // Pages are read lazily so a missing page fails its own tests, not the whole file.
 const PAGES = ['index.html', 'treatments.html', 'dentists.html', 'new-patients.html', 'book.html'];
@@ -356,7 +386,7 @@ test('home: kept hero words, help tiles that open booking with a reason, why lis
   assert.deepEqual(tiles.map((a) => squash(a.querySelector('b').text)), ['Check-up', 'Toothache today', "Child's first visit", 'Whitening']);
   assert.equal(squash(root.querySelector('section#help h2').text), 'How can we help?');
   const why = squash(root.querySelector('section#why').text);
-  assert.match(squash(root.querySelector('section#why h2').text), /Why patients like it here/);
+  assert.equal(squash(root.querySelector('section#why h2').text), 'What you can expect here');
   for (const w of [PRICE_LINE, 'Saturday', "children's corner", 'step-free', 'BM', 'English', '中文', 'Tamil']) assert.ok(why.includes(w), w);
   const people = root.querySelectorAll('section#team .person');
   assert.deepEqual(people.map((x) => squash(x.querySelector('b').text)), DENTISTS.map((d) => d.name));
@@ -512,6 +542,7 @@ test('site.js: open-now, tags, menu, panel check, shade guide and pre-visit summ
   assert.doesNotMatch(code, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket/);
   assert.doesNotMatch(code, /localStorage|sessionStorage|indexedDB|document\.cookie/);
   assert.doesNotMatch(code, /innerHTML|insertAdjacentHTML|outerHTML|document\.write/);
+  assert.match(code, /setInterval\(\w+, 60000\)/, 'the status line refreshes every minute');
   const { panelMatch, previsitSummary, PANEL_FALLBACK } = await import('../../demos/clinic/site.js');
   assert.equal(PANEL_FALLBACK, 'We can check for you: hello@example.com');
   assert.deepEqual(panelMatch('insurans').matches, ['Insurans Contoh']);
@@ -603,6 +634,33 @@ test('book.js: parseParams ignores unknown values; stepAfterReason skips ahead',
   assert.match(toothacheNote(false), /first free dentist/);
   assert.doesNotMatch(toothacheNote(false), /come to the clinic/);
   assert.match(toothacheNote(false), /clinic or a hospital today/);
+});
+
+test('book.js: the front desk can show every day the patient flow offers, and every booked day', () => {
+  const now = new Date(2026, 11, 7, 19, 0); // Mon 7 Dec 2026, 7pm Malaysia time: today is over
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  assert.deepEqual(deskDays(now, []).map(iso), openDays(now, 6).map(iso));
+  for (const t of TREATMENTS) {
+    for (const d of bookDays(now, t.id, 'any', [], 6)) {
+      const slot = freeStarts(d, now, t.id, 'any', [])[0];
+      const b = makeBooking({ treatment: t.id, dentist: slot.dentist, day: d, min: slot.min, name: 'Nurul Contoh', email: 'nurul@example.com' }, now);
+      assert.ok(deskDays(now, [b]).map(iso).includes(iso(d)), `${t.id} on ${iso(d)}`);
+    }
+  }
+  const far = { id: 'far', treatment: 'checkup', dentist: 'aina', day: '2027-01-20', min: 600 };
+  const past = { id: 'past', treatment: 'checkup', dentist: 'aina', day: '2026-12-01', min: 600 };
+  const near = { id: 'near', treatment: 'checkup', dentist: 'aina', day: '2026-12-08', min: 600 };
+  const days = deskDays(now, [far, past, near, { ...far, id: 'far2', min: 660 }]).map(iso);
+  assert.ok(days.includes('2027-01-20'), 'a booked far day appears');
+  assert.ok(!days.includes('2026-12-01'), 'past bookings do not');
+  assert.equal(new Set(days).size, days.length, 'no day twice');
+  assert.deepEqual(days, days.slice().sort(), 'in date order');
+  const js = readFileSync(new URL('../../demos/clinic/book.js', import.meta.url), 'utf8');
+  const desk = js.slice(js.indexOf('function renderDesk'));
+  assert.match(desk, /deskDays\(now, bookings\)/);
+  assert.doesNotMatch(desk, /openDays\(/);
+  const confirm = js.slice(js.indexOf('function confirmBooking'), js.indexOf('function downloadIcs'));
+  assert.match(confirm, /state\.deskDay = b\.day/, 'the desk opens on the day just booked');
 });
 
 test('book.js: day labels, open days, desk rows', () => {

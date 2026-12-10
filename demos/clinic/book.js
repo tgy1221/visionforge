@@ -83,6 +83,16 @@ export function openDays(now, n = 6) {
   return out;
 }
 
+/**
+ * The front desk's day picker: the next 6 open days plus every day the visitor has an upcoming booking on, in date order.
+ * The patient flow can offer a day past those 6 (after about 5pm today has no free times), so a booking is never missed.
+ */
+export function deskDays(now, bookings) {
+  const byIso = new Map(openDays(now, 6).map((d) => [isoDay(d), d]));
+  for (const b of sortMine(bookings, now)) if (!byIso.has(b.day)) byIso.set(b.day, parseIso(b.day));
+  return [...byIso.keys()].sort().map((k) => byIso.get(k));
+}
+
 /** One column per dentist, rows earliest first; the visitor's rows carry `returning` for the "New / Returning" badge. */
 export function deskColumns(day, bookings) {
   return dayBoard(day, bookings).map((col) => ({
@@ -483,6 +493,7 @@ function init() {
     const b = makeBooking({ ...pending(), dentist }, now);
     save(replaceBooking(load(), b, state.editing));
     state.booking = b;
+    state.deskDay = b.day; // the Front desk tab opens on the day just booked
     state.editing = null;
     state.history = [];
     state.step = 'done';
@@ -555,9 +566,9 @@ function init() {
   function renderDesk(focusKey) {
     deskPanel.replaceChildren();
     const now = myNow();
-    const days = openDays(now, 6);
-    if (!state.deskDay || !days.some((d) => isoDay(d) === state.deskDay)) state.deskDay = isoDay(days[0]);
     const bookings = load();
+    const days = deskDays(now, bookings);
+    if (!state.deskDay || !days.some((d) => isoDay(d) === state.deskDay)) state.deskDay = isoDay(days[0]);
     const picker = el('div', { class: 'choices days', role: 'group', 'aria-label': 'Day' });
     for (const d of days) {
       const on = isoDay(d) === state.deskDay;
