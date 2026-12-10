@@ -8,6 +8,7 @@ import {
 import { CUSTOM_TAG, allowedTags, tagProblems } from './package-tags.mjs';
 import { findPhoneNumbers } from './contact-rules.mjs';
 import { splitNoPreference } from './css-motion.mjs';
+import { contrastRatio } from './contrast.mjs';
 import { ITEMS } from '../../demos/cafe/menu3d/items.js';
 import {
   rm, filterMenu, cartAdd, cartTotal, pickupTimes, orderNumber, queueTicket,
@@ -424,4 +425,27 @@ test('page: no div reads as an hours row outside the hours table (other demos pa
   const rows = root.querySelectorAll('div').filter((d) => (d.childNodes.length === 2 && d.querySelectorAll('span').length === 2
     && /^\d/.test(d.querySelectorAll('span')[1].text)) || (/Closed/.test(d.text) && d.querySelectorAll('span').length === 2));
   for (const r of rows) assert.ok(r.parentNode.classList?.contains('hours'), squash(r.text));
+});
+
+test('page: focus rings reach 3:1 on the light catering card inside its dark band, and on the kaya band', () => {
+  const vars = Object.fromEntries([...css.match(/:root\s*\{[^}]*\}/)[0].matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2]]));
+  const hex = (v) => (v.startsWith('var(') ? vars[v.match(/var\(--([\w-]+)\)/)[1]] : v);
+  const ring = (sel) => {
+    const m = css.match(new RegExp(`(?:^|[,}\\s])${escapeRe(sel)} :focus-visible\\s*\\{\\s*outline-color:\\s*([^;}]+)`, 'm'));
+    assert.ok(m, `${sel} :focus-visible has its own outline colour`);
+    return { color: hex(m[1].trim()), at: m.index };
+  };
+  const bg = (sel) => hex(css.match(new RegExp(`${escapeRe(sel)}\\s*\\{[^}]*background:\\s*([^;}]+)`))[1].trim());
+  const bandRule = css.indexOf('.band :focus-visible');
+  assert.ok(bandRule > 0);
+
+  assert.ok(root.querySelector('section#catering.band #catering-form.form-card button[type="submit"]'), 'the card sits in a dark band');
+  const card = ring('.form-card');
+  assert.ok(card.at > bandRule, 'the card rule comes after the band rule, so it wins');
+  assert.ok(contrastRatio(card.color, bg('.form-card')) >= 3, `${card.color} on ${bg('.form-card')}`);
+
+  assert.ok(root.querySelector('section#stamps.kaya-band a.btn[href="../app/"]'));
+  const kaya = ring('.kaya-band');
+  assert.ok(kaya.at > bandRule);
+  assert.ok(contrastRatio(kaya.color, bg('.kaya-band')) >= 3, `${kaya.color} on ${bg('.kaya-band')}`);
 });

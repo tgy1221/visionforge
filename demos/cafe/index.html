@@ -26,6 +26,9 @@
     :focus-visible { outline: 3px solid var(--kaya-dk); outline-offset: 3px; }
     .band :focus-visible, .leaf :focus-visible, .festive :focus-visible, .foot :focus-visible, #bottom-bar :focus-visible,
     .demo-banner :focus-visible, .chat-head :focus-visible { outline-color: var(--kaya); }
+    /* Light cards inside dark bands, and the kaya band: rings that still reach 3:1 there. */
+    .form-card :focus-visible { outline-color: var(--kaya-dk); }
+    .kaya-band :focus-visible { outline-color: var(--bean); }
     .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
     .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
 
