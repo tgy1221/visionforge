@@ -337,7 +337,7 @@ test('privacy: names the About page for the 3D viewer', () => {
   assert.doesNotMatch(text(en), /home page/);
   assert.ok(text(bm).includes('laman Tentang Kami'), text(bm));
   assert.doesNotMatch(text(bm), /laman utama/);
-  assert.ok(bodyText('privacy.html').includes('7 December 2026'), 'last updated date stays');
+  assert.ok(bodyText('privacy.html').includes('9 December 2026'), 'last updated date stays as on main');
   const home = read('index.html');
   assert.ok(!home.includes('cdn.jsdelivr.net'), 'home loads nothing from jsDelivr');
   assert.ok(!home.includes('assets/flag4d-demo.html'), 'the FLAG-4D viewer left the home page');
