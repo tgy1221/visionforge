@@ -55,3 +55,25 @@ test('"close to" and "near" ask where the clinic is, not when it opens', () => {
     assert.doesNotMatch(reply(q), /Monday to Saturday/, q);
   }
 });
+
+// ---- browser-check fixes ----
+test('a language question names the dentist who speaks it', () => {
+  assert.match(reply('is there a dentist who speaks 中文?'), /^Dr\. Wei Ling speaks 中文\. For another language, please email hello@example\.com\.$/);
+  assert.match(reply('anyone speak mandarin?'), /^Dr\. Wei Ling speaks 中文\./);
+  assert.match(reply('do you have a Tamil speaking dentist'), /^Dr\. Ravi speaks Tamil\. For another language/);
+  const bm = reply('boleh cakap bahasa melayu?');
+  assert.match(bm, /Dr\. Aina/);
+  assert.match(bm, /Dr\. Ravi/);
+  assert.match(reply('which dentist speaks english'), /Dr\. Aina.*speak English/);
+});
+test('a language question with no language named keeps the full list', () => {
+  const a = reply('what languages do you speak?');
+  for (const n of ['Dr. Aina speaks BM, English', 'Dr. Wei Ling speaks English, BM, 中文', 'Dr. Ravi speaks English, BM, Tamil']) assert.ok(a.includes(n), n);
+});
+test('"is it safe / suitable" goes to the dentists; pain still wins', () => {
+  const clinical = reply('does whitening hurt');
+  for (const q of ['is whitening safe for me?', 'any side effects of whitening', 'is a filling suitable for a child', 'whitening selamat tak?']) {
+    assert.equal(reply(q), clinical, q);
+  }
+  assert.match(reply('is it safe, my gum is bleeding'), /^Sorry you're in pain/);
+});

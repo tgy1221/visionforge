@@ -2,7 +2,7 @@
 import { HOURS, MENU, GIFT_AMOUNTS } from './data.js';
 import {
   rm, filterMenu, cartAdd, cartTotal, pickupTimes, pickupLabel, pickupOk, orderNumber, queueTicket, giftProblems, giftCode,
-  cateringMailto,
+  cateringMailto, isoDayMY, dateOk,
 } from './logic.js';
 import { myNow, openStatus } from '../open-now.js';
 import { initTags } from '../tags.js';
@@ -397,6 +397,7 @@ renderGift();
 
 // ---- Catering ------------------------------------------------------------------------------------------
 const cater = $('#catering-form');
+cater.elements.date.min = isoDayMY(myNow());
 const caterErr = document.createElement('p');
 caterErr.className = 'err';
 caterErr.id = 'cater-err';
@@ -411,6 +412,7 @@ cater.addEventListener('submit', (e) => {
   let problem = '';
   let field = null;
   if (!f.date) [problem, field] = ['Choose a date.', 'date'];
+  else if (!dateOk(f.date, myNow())) [problem, field] = ['Choose today or a later date.', 'date'];
   else if (!(people >= 10 && people <= 200)) [problem, field] = ['Tell us how many people: 10 to 200.', 'people'];
   else if (!f.name) [problem, field] = ['Write your name.', 'name'];
   else if (!/^\S+@\S+\.\S+$/.test(f.email)) [problem, field] = ['Write an email address we can reply to.', 'email'];

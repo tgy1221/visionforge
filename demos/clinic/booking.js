@@ -35,10 +35,13 @@ export function exampleTaken(day, min, dentistId) {
 
 const FIRST_NAMES = ['Mei', 'Hafiz', 'Siti', 'Arjun', 'Lina', 'Daniel', 'Aisha', 'Kumar', 'Jia', 'Farid', 'Priya', 'Zul'];
 const EXAMPLE_TREATMENTS = {
-  aina: ['toothache'],
-  weiling: ['child', 'toothache'],
-  ravi: ['whitening', 'toothache'],
+  aina: ['followup', 'toothache'],
+  weiling: ['child', 'followup'],
+  ravi: ['whitening', 'followup'],
 };
+// Display-only: the Front desk example days show it, but it is not a bookable treatment.
+const EXAMPLE_ONLY = { followup: 'Follow-up visit' };
+const exampleName = (id) => EXAMPLE_ONLY[id] ?? treatment(id).name;
 
 /** The example bookings for a day: exactly the taken half-hours, with made-up names. */
 export function exampleBookings(day) {
@@ -177,7 +180,7 @@ export function dayBoard(day, bookings = []) {
   return DENTISTS.map((d) => {
     const rows = exampleBookings(iso)
       .filter((b) => b.dentist === d.id)
-      .map((b) => ({ min: b.min, minutes: b.minutes, label: `${b.name} · ${treatment(b.treatment).name}`, mine: false, arrived: false }));
+      .map((b) => ({ min: b.min, minutes: b.minutes, label: `${b.name} · ${exampleName(b.treatment)}`, mine: false, arrived: false }));
     for (const b of bookings) {
       if (b.day !== iso || b.dentist !== d.id) continue;
       const t = treatment(b.treatment);

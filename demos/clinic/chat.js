@@ -32,6 +32,14 @@ const named = (raw) => {
 };
 const minutesOf = (t) => `${t.name}: ${t.minutes} minutes`;
 
+// A language the visitor names, and the label used in DENTISTS[].languages.
+const LANGUAGES = [
+  [/中文|华语|chinese|mandarin/, '中文'],
+  [/tamil/, 'Tamil'],
+  [/\bbm\b|malay|bahasa melayu/, 'BM'],
+  [/english/, 'English'],
+];
+
 const SCRIPT = [
   {
     re: CLINICAL_RE,
@@ -42,6 +50,12 @@ const SCRIPT = [
     keys: ['pain', 'toothache', 'emergency', 'urgent', 'bleed', 'swollen', 'hurt', 'sakit', 'bengkak', 'berdarah'],
     answer:
       "Sorry you're in pain. You can book the first free time on the Book page, or email hello@example.com and the clinic will get back to you as soon as it can. For a medical emergency, go to the nearest hospital.",
+  },
+  {
+    // Safe / suitable / side effects are for the dentists. After the pain entry: "is it safe, my gum is bleeding" is pain.
+    keys: ['safe', 'side effect', 'side effects', 'suitable', 'selamat'],
+    answer:
+      "Our dentists can answer that one. Please email hello@example.com and the clinic will get back to you as soon as it can.",
   },
   {
     // "parking close by" and "is the car park open" are parking, not opening hours or where.
@@ -82,9 +96,16 @@ const SCRIPT = [
   {
     keys: ['chinese', 'mandarin', 'cantonese', 'tamil', 'malay', 'language', 'speak', 'cakap', 'bahasa'],
     when: (raw) => raw.includes('中文') || raw.includes('华语'),
-    answer:
-      DENTISTS.map((d) => `${d.name} speaks ${d.languages.join(', ')}`).join('. ') +
-      '. For another language, please email hello@example.com.',
+    answer: (raw) => {
+      const asked = LANGUAGES.filter(([re]) => re.test(raw)).map(([, name]) => name);
+      const lines = asked.length
+        ? asked.map((lang) => {
+            const who = DENTISTS.filter((d) => d.languages.includes(lang)).map((d) => d.name);
+            return `${who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]} speak` : `${who[0]} speaks`} ${lang}`;
+          })
+        : DENTISTS.map((d) => `${d.name} speaks ${d.languages.join(', ')}`);
+      return lines.join('. ') + '. For another language, please email hello@example.com.';
+    },
   },
   {
     keys: ['panel', 'insurance', 'insurans', 'takaful', 'claim'],

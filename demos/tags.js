@@ -8,7 +8,6 @@ export function initTags() {
   const root = document.documentElement;
   const set = (hidden) => {
     root.classList.toggle('no-tags', hidden);
-    btn.setAttribute('aria-pressed', String(hidden));
     btn.textContent = hidden ? 'Show tags' : 'Hide tags';
   };
   let saved = null;

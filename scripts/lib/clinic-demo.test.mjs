@@ -751,3 +751,31 @@ test('book.js: makeStore survives storage that throws, and keeps bookings for th
   data.set(STORAGE_KEY, '[]'); // another tab changes it: the store reads the real one
   assert.deepEqual(loadBookings(ok), []);
 });
+
+test('example bookings include a display-only Follow-up visit; dayBoard labels it', () => {
+  assert.ok(!TREATMENTS.some((t) => /follow/i.test(t.name)), 'not a bookable treatment');
+  const day = new Date(2026, 11, 9);
+  const list = exampleBookings(day);
+  assert.deepEqual(exampleBookings(day), list, 'deterministic');
+  assert.ok(list.some((b) => b.treatment === 'followup'));
+  const labels = dayBoard(day, []).flatMap((c) => c.rows.map((r) => r.label));
+  assert.ok(labels.some((l) => / · Follow-up visit$/.test(l)), 'dayBoard shows the label');
+  for (const dent of ['aina', 'weiling', 'ravi']) {
+    const mine = [];
+    for (let d = 1; d <= 24; d++) mine.push(...exampleBookings(new Date(2026, 11, d)).filter((b) => b.dentist === dent));
+    assert.ok(new Set(mine.map((b) => b.treatment)).size >= 2, `${dent} has more than one kind of example visit`);
+  }
+});
+
+test('book page: the Front desk time column never breaks a time', () => {
+  const html = readFileSync(new URL('../../demos/clinic/book.html', import.meta.url), 'utf8');
+  assert.match(html, /\.desk \.time\s*\{[^}]*white-space:\s*nowrap/);
+  assert.match(html, /\.desk li\s*\{[^}]*grid-template-columns:\s*minmax\(64px, max-content\) 1fr/);
+});
+
+test('tags toggle: the label changes, so no aria-pressed', () => {
+  const js = readFileSync(new URL('../../demos/tags.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(js, /aria-pressed/);
+  assert.match(js, /Show tags/);
+  assert.match(js, /vf-demo-tags/);
+});

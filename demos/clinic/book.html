@@ -166,9 +166,9 @@
     .mine li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 14px; border-radius: 12px; background: var(--tint); }
     .desk-title { font-size: clamp(1.4rem, 3.6vw, 1.9rem); font-weight: 800; }
     .desk-day { margin: 4px 0 8px; }
-    .desk li { display: grid; grid-template-columns: 56px 1fr; gap: 4px 12px; align-items: center; padding: 12px 14px; border-radius: 12px; background: var(--tint); }
+    .desk li { display: grid; grid-template-columns: minmax(64px, max-content) 1fr; gap: 4px 12px; align-items: center; padding: 12px 14px; border-radius: 12px; background: var(--tint); }
     .desk li.mine-row { background: var(--mint); border: 2px solid var(--teal); }
-    .desk .time { font-weight: 800; }
+    .desk .time { font-weight: 800; white-space: nowrap; }
     .desk .who { display: flex; flex-direction: column; min-width: 0; }
     .desk .who span { font-size: 14px; color: var(--mute); }
     .desk .who .badge { width: fit-content; margin-top: 4px; padding: 1px 10px; border-radius: 999px; background: var(--teal-2); color: var(--white); font-weight: 700; }

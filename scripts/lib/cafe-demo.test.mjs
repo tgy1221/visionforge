@@ -640,3 +640,34 @@ test('ui.js: no role="alert"; a catering problem is described on its field, whic
   assert.match(cater, /aria-describedby/);
   assert.match(cater, /\.focus\(\)/);
 });
+
+test('header "Order ahead" is hidden below 760px and shown from 760px (specificity matches .btn)', () => {
+  const html = read('demos/cafe/index.html');
+  assert.match(html, /\.btn\.head-order\s*\{\s*display:\s*none/);
+  assert.match(html, /@media[^{]*min-width:\s*760px[^{]*\{[^]*?\.btn\.head-order\s*\{\s*display:\s*inline-flex/);
+});
+
+test('order panel: the sheet-head text block takes the free space so the package tag stays on one line', () => {
+  const html = read('demos/cafe/index.html');
+  assert.match(html, /\.sheet-head > div\s*\{[^}]*flex:\s*1[^}]*min-width:\s*0/);
+});
+
+test('isoDayMY / dateOk: today in Malaysia time, past days rejected', async () => {
+  const { isoDayMY, dateOk } = await import('../../demos/cafe/logic.js');
+  const my = (y, mo, d, h = 12, mi = 0) => new Date(y, mo - 1, d, h, mi); // wall-clock fields are Malaysia time
+  assert.equal(isoDayMY(my(2026, 12, 9, 0, 5)), '2026-12-09');
+  assert.equal(isoDayMY(my(2026, 12, 9, 23, 59)), '2026-12-09');
+  assert.equal(isoDayMY(my(2027, 1, 1, 0, 0)), '2027-01-01');
+  assert.equal(dateOk('2026-12-09', my(2026, 12, 9, 23, 59)), true);
+  assert.equal(dateOk('2026-12-10', my(2026, 12, 9)), true);
+  assert.equal(dateOk('2026-12-08', my(2026, 12, 9, 0, 5)), false);
+  assert.equal(dateOk('2026-12-31', my(2027, 1, 1, 0, 0)), false);
+});
+
+test('catering form: min date from myNow and a past date is rejected on the date field', () => {
+  const src = read('demos/cafe/ui.js');
+  const cater = src.slice(src.indexOf('// ---- Catering'));
+  assert.match(cater, /elements\.date\.min\s*=\s*isoDayMY\(myNow\(\)\)/);
+  assert.match(cater, /Choose today or a later date\./);
+  assert.match(cater, /dateOk\(f\.date, myNow\(\)\)/);
+});

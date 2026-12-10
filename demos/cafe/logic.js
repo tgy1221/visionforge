@@ -64,6 +64,12 @@ export function pickupLabel(day, min, now) {
   return `${when}, ${fmtTime(min)}`;
 }
 
+/** Today (or `now`'s day) as YYYY-MM-DD, read with local getters: `now` carries Malaysia wall-clock time (myNow). */
+export const isoDayMY = (now) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+/** True when the YYYY-MM-DD `value` is today or later in Malaysia time. */
+export const dateOk = (value, now) => /^\d{4}-\d{2}-\d{2}$/.test(value) && value >= isoDayMY(now);
+
 const pad = (n, w) => String(n).padStart(w, '0');
 const seedOf = (now) => Math.floor(now.getTime() / 1000);
 
