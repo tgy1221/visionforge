@@ -132,3 +132,13 @@ test('every RM figure in chat answers is a known price', () => {
   }
   assert.match(reply('gift card'), /RM 20/);
 });
+
+test('hamper, beans and stamps are not shadowed by dish names', () => {
+  for (const q of ['how much is the cny kopi hamper', 'how much is the hamper', 'berapa harga hamper']) assert.match(reply(q), /RM 118/, q);
+  const beans = reply('do you sell kopi beans');
+  assert.match(beans, /online shop/);
+  assert.doesNotMatch(beans, /RM 3\.80/);
+  assert.match(reply('tell me about kopi kaki'), /10 stamps/);
+  assert.match(reply('how much is kopi peng'), /RM 4\.50/);
+  assert.match(reply('kopi o price'), /RM 3\.50/);
+});

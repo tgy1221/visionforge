@@ -23,6 +23,15 @@ const gifts = GIFT_AMOUNTS.map((a) => `RM ${a / 100}`);
 
 const SCRIPT = [
   { keys: ['=hi', '=hello', '=hey', 'salam', 'good morning'], answer: 'Hi! Ask me about opening hours, the menu, ordering ahead or parking.' },
+  // Hamper, beans and Kopi Kaki come before dish names: the one-word dish "Kopi" would otherwise answer them.
+  {
+    keys: ['deliver', 'ship', 'online shop', 'beans', 'hamper', 'cny'],
+    answer: `We don't deliver food. Order ahead for pick-up; coffee beans and the ${HAMPER.name} (RM ${HAMPER.price / 100}, ships from ${HAMPER.ships}) ship from the online shop.`,
+  },
+  {
+    keys: ['stamp', 'loyalty', 'reward', 'kopi kaki', '=app'],
+    answer: `Kopi Kaki stamps: ${STAMPS.per}, and ${STAMPS.reward}. The demo app is linked in the Kopi Kaki section.`,
+  },
   {
     when: (raw) => !!dishIn(raw),
     answer: (raw) => {
@@ -46,10 +55,6 @@ const SCRIPT = [
   },
   { keys: ['gift'], answer: `Gift cards come in ${gifts.slice(0, -1).join(', ')} or ${gifts.at(-1)}, with three designs and your own message. Try it in the Gift cards section.` },
   {
-    keys: ['stamp', 'loyalty', 'reward', 'kopi kaki', '=app'],
-    answer: `Kopi Kaki stamps: ${STAMPS.per}, and ${STAMPS.reward}. The demo app is linked in the Kopi Kaki section.`,
-  },
-  {
     keys: ['menu', 'price', 'berapa', 'harga', 'how much', 'cost'],
     answer: `The menu has four parts: Kopi & teh, Breakfast, Rice & noodles, and Cakes & kuih. For example, Kopi O is ${money('kopi-o')}, Kaya butter toast is ${money('kaya-toast')} and Curry laksa is ${money('curry-laksa')} (example prices). Ask me about any dish.`,
   },
@@ -64,10 +69,6 @@ const SCRIPT = [
   { keys: ['pay', 'cash', 'visa', 'wallet', 'ewallet'], answer: faq('payment') },
   { keys: ['reserve', 'queue', 'table', 'booking', '=book', 'waiting'], answer: faq('reserve') },
   { keys: ['cater', 'event', 'party', 'office', 'open house'], answer: faq('catering') },
-  {
-    keys: ['deliver', 'ship', 'online shop', 'beans', 'hamper', 'cny'],
-    answer: `We don't deliver food. Order ahead for pick-up; coffee beans and the ${HAMPER.name} (RM ${HAMPER.price / 100}, ships from ${HAMPER.ships}) ship from the online shop.`,
-  },
 ];
 
 export const PROMPT = 'Ask me about opening hours, the menu, ordering ahead or parking.';
