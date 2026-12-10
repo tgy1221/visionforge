@@ -449,3 +449,55 @@ test('page: focus rings reach 3:1 on the light catering card inside its dark ban
   assert.ok(kaya.at > bandRule);
   assert.ok(contrastRatio(kaya.color, bg('.kaya-band')) >= 3, `${kaya.color} on ${bg('.kaya-band')}`);
 });
+
+// ---- Task 4: demos/cafe/ui.js source guards ----
+const ui = () => read('demos/cafe/ui.js');
+
+test('ui.js: imports the open-now and logic modules and calls initTags', () => {
+  const src = ui();
+  assert.match(src, /from '\.\.\/open-now\.js'/);
+  assert.match(src, /from '\.\/logic\.js'/);
+  assert.match(src, /from '\.\.\/tags\.js'/);
+  assert.match(src, /initTags\(\)/);
+  assert.match(src, /openStatus\(HOURS, myNow\(\)\)/);
+});
+
+test('ui.js: no network calls and no storage of its own', () => {
+  const src = ui().replace(/\/\/.*$/gm, '');
+  assert.doesNotMatch(src, /\bfetch\s*\(/);
+  assert.doesNotMatch(src, /XMLHttpRequest/);
+  assert.doesNotMatch(src, /sendBeacon/);
+  assert.doesNotMatch(src, /localStorage|sessionStorage|indexedDB|document\.cookie/);
+});
+
+test('ui.js: timers are cleared on a new order or ticket', () => {
+  const src = ui();
+  assert.match(src, /clearTimeout/);
+  assert.match(src, /clearInterval/);
+  assert.match(src, /setInterval\([^)]*3000\)/s);
+});
+
+test('ui.js: tickets are written by text only, inside role="status" nodes', () => {
+  const src = ui().replace(/\/\/.*$/gm, '');
+  assert.doesNotMatch(src, /innerHTML|insertAdjacentHTML|outerHTML/);
+  for (const id of ['order-ticket', 'queue-ticket', 'gift-done']) {
+    assert.match(src, new RegExp(`#${id}\\b`), id);
+    assert.match(html, new RegExp(`id="${id}"[^>]*role="status"`), `${id} is a status node`);
+  }
+  assert.match(src, /textContent/);
+});
+
+test('ui.js: opens the dialog from [data-order] and Add buttons, and keeps focus manners', () => {
+  const src = ui();
+  assert.match(src, /\[data-order\]/);
+  assert.match(src, /showModal\(\)/);
+  assert.match(src, /preventDefault\(\)/);
+  assert.match(src, /\.focus\(\)/);
+  assert.match(src, /ArrowRight/);
+  assert.match(src, /Home/);
+  assert.match(src, /aria-selected/);
+  assert.match(src, /prefers-reduced-motion/);
+  assert.match(src, /cateringMailto/);
+  assert.match(src, /giftProblems/);
+  assert.match(src, /giftCode/);
+});
