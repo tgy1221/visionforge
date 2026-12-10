@@ -14,8 +14,8 @@ import {
   bookDays, dayBoard, exampleBookings, exampleTaken, freeStarts, icsFor, loadBookings, makeBooking, saveBookings, STORAGE_KEY,
 } from '../../demos/clinic/booking.js';
 import {
-  deskRows, dayLabel, dayLabelLong, makeStore, openDays, parseParams, removeBooking, replaceBooking, resolveSlot, stepAfterReason, toggleArrived,
-  TOOTHACHE_NOTE,
+  allStarts, deskColumns, dayLabel, dayLabelLong, makeStore, openDays, parseParams, removeBooking, replaceBooking, resolveSlot, sortMine,
+  stepAfterReason, toggleArrived, toothacheNote,
 } from '../../demos/clinic/book.js';
 import { reply } from '../../demos/clinic/chat.js';
 
@@ -578,7 +578,7 @@ test('book.js: URL parameters only through URLSearchParams, no network, ics only
   assert.doesNotMatch(code, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket/);
   assert.doesNotMatch(code, /innerHTML|insertAdjacentHTML|outerHTML|document\.write/);
   assert.doesNotMatch(code, /window\.confirm|\bconfirm\(|\balert\(/);
-  assert.doesNotMatch(code, /aria-live/);
+  assert.doesNotMatch(code, /aria-live|role: 'alert'|role="alert"/);
   // The calendar file is made inside downloadIcs, which only the "Add to calendar" click handler calls.
   assert.equal(code.match(/createObjectURL/g).length, 1);
   assert.equal(code.match(/downloadIcs\(/g).length, 2, 'one definition, one call');
@@ -598,8 +598,11 @@ test('book.js: parseParams ignores unknown values; stepAfterReason skips ahead',
   assert.deepEqual(stepAfterReason('whitening', 'aina'), { step: 'dentist', dentist: null }, 'Dr. Aina does not do whitening');
   assert.deepEqual(stepAfterReason('toothache', 'ravi'), { step: 'day', dentist: 'any' }, 'toothache is the first free dentist');
   assert.equal(stepAfterReason('nope', null).step, 'reason');
-  assert.match(TOOTHACHE_NOTE, /first free dentist/);
-  assert.match(TOOTHACHE_NOTE, /hospital today/);
+  assert.match(toothacheNote(true), /first free dentist/);
+  assert.match(toothacheNote(true), /come to the clinic or go to a hospital today/);
+  assert.match(toothacheNote(false), /first free dentist/);
+  assert.doesNotMatch(toothacheNote(false), /come to the clinic/);
+  assert.match(toothacheNote(false), /clinic or a hospital today/);
 });
 
 test('book.js: day labels, open days, desk rows', () => {
@@ -613,12 +616,39 @@ test('book.js: day labels, open days, desk rows', () => {
   assert.deepEqual(xmas, [22, 23, 24, 26, 28, 29], 'no Sunday, no 25 Dec');
   for (const d of openDays(now, 20)) assert.ok(d.getDay() !== 0 && !HOLIDAYS.includes(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`));
   const mine = [{ id: 'x1', treatment: 'checkup', dentist: 'aina', day: '2026-12-16', min: 600, name: 'Nurul Contoh', email: 'nurul@example.com', arrived: true }];
-  const rows = deskRows('2026-12-16', mine);
-  assert.deepEqual(rows.map((r) => r.min), [...rows.map((r) => r.min)].sort((a, b) => a - b));
-  const me = rows.filter((r) => r.mine);
+  const cols = deskColumns('2026-12-16', mine);
+  assert.deepEqual(cols.map((c) => c.dentist), DENTISTS.map((d) => d.id), 'one column per dentist, in order');
+  for (const c of cols) assert.deepEqual(c.rows.map((r) => r.min), c.rows.map((r) => r.min).slice().sort((a, b) => a - b));
+  const me = cols.flatMap((c) => c.rows).filter((r) => r.mine);
   assert.equal(me.length, 1);
-  assert.deepEqual([me[0].patient, me[0].treatment, me[0].dentist, me[0].arrived, me[0].id], ['Nurul Contoh', 'Check-up & cleaning', 'aina', true, 'x1']);
-  assert.ok(rows.length > 1 && rows.filter((r) => !r.mine).every((r) => /Contoh$/.test(r.patient)));
+  assert.deepEqual([me[0].patient, me[0].treatment, me[0].arrived, me[0].id, me[0].returning], ['Nurul Contoh', 'Check-up & cleaning', true, 'x1', false]);
+  assert.equal(cols.find((c) => c.dentist === 'aina').rows.some((r) => r.mine), true);
+  const ret = deskColumns('2026-12-16', [{ ...mine[0], returning: true }]).flatMap((c) => c.rows).find((r) => r.mine);
+  assert.equal(ret.returning, true);
+  assert.ok(cols.flatMap((c) => c.rows).filter((r) => !r.mine).every((r) => /Contoh$/.test(r.patient)));
+});
+
+test('book.js: allStarts lists every cell with taken ones marked; sortMine; ', () => {
+  const now = new Date(2026, 11, 14, 10, 0);
+  const day = new Date(2026, 11, 16);
+  const all = allStarts(day, now, 'checkup', 'any', []);
+  assert.equal(all.length, 17);
+  assert.equal(all[0].min, 540);
+  assert.equal(all.at(-1).min, 1020, '45-minute visit: last start 5.00pm');
+  const free = freeStarts(day, now, 'checkup', 'any', []).map((s) => s.min);
+  assert.deepEqual(all.filter((s) => s.free).map((s) => s.min), free);
+  const rav = allStarts(day, now, 'whitening', 'ravi', []);
+  assert.equal(rav.length, 18);
+  const taken = rav.filter((s) => !s.free);
+  assert.ok(taken.length > 0 && taken.every((s) => exampleTaken(day, s.min, 'ravi')), 'greyed cells are the example taken ones');
+  const mineB = makeBooking({ treatment: 'whitening', dentist: 'ravi', day: '2026-12-16', min: rav.find((s) => s.free).min, name: 'N Contoh', email: 'n@example.com' }, now);
+  assert.equal(allStarts(day, now, 'whitening', 'ravi', [mineB]).find((s) => s.min === mineB.min).free, false);
+  const sameDay = allStarts(new Date(2026, 11, 14), now, 'whitening', 'ravi', []);
+  assert.equal(sameDay[0].min, 660, 'same-day times start 60 minutes ahead');
+  assert.deepEqual(allStarts(new Date(2026, 11, 20), now, 'checkup', 'any', []), [], 'Sunday');
+  const mk = (day, min) => ({ id: `${day}-${min}`, treatment: 'checkup', dentist: 'aina', day, min });
+  const list = [mk('2026-12-16', 1020), mk('2026-12-16', 600), mk('2026-12-13', 600), mk('2026-12-14', 540), mk('2026-12-15', 540)];
+  assert.deepEqual(sortMine(list, now).map((b) => b.id), ['2026-12-14-540', '2026-12-15-540', '2026-12-16-600', '2026-12-16-1020']);
 });
 
 test('book.js: list helpers and the double-booking re-check', () => {
