@@ -11,8 +11,12 @@ import { findPhoneNumbers } from './contact-rules.mjs';
 import { splitNoPreference } from './css-motion.mjs';
 import { contrastRatio } from './contrast.mjs';
 import {
-  bookDays, dayBoard, exampleBookings, exampleTaken, freeStarts, icsFor, loadBookings, makeBooking, saveBookings,
+  bookDays, dayBoard, exampleBookings, exampleTaken, freeStarts, icsFor, loadBookings, makeBooking, saveBookings, STORAGE_KEY,
 } from '../../demos/clinic/booking.js';
+import {
+  deskRows, dayLabel, dayLabelLong, makeStore, openDays, parseParams, removeBooking, replaceBooking, resolveSlot, stepAfterReason, toggleArrived,
+  TOOTHACHE_NOTE,
+} from '../../demos/clinic/book.js';
 import { reply } from '../../demos/clinic/chat.js';
 
 const wa = readFileSync(new URL('../../demos/whatsapp/businesses.js', import.meta.url), 'utf8');
@@ -195,8 +199,8 @@ test('chat: cancel, reschedule and first-visit questions are not hours questions
 // Pages are read lazily so a missing page fails its own tests, not the whole file.
 const PAGES = ['index.html', 'treatments.html', 'dentists.html', 'new-patients.html', 'book.html'];
 const NAV = [['Treatments', 'treatments.html'], ['Dentists', 'dentists.html'], ['New patients', 'new-patients.html'], ['Book', 'book.html']];
-// role="status" nodes each page may have (Task 7 adds the booking flow's own to book.html).
-const STATUS_NODES = { 'index.html': [], 'treatments.html': [], 'dentists.html': [], 'new-patients.html': ['previsit-summary', 'panel-result'], 'book.html': [] };
+// role="status" nodes each page may have.
+const STATUS_NODES = { 'index.html': [], 'treatments.html': [], 'dentists.html': [], 'new-patients.html': ['previsit-summary', 'panel-result'], 'book.html': ['book-status'] };
 const BANNED = /specialist|painless|pain-free|best dentist|\bbest\b|guaranteed|promo|discount|testimonial|★/i;
 const cache = new Map();
 const readPage = (p) => {
@@ -478,7 +482,21 @@ test('book: a static shell for the booking flow, with a no-JavaScript email line
   assert.equal(squash(book.querySelector('h1').text), 'Book a visit');
   const app = book.querySelector('#book-app');
   assert.ok(app, '#book-app inside the booking section');
-  assert.equal(app.childNodes.length, 0, 'empty until book.js fills it');
+  assert.ok(app.hasAttribute('hidden'), 'hidden until book.js starts');
+  const tablist = app.querySelector('[role="tablist"]');
+  assert.ok(tablist, 'tablist');
+  const tabs = tablist.querySelectorAll('[role="tab"]');
+  assert.deepEqual(tabs.map((t) => squash(t.text)), ['Patient', 'Front desk']);
+  assert.deepEqual(tabs.map((t) => t.getAttribute('aria-selected')), ['true', 'false']);
+  assert.deepEqual(tabs.map((t) => t.getAttribute('tabindex')), ['0', '-1']);
+  for (const t of tabs) {
+    const panel = app.querySelector(`#${t.getAttribute('aria-controls')}`);
+    assert.equal(panel?.getAttribute('role'), 'tabpanel');
+    assert.equal(panel.getAttribute('aria-labelledby'), t.id);
+  }
+  assert.equal(app.querySelector('#book-status').getAttribute('role'), 'status');
+  assert.equal(root.querySelectorAll('section#book section').length, 0, 'no nested sections');
+  assert.ok(root.querySelector('script[type="module"][src="book.js"]'), 'book.js is loaded');
   const ns = root.querySelectorAll('noscript').map((n) => n.innerHTML).join(' ');
   assert.match(ns, /href="mailto:hello@example\.com/);
   assert.match(squash(book.text), /nothing is sent/);
@@ -549,4 +567,99 @@ test('pages: clinic look, readable colours, visible focus rings, motion only on 
     for (const m of narrow.matchAll(/(?<![-\w])(?:min-)?width:\s*(\d+)px/g)) assert.ok(Number(m[1]) <= 300, `${p}: ${m[0]}`);
     for (const m of narrow.matchAll(/minmax\(\s*(\d+)px/g)) assert.ok(Number(m[1]) <= 280, `${p}: ${m[0]}`);
   }
+});
+
+test('book.js: URL parameters only through URLSearchParams, no network, ics only on click, text only', () => {
+  const js = readFileSync(new URL('../../demos/clinic/book.js', import.meta.url), 'utf8');
+  const code = js.replace(/\/\/.*$/gm, '');
+  for (const re of [/from '\.\/booking\.js'/, /from '\.\/data\.js'/, /from '\.\.\/open-now\.js'/, /new URLSearchParams\(search\)/, /new Blob\(/, /URL\.createObjectURL/, /URL\.revokeObjectURL/, /myNow\(\)/]) assert.match(code, re);
+  assert.doesNotMatch(code, /location\.(hash|href|pathname)|document\.URL/, 'only location.search, only through URLSearchParams');
+  assert.match(code, /URLSearchParams\(search\)[\s\S]*parseParams\(window\.location\.search\)|parseParams\(window\.location\.search\)/);
+  assert.doesNotMatch(code, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket/);
+  assert.doesNotMatch(code, /innerHTML|insertAdjacentHTML|outerHTML|document\.write/);
+  assert.doesNotMatch(code, /window\.confirm|\bconfirm\(|\balert\(/);
+  assert.doesNotMatch(code, /aria-live/);
+  // The calendar file is made inside downloadIcs, which only the "Add to calendar" click handler calls.
+  assert.equal(code.match(/createObjectURL/g).length, 1);
+  assert.equal(code.match(/downloadIcs\(/g).length, 2, 'one definition, one call');
+  assert.match(code, /text: 'Add to calendar', onclick: \(\) => downloadIcs\(b\)/);
+  assert.match(code, /guard|typeof document !== 'undefined'/);
+  assert.match(code, /storage|localStorage/);
+  const html = readFileSync(new URL('../../demos/clinic/book.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(code + html, /\bRM\s?\d/);
+});
+
+test('book.js: parseParams ignores unknown values; stepAfterReason skips ahead', () => {
+  assert.deepEqual(parseParams('?reason=fillings&dentist=ravi'), { reason: 'fillings', dentist: 'ravi' });
+  assert.deepEqual(parseParams('?reason=<b>x</b>&dentist=nobody'), { reason: null, dentist: null });
+  assert.deepEqual(parseParams(''), { reason: null, dentist: null });
+  assert.deepEqual(stepAfterReason('checkup', null), { step: 'dentist', dentist: null });
+  assert.deepEqual(stepAfterReason('checkup', 'ravi'), { step: 'day', dentist: 'ravi' });
+  assert.deepEqual(stepAfterReason('whitening', 'aina'), { step: 'dentist', dentist: null }, 'Dr. Aina does not do whitening');
+  assert.deepEqual(stepAfterReason('toothache', 'ravi'), { step: 'day', dentist: 'any' }, 'toothache is the first free dentist');
+  assert.equal(stepAfterReason('nope', null).step, 'reason');
+  assert.match(TOOTHACHE_NOTE, /first free dentist/);
+  assert.match(TOOTHACHE_NOTE, /hospital today/);
+});
+
+test('book.js: day labels, open days, desk rows', () => {
+  const now = new Date(2026, 11, 14, 10, 0); // Mon 14 Dec 2026
+  assert.equal(dayLabel(new Date(2026, 11, 14), now), 'Today');
+  assert.equal(dayLabel('2026-12-15', now), 'Tomorrow');
+  assert.equal(dayLabel('2026-12-16', now), 'Wed 16 Dec');
+  assert.equal(dayLabelLong('2026-12-15', now), 'Tomorrow, Tue 15 Dec');
+  assert.equal(dayLabelLong('2026-12-16', now), 'Wed 16 Dec');
+  const xmas = openDays(new Date(2026, 11, 22), 6).map((d) => d.getDate());
+  assert.deepEqual(xmas, [22, 23, 24, 26, 28, 29], 'no Sunday, no 25 Dec');
+  for (const d of openDays(now, 20)) assert.ok(d.getDay() !== 0 && !HOLIDAYS.includes(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`));
+  const mine = [{ id: 'x1', treatment: 'checkup', dentist: 'aina', day: '2026-12-16', min: 600, name: 'Nurul Contoh', email: 'nurul@example.com', arrived: true }];
+  const rows = deskRows('2026-12-16', mine);
+  assert.deepEqual(rows.map((r) => r.min), [...rows.map((r) => r.min)].sort((a, b) => a - b));
+  const me = rows.filter((r) => r.mine);
+  assert.equal(me.length, 1);
+  assert.deepEqual([me[0].patient, me[0].treatment, me[0].dentist, me[0].arrived, me[0].id], ['Nurul Contoh', 'Check-up & cleaning', 'aina', true, 'x1']);
+  assert.ok(rows.length > 1 && rows.filter((r) => !r.mine).every((r) => /Contoh$/.test(r.patient)));
+});
+
+test('book.js: list helpers and the double-booking re-check', () => {
+  const now = new Date(2026, 11, 14, 10, 0);
+  const a = { id: 'a', treatment: 'checkup', dentist: 'aina', day: '2026-12-16', min: 600, arrived: false };
+  const b = { ...a, id: 'b', min: 660 };
+  assert.deepEqual(replaceBooking([a], b, 'a').map((x) => x.id), ['b']);
+  assert.deepEqual(replaceBooking([a], b, null).map((x) => x.id).sort(), ['a', 'b']);
+  assert.deepEqual(removeBooking([a, b], 'a').map((x) => x.id), ['b']);
+  assert.equal(toggleArrived([a], 'a')[0].arrived, true);
+  assert.equal(toggleArrived(toggleArrived([a], 'a'), 'a')[0].arrived, false);
+  // A start that is free, then taken by a booking another tab saved.
+  const day = new Date(2026, 11, 16);
+  const start = freeStarts(day, now, 'whitening', 'ravi', [])[0];
+  assert.equal(resolveSlot(day, now, 'whitening', 'ravi', start.min, []), 'ravi');
+  const other = makeBooking({ treatment: 'whitening', dentist: 'ravi', day: '2026-12-16', min: start.min, name: 'Other Contoh', email: 'o@example.com' }, now);
+  assert.equal(resolveSlot(day, now, 'whitening', 'ravi', start.min, [other]), null);
+  assert.equal(resolveSlot(day, now, 'whitening', 'any', start.min, [other]), null, 'only Dr. Ravi does whitening');
+  // "any": falls to another dentist when the preferred one has just been taken (computed, not guessed).
+  const hit = freeStarts(day, now, 'checkup', 'any', []).find((s) => freeStarts(day, now, 'checkup', 'any', [
+    makeBooking({ treatment: 'checkup', dentist: s.dentist, day: '2026-12-16', min: s.min, name: 'X Contoh', email: 'x@example.com' }, now)]).some((t) => t.min === s.min));
+  assert.ok(hit, 'a start where another dentist stays free');
+  const taken = makeBooking({ treatment: 'checkup', dentist: hit.dentist, day: '2026-12-16', min: hit.min, name: 'X Contoh', email: 'x@example.com' }, now);
+  const alt = resolveSlot(day, now, 'checkup', 'any', hit.min, [taken], hit.dentist);
+  assert.ok(alt && alt !== hit.dentist);
+});
+
+test('book.js: makeStore survives storage that throws, and keeps bookings for the visit', () => {
+  const broken = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('full'); } };
+  const s = makeStore(broken);
+  assert.deepEqual(loadBookings(s), []);
+  const now = new Date(2026, 11, 14, 10, 0);
+  const b = makeBooking({ treatment: 'checkup', dentist: 'aina', day: '2026-12-16', min: 600, name: 'N Contoh', email: 'n@example.com' }, now);
+  saveBookings(s, [b]);
+  assert.equal(s.failed, true);
+  assert.deepEqual(loadBookings(s).map((x) => x.id), [b.id]);
+  const data = new Map();
+  const ok = makeStore({ getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) });
+  saveBookings(ok, [b]);
+  assert.equal(ok.failed, false);
+  assert.ok(data.has(STORAGE_KEY));
+  data.set(STORAGE_KEY, '[]'); // another tab changes it: the store reads the real one
+  assert.deepEqual(loadBookings(ok), []);
 });
