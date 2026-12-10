@@ -21,23 +21,30 @@ test('WhatsApp demo: the owner transcript has a role so its label counts, and is
   assert.equal(log.getAttribute('aria-live'), 'off');
 });
 
-test('clinic chat: one polite live region, labelled input, named buttons and groups', () => {
-  const root = page('demos/clinic/index.html');
-  assert.equal(root.querySelectorAll('[aria-live]').length, 1);
-  assert.equal(root.querySelector('#chat-log').getAttribute('aria-live'), 'polite');
-  assert.ok(root.querySelector('label[for="chat-input"]'));
-  for (const b of root.querySelectorAll('.chat button')) assert.ok(b.text.trim() || b.getAttribute('aria-label'), 'unnamed button');
-  const quick = root.querySelector('.quick');
-  assert.equal(quick.getAttribute('role'), 'group');
-  assert.ok(quick.getAttribute('aria-label'));
+// The clinic is five pages, each with the same chat widget.
+const CLINIC_PAGES = ['index', 'treatments', 'dentists', 'new-patients', 'book'].map((p) => `demos/clinic/${p}.html`);
+
+test('clinic chat: one polite live region, labelled input, named buttons and groups, on all five pages', () => {
+  for (const p of CLINIC_PAGES) {
+    const root = page(p);
+    assert.equal(root.querySelectorAll('[aria-live]').length, 1, p);
+    assert.equal(root.querySelector('#chat-log').getAttribute('aria-live'), 'polite', p);
+    assert.ok(root.querySelector('label[for="chat-input"]'), p);
+    for (const b of root.querySelectorAll('.chat button')) assert.ok(b.text.trim() || b.getAttribute('aria-label'), `${p}: unnamed button`);
+    const quick = root.querySelector('.quick');
+    assert.equal(quick.getAttribute('role'), 'group', p);
+    assert.ok(quick.getAttribute('aria-label'), p);
+  }
 });
 
-test('clinic chat: quick-reply text is at least 4.5:1 on its background', () => {
-  const html = src('demos/clinic/index.html');
-  const teal = html.match(/--teal:\s*(#[0-9a-f]{6})/i)[1];
-  const white = html.match(/--white:\s*(#[0-9a-f]{6})/i)[1];
-  assert.match(html, /\.quick button\s*\{[^}]*background: var\(--white\)[^}]*color: var\(--teal\)/);
-  assert.ok(contrastRatio(teal, white) >= 4.5);
+test('clinic chat: quick-reply text is at least 4.5:1 on its background, on all five pages', () => {
+  for (const p of CLINIC_PAGES) {
+    const html = src(p);
+    const teal = html.match(/--teal:\s*(#[0-9a-f]{6})/i)[1];
+    const white = html.match(/--white:\s*(#[0-9a-f]{6})/i)[1];
+    assert.match(html, /\.quick button\s*\{[^}]*background: var\(--white\)[^}]*color: var\(--teal\)/, p);
+    assert.ok(contrastRatio(teal, white) >= 4.5, p);
+  }
 });
 
 test('clinic chat only moves focus after the visitor opens it', () => {

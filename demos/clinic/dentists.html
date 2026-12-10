@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dentists · Klinik Gigi Contoh (demo) — a made-up dental clinic by Vision Forge</title>
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="The made-up dentists of a demo dental clinic: what they do, the languages they speak and when they are in. A Vision Forge demo." />
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --teal: #0f766e; --teal-2: #115e59; --mint: #e6f4f1; --ink: #10201e; --mute: #4b5f5c; --white: #ffffff;
+      /* Lighter tint for alternate cards, hairlines, and a field border that reaches 3:1 on white. */
+      --tint: #f4faf8; --line: #d5e7e3; --line-2: #b8dad3; --field: #6b8f89; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: var(--white); color: var(--ink); line-height: 1.6;
+      overflow-wrap: break-word; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    svg { display: block; max-width: 100%; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+    .demo-banner :focus-visible { outline-color: #f2f0eb; }
+    .band :focus-visible { outline-color: var(--white); }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    .skip { position: absolute; left: 12px; top: -80px; z-index: 50; padding: 10px 14px; border-radius: 10px; background: var(--teal); color: var(--white); font-weight: 700; }
+    .skip:focus { top: 12px; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+    /* Vision Forge's demo banner and package tags: black and mono, clearly not the clinic's own design. */
+    .demo-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; justify-content: center; padding: 8px 16px;
+      background: #0b0b0c; color: #f2f0eb; font: 500 12px/1.5 ui-monospace, 'JetBrains Mono', monospace; text-align: center; }
+    .demo-banner a { color: #ff5b1f; }
+    @media (min-width: 760px) { .demo-banner { position: sticky; top: 0; z-index: 20; } }
+    .tags-toggle { padding: 0 10px; border: 1px solid rgba(242, 240, 235, 0.45); border-radius: 999px; background: transparent; color: #f2f0eb;
+      font: inherit; cursor: pointer; }
+    .tags-toggle:hover { background: rgba(242, 240, 235, 0.12); }
+    .pkg { width: fit-content; max-width: calc(100% - 40px); padding: 3px 10px; border-radius: 999px; background: #0b0b0c; color: #f2f0eb;
+      font: 500 11.5px/1.5 ui-monospace, 'JetBrains Mono', monospace; }
+    .no-tags .pkg { display: none; }
+    main > section > .pkg { margin: 0 0 16px max(20px, calc(50% - 520px)); }
+
+    /* Header: brand, pages, Book a visit, and the open-now line. Under 560 px the pages fold behind a Menu button. */
+    header.top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 28px; padding: 18px 0 14px; }
+    .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font-weight: 800; font-size: 19px; letter-spacing: -0.01em; text-decoration: none; }
+    .brand i { flex: none; width: 28px; height: 28px; border-radius: 9px; background: var(--teal); display: inline-block; position: relative; }
+    .brand i::after { content: ''; position: absolute; inset: 8px 10px; border-radius: 4px 4px 9px 9px; background: var(--white); }
+    nav.links { display: flex; flex-wrap: wrap; gap: 4px 24px; font-weight: 500; font-size: 15px; }
+    nav.links a { padding: 6px 0; text-decoration: none; color: var(--mute); }
+    nav.links a:hover { color: var(--teal); }
+    nav.links a[aria-current="page"] { color: var(--ink); font-weight: 700; box-shadow: inset 0 -2px var(--teal); }
+    .menu-btn { display: none; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--field); border-radius: 10px; background: var(--white);
+      color: var(--teal-2); font-weight: 700; font-size: 14px; cursor: pointer; }
+    .menu-btn svg { width: 18px; height: 18px; }
+    .status { flex-basis: 100%; order: 4; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--mute); }
+    .status .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--mute); }
+    .status[data-open="true"] .dot { background: #15803d; box-shadow: 0 0 0 3px #dcfce7; }
+    @media (min-width: 560px) and (max-width: 899.98px) { nav.links { order: 3; flex-basis: 100%; } }
+    @media (max-width: 559.98px) {
+      header.top { gap: 10px 12px; }
+      .brand { font-size: 17px; gap: 8px; }
+      .brand i { width: 24px; height: 24px; border-radius: 8px; }
+      .brand i::after { inset: 7px 8px; }
+      .menu-btn { display: inline-flex; }
+      .head-book { display: none; }
+      nav.links { display: none; order: 3; flex-basis: 100%; flex-direction: column; gap: 0; border-top: 1px solid var(--line); }
+      nav.links a { padding: 12px 4px; border-bottom: 1px solid var(--line); font-size: 16px; }
+      nav.links a[aria-current="page"] { box-shadow: inset 3px 0 var(--teal); padding-left: 14px; }
+    }
+    nav.links.open { display: flex; }
+
+    /* Buttons and type */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 22px; border: 2px solid var(--teal); border-radius: 12px;
+      background: var(--teal); color: var(--white); font-weight: 700; font-size: 15px; line-height: 1.2; text-decoration: none; cursor: pointer; }
+    .btn:hover { background: var(--teal-2); border-color: var(--teal-2); }
+    .btn.ghost { background: var(--white); color: var(--teal-2); border-color: var(--line-2); }
+    .btn.ghost:hover { border-color: var(--teal); }
+    .btn.small { padding: 10px 16px; font-size: 14px; }
+    main > section { padding-top: 72px; }
+    main > section:first-child { padding-top: 12px; }
+    h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
+    h2 { font-size: clamp(1.6rem, 4vw, 2.3rem); font-weight: 800; }
+    h3 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+    .kicker { font-size: 14px; font-weight: 700; color: var(--teal); }
+    .lede { margin-top: 14px; font-size: 18px; color: var(--mute); max-width: 56ch; }
+    .sec-head { max-width: 62ch; margin-bottom: 24px; }
+    .sec-head p { margin-top: 10px; color: var(--mute); }
+    .more { display: inline-block; margin-top: 20px; font-weight: 700; color: var(--teal); text-underline-offset: 4px; }
+    .page-head .panel { padding: 40px 24px; border-radius: 28px; background: var(--mint); }
+    .page-head h1 { margin-top: 6px; font-size: clamp(2.1rem, 6vw, 3.4rem); line-height: 1.05; font-weight: 800; }
+    .jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; list-style: none; }
+    .jump a { display: inline-block; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--white); color: var(--teal-2);
+      font-size: 14px; font-weight: 600; text-decoration: none; }
+    .jump a:hover { border-color: var(--teal); }
+    .avatar { flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--mint); color: var(--teal-2); display: grid; place-items: center; font-weight: 800; }
+    .band { padding: 40px 24px; border-radius: 28px; background: var(--teal); color: var(--white); }
+    .ticks { display: grid; gap: 10px; list-style: none; }
+    .ticks li { display: flex; gap: 10px; align-items: flex-start; }
+    .ticks svg { flex: none; width: 20px; height: 20px; margin-top: 3px; color: var(--teal); }
+    @media (min-width: 760px) { .page-head .panel { padding: 56px 48px; } .band { padding: 56px 48px; } }
+
+    /* Footer */
+    footer { margin-top: 88px; padding: 48px 0 112px; border-top: 1px solid var(--line); background: var(--tint); font-size: 14px; color: var(--mute); }
+    .foot-in { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+    .foot-in b { display: block; margin-bottom: 6px; color: var(--ink); font-size: 15px; }
+    .foot-in ul { display: grid; gap: 4px; list-style: none; }
+    .foot-note { grid-column: 1 / -1; padding-top: 20px; border-top: 1px solid var(--line); }
+
+    /* Chat widget */
+    .chat { position: fixed; right: 16px; bottom: 16px; z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+    #chat-toggle { border-radius: 999px; padding: 13px 18px; box-shadow: 0 10px 30px -10px rgba(15, 118, 110, 0.6); margin: 0; }
+    #chat-panel { width: min(340px, calc(100vw - 32px)); background: var(--white); border: 1px solid #d5e7e3; border-radius: 18px;
+      box-shadow: 0 24px 60px -24px rgba(16, 32, 30, 0.45); overflow: hidden; }
+    #chat-panel[hidden] { display: none; }
+    .chat-head { background: var(--teal); color: var(--white); padding: 12px 16px; font-weight: 700; }
+    .chat-head .pkg { margin-bottom: 8px; box-shadow: 0 0 0 1px rgba(242, 240, 235, 0.3); }
+    .chat-head small { display: block; font-weight: 500; color: var(--mint); font-size: 12px; }
+    #chat-log { height: min(240px, 38vh); overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; background: #f7fbfa; }
+    .msg { max-width: 85%; padding: 9px 12px; border-radius: 14px; font-size: 14px; }
+    .msg.bot { background: var(--white); border: 1px solid #d5e7e3; align-self: flex-start; }
+    .msg.you { background: var(--teal); color: var(--white); align-self: flex-end; }
+    .quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 0; }
+    .quick button { border: 1px solid #b8dad3; background: var(--white); color: var(--teal); border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+    #chat-form { display: flex; gap: 8px; padding: 12px 14px 14px; }
+    #chat-input { flex: 1; min-width: 0; border: 1px solid var(--field); border-radius: 10px; padding: 9px 10px; font: inherit; font-size: 14px; }
+    #chat-form .btn { margin: 0; padding: 9px 14px; font-size: 14px; }
+
+    /* This page */
+    .glance-h { margin-top: 26px; }
+    .glance { display: grid; gap: 8px; margin-top: 8px; padding: 18px 20px; border-radius: 18px; background: var(--white); list-style: none; max-width: 560px; }
+    .glance li { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+    .glance b { min-width: 5.5em; }
+    .docs { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+    .doc { display: flex; flex-direction: column; gap: 14px; padding: 26px 22px; border: 1px solid var(--line); border-radius: 24px; }
+    .doc-top { display: flex; gap: 16px; align-items: center; }
+    .avatar.big { width: 68px; height: 68px; font-size: 22px; }
+    .doc h2 { font-size: 22px; letter-spacing: -0.01em; }
+    .does { font-size: 15px; font-weight: 600; color: var(--teal-2); }
+    .bio { color: var(--mute); }
+    .doc dl { display: grid; gap: 12px; }
+    .doc dt { font-size: 13px; font-weight: 700; color: var(--mute); }
+    .treats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; list-style: none; }
+    .treats li { padding: 3px 10px; border-radius: 999px; background: var(--mint); color: var(--teal-2); font-size: 13px; font-weight: 600; }
+    .days { font-size: 15px; }
+    .doc .btn { align-self: flex-start; margin-top: auto; }
+    .desk { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; padding: 26px 22px; border-radius: 24px; background: var(--tint); }
+    .desk h3 { font-size: 20px; }
+    .desk p { color: var(--mute); max-width: 56ch; }
+    .desk .role { font-weight: 600; color: var(--teal-2); }
+    /* Motion, only for people who have not asked for less of it */
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+      .btn, nav.links a, .jump a, .quick button, .tags-toggle, .menu-btn {
+        transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+    }
+  </style>
+  <noscript><style>.js-only { display: none !important; } @media (max-width: 559.98px) { nav.links { display: flex !important; } }</style></noscript>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="demo-banner" role="note">
+    <span>Demo by Vision Forge — a made-up business, not a real one.</span>
+    <span>Black tags show which Vision Forge package each part comes with.</span>
+    <button class="tags-toggle js-only" type="button" aria-pressed="false">Hide tags</button>
+    <a href="../../small-business.html">Back to Vision Forge →</a>
+  </div>
+
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="index.html"><i aria-hidden="true"></i>Klinik Gigi Contoh</a>
+      <button class="menu-btn js-only" type="button" aria-expanded="false" aria-controls="site-nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+      <nav class="links" id="site-nav" aria-label="Clinic pages">
+        <a href="treatments.html">Treatments</a>
+        <a href="dentists.html" aria-current="page">Dentists</a>
+        <a href="new-patients.html">New patients</a>
+        <a href="book.html">Book</a>
+      </nav>
+      <a class="btn small head-book" href="book.html">Book a visit</a>
+      <p class="status"><span class="dot" aria-hidden="true"></span><span id="status-line">Open Monday to Saturday, 9am to 6pm</span></p>
+    </header>
+  </div>
+
+  <main id="main">
+    <section id="intro" class="page-head">
+      <p class="pkg">Package: Business Website</p>
+      <div class="wrap">
+        <div class="panel">
+          <p class="kicker">Dentists</p>
+          <h1>Meet the dentists.</h1>
+          <p class="lede">3 dentists who take their time, and a front desk that answers your emails. All 3 are in clinic every day we are open.</p>
+          <p class="kicker glance-h">Languages at a glance</p>
+          <ul class="glance">
+            <li><b>BM</b><span>Dr. Aina, Dr. Wei Ling, Dr. Ravi</span></li>
+            <li><b>English</b><span>Dr. Aina, Dr. Wei Ling, Dr. Ravi</span></li>
+            <li><b>中文</b><span>Dr. Wei Ling</span></li>
+            <li><b>Tamil</b><span>Dr. Ravi</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="team">
+      <p class="pkg">Package: Business Website</p>
+      <div class="wrap">
+        <div class="sec-head"><p class="kicker">Our dentists</p></div>
+        <div class="docs">
+          <article class="doc">
+            <div class="doc-top">
+              <span class="avatar big" aria-hidden="true">A</span>
+              <div>
+                <h2>Dr. Aina</h2>
+                <p class="does">Special interest: family dentistry</p>
+              </div>
+            </div>
+            <p class="bio">Dr. Aina looks after adults and families: check-ups, cleaning and fillings. She explains each step before she starts.</p>
+            <dl>
+              <div><dt>Speaks</dt><dd class="langs">BM, English</dd></div>
+              <div><dt>Treatments</dt><dd><ul class="treats"><li>Check-up &amp; cleaning</li><li>Fillings</li><li>Toothache and urgent visits</li></ul></dd></div>
+            </dl>
+            <p class="days">Dr. Aina is in clinic Monday to Saturday.</p>
+            <a class="btn" href="book.html?dentist=aina">Book with Dr. Aina</a>
+          </article>
+          <article class="doc">
+            <div class="doc-top">
+              <span class="avatar big" aria-hidden="true">WL</span>
+              <div>
+                <h2>Dr. Wei Ling</h2>
+                <p class="does">Special interest: children's dentistry</p>
+              </div>
+            </div>
+            <p class="bio">Dr. Wei Ling sees children, from their very first check-up. She shows each tool first, so a visit feels like a game, not a test.</p>
+            <dl>
+              <div><dt>Speaks</dt><dd class="langs">English, BM, 中文</dd></div>
+              <div><dt>Treatments</dt><dd><ul class="treats"><li>Check-up &amp; cleaning</li><li>Children's check-up</li><li>Toothache and urgent visits</li></ul></dd></div>
+            </dl>
+            <p class="days">Dr. Wei Ling is in clinic Monday to Saturday.</p>
+            <a class="btn" href="book.html?dentist=weiling">Book with Dr. Wei Ling</a>
+          </article>
+          <article class="doc">
+            <div class="doc-top">
+              <span class="avatar big" aria-hidden="true">R</span>
+              <div>
+                <h2>Dr. Ravi</h2>
+                <p class="does">Special interest: fillings and whitening</p>
+              </div>
+            </div>
+            <p class="bio">Dr. Ravi does fillings and talks patients through whitening: what suits their teeth and what to expect.</p>
+            <dl>
+              <div><dt>Speaks</dt><dd class="langs">English, BM, Tamil</dd></div>
+              <div><dt>Treatments</dt><dd><ul class="treats"><li>Check-up &amp; cleaning</li><li>Fillings</li><li>Whitening consultation</li><li>Toothache and urgent visits</li></ul></dd></div>
+            </dl>
+            <p class="days">Dr. Ravi is in clinic Monday to Saturday.</p>
+            <a class="btn" href="book.html?dentist=ravi">Book with Dr. Ravi</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="front-desk">
+      <p class="pkg">Package: Business Website</p>
+      <div class="wrap">
+        <div class="sec-head"><h2>At the front desk</h2></div>
+        <div class="desk">
+          <span class="avatar big" aria-hidden="true">F</span>
+          <div>
+            <h3>Farah</h3>
+            <p class="role">Front desk</p>
+            <p>Farah answers emails, confirms bookings and checks panel and insurance cards. Write to <a href="mailto:hello@example.com">hello@example.com</a>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-in">
+      <div>
+        <b>Klinik Gigi Contoh</b>
+        <p>Taman Contoh, Selangor (a made-up place for this demo)</p>
+        <p><a href="mailto:hello@example.com">hello@example.com</a></p>
+      </div>
+      <div>
+        <b>Hours</b>
+        <p>Monday to Saturday, 9am to 6pm</p>
+        <p>We are closed on Sundays and public holidays.</p>
+      </div>
+      <div>
+        <b>Pages</b>
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="treatments.html">Treatments</a></li>
+          <li><a href="dentists.html">Dentists</a></li>
+          <li><a href="new-patients.html">New patients</a></li>
+          <li><a href="book.html">Book a visit</a></li>
+        </ul>
+      </div>
+      <p class="foot-note">Klinik Gigi Contoh, its dentists and its services are made up. This site is a demo of Vision Forge's
+        Business Website and AI Chatbot Widget packages. <a href="../../small-business.html">See the packages</a>.</p>
+    </div>
+  </footer>
+
+  <div class="chat js-only">
+    <div id="chat-panel" hidden>
+      <div class="chat-head">
+        <p class="pkg">Package: AI Chatbot Widget</p>
+        <p>Clinic assistant<small>Demo chatbot — scripted answers</small></p>
+      </div>
+      <div id="chat-log" aria-live="polite"></div>
+      <div class="quick" role="group" aria-label="Suggested questions">
+        <button type="button" data-ask="What are your opening hours?">Hours</button>
+        <button type="button" data-ask="What services do you offer?">Services</button>
+        <button type="button" data-ask="How do I book?">Booking</button>
+        <button type="button" data-ask="Where are you?">Location</button>
+      </div>
+      <form id="chat-form">
+        <label for="chat-input" class="sr-only">Your question</label>
+        <input id="chat-input" autocomplete="off" placeholder="Ask a question…" />
+        <button class="btn" type="submit">Send</button>
+      </form>
+    </div>
+    <button id="chat-toggle" class="btn" type="button" aria-expanded="false" aria-controls="chat-panel">Chat with us</button>
+  </div>
+
+  <script type="module" src="chat.js"></script>
+  <script type="module" src="site.js"></script>
+</body>
+</html>

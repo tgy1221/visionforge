@@ -1,7 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DENTISTS, HOLIDAYS, HOURS, PANELS, POLICIES, TREATMENTS } from '../../demos/clinic/data.js';
+import { parse } from 'node-html-parser';
+import {
+  BRING, DENTISTS, FAQ, FRONT_DESK, HOLIDAYS, HOURS, HOURS_TEXT, PANELS, PARKING, PLACE, POLICIES, PRICE_LINE, TREATMENTS,
+} from '../../demos/clinic/data.js';
+import { fmtTime } from '../../demos/open-now.js';
+import { CUSTOM_TAG, allowedTags, tagProblems } from './package-tags.mjs';
+import { findPhoneNumbers } from './contact-rules.mjs';
+import { splitNoPreference } from './css-motion.mjs';
+import { contrastRatio } from './contrast.mjs';
 import {
   bookDays, dayBoard, exampleBookings, exampleTaken, freeStarts, icsFor, loadBookings, makeBooking, saveBookings,
 } from '../../demos/clinic/booking.js';
@@ -181,4 +189,364 @@ test('chat: cancel, reschedule and first-visit questions are not hours questions
   assert.match(reply('is this my first time'), /\bIC\b/);
   for (const q of ['what time do you open', 'pukul berapa buka', 'are you open on sunday']) assert.match(reply(q), /Monday to Saturday/, q);
   assert.match(reply('berapa harga'), /before any treatment/);
+});
+
+// ---------------------------------------------------------------- the five pages (Task 6)
+// Pages are read lazily so a missing page fails its own tests, not the whole file.
+const PAGES = ['index.html', 'treatments.html', 'dentists.html', 'new-patients.html', 'book.html'];
+const NAV = [['Treatments', 'treatments.html'], ['Dentists', 'dentists.html'], ['New patients', 'new-patients.html'], ['Book', 'book.html']];
+// role="status" nodes each page may have (Task 7 adds the booking flow's own to book.html).
+const STATUS_NODES = { 'index.html': [], 'treatments.html': [], 'dentists.html': [], 'new-patients.html': ['previsit-summary', 'panel-result'], 'book.html': [] };
+const BANNED = /specialist|painless|pain-free|best dentist|\bbest\b|guaranteed|promo|discount|testimonial|★/i;
+const cache = new Map();
+const readPage = (p) => {
+  if (!cache.has(p)) {
+    const html = readFileSync(new URL(`../../demos/clinic/${p}`, import.meta.url), 'utf8');
+    cache.set(p, { html, root: parse(html) });
+  }
+  return cache.get(p);
+};
+const squash = (s) => s.replace(/\s+/g, ' ').trim();
+const cssOf = (root) => root.querySelectorAll('style').map((s) => s.text).join('\n');
+const initials = (name) => name.replace(/^Dr\.?\s+/, '').split(/\s+/).map((w) => w[0]).join('');
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** ['2027-02-06', '2027-02-07'] -> ['6–8 Feb'] style groups of consecutive days. */
+const holidayGroups = (list) => {
+  const groups = [];
+  for (const s of list) {
+    const [y, m, d] = s.split('-').map(Number);
+    const t = Date.UTC(y, m - 1, d);
+    const g = groups.at(-1);
+    if (g && t - g.last === 86400000 && g.m === m) Object.assign(g, { last: t, to: d });
+    else groups.push({ last: t, from: d, to: d, m });
+  }
+  return groups.map((g) => (g.from === g.to ? `${g.from} ${MON[g.m - 1]}` : `${g.from}–${g.to} ${MON[g.m - 1]}`));
+};
+
+test('pages: banner, noindex, title, one main, chat and scripts on all five', () => {
+  for (const p of PAGES) {
+    const { html, root } = readPage(p);
+    const banner = root.querySelector('.demo-banner');
+    assert.ok(banner, `${p}: banner`);
+    assert.match(squash(banner.text), /a made-up business, not a real one/, p);
+    assert.match(squash(banner.text), /Black tags show which Vision Forge package each part comes with/, p);
+    assert.ok(banner.querySelector('button.tags-toggle[type="button"]'), `${p}: Hide tags button`);
+    assert.ok(banner.querySelector('a[href="../../small-business.html"]'), `${p}: back link`);
+    assert.equal(root.querySelector('meta[name="robots"]')?.getAttribute('content'), 'noindex', p);
+    assert.equal(root.querySelector('html').getAttribute('lang'), 'en', p);
+    assert.match(root.querySelector('title').text, /Klinik Gigi Contoh \(demo\)/, p);
+    assert.equal(root.querySelectorAll('main').length, 1, `${p}: one main`);
+    assert.ok(!root.querySelector('header').closest('main') && !root.querySelector('footer').closest('main'), `${p}: header and footer outside main`);
+    assert.ok(!root.querySelector('.chat').closest('main'), `${p}: chat outside main`);
+    for (const s of ['chat.js', 'site.js']) assert.ok(html.includes(`<script type="module" src="${s}"></script>`), `${p}: ${s}`);
+    assert.deepEqual(root.querySelectorAll('[aria-live]').map((e) => e.id), ['chat-log'], `${p}: the chat log is the only live region`);
+    assert.equal(root.querySelector('#chat-log').getAttribute('aria-live'), 'polite');
+    assert.deepEqual(root.querySelectorAll('[role="status"]').map((e) => e.id), STATUS_NODES[p], `${p}: status nodes`);
+  }
+});
+
+test('pages: the same header, nav, status line, chat widget and footer on every page', () => {
+  const strip = (el) => el.toString().replace(/ aria-current="page"/g, '');
+  const home = readPage('index.html').root;
+  for (const p of PAGES) {
+    const { root } = readPage(p);
+    const header = root.querySelector('header.top');
+    const nav = header.querySelector('nav.links');
+    assert.deepEqual(nav.querySelectorAll('a').map((a) => [squash(a.text), a.getAttribute('href')]), NAV, p);
+    assert.ok(nav.getAttribute('aria-label'), `${p}: nav label`);
+    const current = root.querySelectorAll('[aria-current="page"]');
+    assert.equal(current.length, 1, `${p}: one current link`);
+    if (p === 'index.html') assert.ok(current[0].classList.contains('brand') && current[0].getAttribute('href') === 'index.html');
+    else assert.equal(current[0].getAttribute('href'), p, `${p}: current nav link`);
+    assert.equal(strip(header), strip(home.querySelector('header.top')), `${p}: header matches home`);
+    assert.equal(root.querySelector('.chat').toString(), home.querySelector('.chat').toString(), `${p}: chat matches home`);
+    assert.equal(root.querySelector('footer').toString(), home.querySelector('footer').toString(), `${p}: footer matches home`);
+  }
+  const header = home.querySelector('header.top');
+  const btn = header.querySelector('button.menu-btn');
+  assert.ok(btn, 'a menu button for phones');
+  assert.equal(btn.getAttribute('type'), 'button');
+  assert.equal(btn.getAttribute('aria-expanded'), 'false');
+  assert.equal(btn.getAttribute('aria-controls'), header.querySelector('nav.links').id);
+  assert.match(squash(btn.text), /Menu/);
+  assert.match(squash(header.querySelector('a.head-book[href="book.html"]').text), /^Book a visit$/);
+  const status = header.querySelector('#status-line');
+  assert.ok(status, 'open-now line in the header');
+  assert.ok(squash(status.text).includes(HOURS_TEXT), 'static status fallback states the hours');
+  const foot = squash(home.querySelector('footer').text);
+  for (const w of [HOURS_TEXT, 'closed on Sundays and public holidays', 'made up', 'hello@example.com', PLACE]) assert.ok(foot.includes(w), w);
+  assert.ok(home.querySelector('footer a[href="mailto:hello@example.com"]'));
+  assert.ok(home.querySelector('footer a[href="../../small-business.html"]'));
+  const quick = home.querySelectorAll('.quick button[data-ask]').map((b) => squash(b.text));
+  assert.deepEqual(quick, ['Hours', 'Services', 'Booking', 'Location'], 'the quick asks stay');
+  for (const b of home.querySelectorAll('.quick button[data-ask]')) assert.notEqual(reply(b.getAttribute('data-ask')), reply('do you sell cars'));
+});
+
+test('pages: every section in main starts with one package tag, and every tag is allowed', () => {
+  const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+  const allowed = allowedTags(read);
+  for (const p of PAGES) {
+    const { html, root } = readPage(p);
+    const sections = root.querySelectorAll('main section');
+    assert.ok(sections.length >= 2, `${p}: sections`);
+    for (const s of sections) {
+      assert.ok(s.firstElementChild?.classList.contains('pkg'), `${p} #${s.id}: starts with its tag`);
+      assert.equal(s.querySelectorAll('.pkg').length, 1, `${p} #${s.id}: one tag`);
+      const name = squash(s.firstElementChild.text).replace(/^Package: /, '');
+      const want = p === 'book.html' && s.id === 'book' ? CUSTOM_TAG : 'Business Website';
+      assert.equal(name, want, `${p} #${s.id}`);
+      assert.ok(s.querySelector('h1, h2'), `${p} #${s.id}: has a heading`);
+    }
+    assert.equal(squash(root.querySelector('.chat-head .pkg').text), 'Package: AI Chatbot Widget', p);
+    assert.deepEqual(tagProblems(html, allowed), [], p);
+    const css = cssOf(root);
+    assert.match(css, /\.pkg\s*\{[^}]*background:\s*#0b0b0c[^}]*color:\s*#f2f0eb/, p);
+    assert.match(css, /\.no-tags \.pkg\s*\{\s*display:\s*none/, p);
+  }
+  assert.ok(readPage('book.html').root.querySelector('section#book'), 'book section');
+});
+
+test('pages: no price, no phone, only example.com email, no photos, no banned words', () => {
+  for (const p of PAGES) {
+    const { html, root } = readPage(p);
+    assert.doesNotMatch(html, /\bRM\s?\d/, `${p}: no price`);
+    assert.doesNotMatch(html, /RM\s?\d/, `${p}: the WhatsApp test's stricter check`);
+    assert.deepEqual(findPhoneNumbers(html), [], p);
+    assert.doesNotMatch(html, /tel:|sms:|wa\.me|api\.whatsapp\.com/i, p);
+    for (const a of root.querySelectorAll('a[href^="mailto:"]')) assert.match(a.getAttribute('href'), /^mailto:hello@example\.com/, p);
+    for (const m of html.match(/[\w.+-]+@[\w-]+(\.[a-z]{2,})+\b/gi) ?? []) assert.match(m, /@example\.com$/, `${p}: ${m}`);
+    assert.equal(root.querySelectorAll('img, picture, video').length, 0, `${p}: drawn, never photos`);
+    assert.doesNotMatch(html, BANNED, p);
+    assert.ok(squash(root.querySelector('body').text).includes('made-up business'), p);
+  }
+  assert.ok(squash(readPage('book.html').root.querySelector('body').text).includes('nothing is sent'));
+});
+
+test('pages: links between the pages and in-page anchors all land', () => {
+  const ok = new Set([...PAGES, '../../small-business.html', '../whatsapp/#clinic']);
+  for (const p of PAGES) {
+    const { root } = readPage(p);
+    const ids = new Set(root.querySelectorAll('[id]').map((e) => e.id));
+    for (const a of root.querySelectorAll('a[href]')) {
+      const href = a.getAttribute('href');
+      if (href.startsWith('mailto:')) continue;
+      if (href.startsWith('#')) { assert.ok(ids.has(href.slice(1)), `${p}: ${href}`); continue; }
+      const [file, hash] = href.split('#');
+      const page = file.split('?')[0];
+      assert.ok(ok.has(page) || ok.has(href), `${p}: ${href}`);
+      if (hash && PAGES.includes(page)) assert.ok(readPage(page).root.querySelector(`#${hash}`), `${p}: ${href}`);
+      const q = new URLSearchParams(file.split('?')[1] ?? '');
+      if (q.has('reason')) assert.ok(TREATMENTS.some((t) => t.id === q.get('reason')), href);
+      if (q.has('dentist')) assert.ok(DENTISTS.some((d) => d.id === q.get('dentist')), href);
+    }
+  }
+});
+
+test('home: kept hero words, help tiles that open booking with a reason, why list, dentists, hours, new here, contact', () => {
+  const { root } = readPage('index.html');
+  assert.equal(squash(root.querySelector('main h1').text), 'Gentle dental care for the whole family.');
+  assert.match(squash(root.querySelector('main').text), /Check-ups, cleaning, fillings and whitening in Taman Contoh\. Friendly dentists, no rush\./);
+  assert.ok(root.querySelector('.hero a[href="book.html"]'), 'hero Book link');
+  const tiles = root.querySelectorAll('section#help a.tile');
+  assert.deepEqual(tiles.map((a) => a.getAttribute('href')), ['checkup', 'toothache', 'child', 'whitening'].map((r) => `book.html?reason=${r}`));
+  assert.deepEqual(tiles.map((a) => squash(a.querySelector('b').text)), ['Check-up', 'Toothache today', "Child's first visit", 'Whitening']);
+  assert.equal(squash(root.querySelector('section#help h2').text), 'How can we help?');
+  const why = squash(root.querySelector('section#why').text);
+  assert.match(squash(root.querySelector('section#why h2').text), /Why patients like it here/);
+  for (const w of [PRICE_LINE, 'Saturday', "children's corner", 'step-free', 'BM', 'English', '中文', 'Tamil']) assert.ok(why.includes(w), w);
+  const people = root.querySelectorAll('section#team .person');
+  assert.deepEqual(people.map((x) => squash(x.querySelector('b').text)), DENTISTS.map((d) => d.name));
+  assert.deepEqual(people.map((x) => squash(x.querySelector('small').text).toLowerCase()), DENTISTS.map((d) => d.does));
+  assert.ok(root.querySelector('section#team a[href="dentists.html"]'));
+  const rows = root.querySelectorAll('section#hours .hours > div').map((d) => d.querySelectorAll('span').map((s) => squash(s.text)));
+  const [o, c] = HOURS[1];
+  assert.ok(HOURS.slice(1).every((h) => h[0] === o && h[1] === c) && HOURS[0] === null, 'Mon–Sat share one row');
+  assert.deepEqual(rows, [['Monday – Saturday', `${fmtTime(o)} – ${fmtTime(c)}`], ['Sunday & public holidays', 'Closed']]);
+  const hoursText = squash(root.querySelector('section#hours').text);
+  for (const g of holidayGroups(HOLIDAYS)) assert.ok(hoursText.includes(g), g);
+  assert.ok(root.querySelector('section#new a[href="new-patients.html"]'), 'New here? strip');
+  const contact = root.querySelector('section#contact');
+  assert.ok(contact.querySelector('a[href="../whatsapp/#clinic"]'), 'WhatsApp demo link stays');
+  assert.ok(contact.querySelector('a[href^="mailto:hello@example.com"]'));
+  assert.ok(squash(contact.text).includes(PLACE) && squash(contact.text).includes(PARKING));
+});
+
+test('treatments: one section per treatment with minutes, steps, aftercare, dentists, price line and Book this', () => {
+  const { root } = readPage('treatments.html');
+  const ids = TREATMENTS.map((t) => t.id);
+  assert.deepEqual(root.querySelectorAll('main section').map((s) => s.id).filter((id) => ids.includes(id)), ids, 'in data order');
+  const names = DENTISTS.map((d) => d.name);
+  for (const t of TREATMENTS) {
+    const s = root.querySelectorAll(`section#${t.id}`);
+    assert.equal(s.length, 1, t.id);
+    const sec = s[0];
+    assert.equal(squash(sec.querySelector('h2').text), t.name, t.id);
+    assert.equal(squash(sec.querySelector('.mins').text), `${t.minutes} min`, t.id);
+    assert.deepEqual(sec.querySelectorAll('ol.steps li').map((li) => squash(li.text)), t.steps, t.id);
+    assert.equal(squash(sec.querySelector('.aftercare').text), t.aftercare, t.id);
+    const who = squash(sec.querySelector('.who').text);
+    for (const n of names) assert.equal(who.includes(n), t.dentists.includes(DENTISTS.find((d) => d.name === n).id), `${t.id}: ${n}`);
+    assert.equal(squash(sec.querySelector('.price-line').text), PRICE_LINE, t.id);
+    assert.equal(squash(sec.querySelector(`a[href="book.html?reason=${t.id}"]`).text), 'Book this', t.id);
+    assert.ok(squash(sec.querySelector('.what').text).length > 20, `${t.id}: says what it is`);
+  }
+  assert.match(squash(root.querySelector('section#toothache .who').text), /first free dentist/);
+  assert.match(squash(root.querySelector('section#toothache').text), /For a medical emergency, go to the nearest hospital/);
+});
+
+test('treatments: whitening has a drawn shade guide with the label, and site.js names its shades', async () => {
+  const { SHADES } = await import('../../demos/clinic/site.js');
+  const { root } = readPage('treatments.html');
+  const w = root.querySelector('section#whitening');
+  const guide = w.querySelector('.shade');
+  assert.ok(guide, 'shade guide inside the whitening section');
+  assert.ok(guide.querySelector('svg'), 'a drawn tooth');
+  assert.match(squash(guide.text), /Illustration, not a patient\. Results differ from person to person\./);
+  const range = guide.querySelector('input#shade');
+  assert.equal(range.getAttribute('type'), 'range');
+  assert.ok(root.querySelector('label[for="shade"]'));
+  assert.equal(range.getAttribute('min'), '0');
+  assert.equal(Number(range.getAttribute('max')), SHADES.length - 1);
+  const start = SHADES[Number(range.getAttribute('value'))];
+  assert.equal(squash(guide.querySelector('#shade-name').text), start.name);
+  assert.equal(range.getAttribute('aria-valuetext'), start.name);
+  assert.deepEqual(guide.querySelectorAll('.swatches li').map((li) => squash(li.text)), SHADES.map((s) => s.name));
+  assert.ok(SHADES.every((s) => /^#[0-9a-f]{6}$/i.test(s.color)));
+});
+
+test('dentists: each dentist with what they do, languages, days, initials and a booking link; plus Farah', () => {
+  const { root } = readPage('dentists.html');
+  const cards = root.querySelectorAll('article.doc');
+  assert.deepEqual(cards.map((c) => squash(c.querySelector('h2').text)), DENTISTS.map((d) => d.name));
+  DENTISTS.forEach((d, i) => {
+    const c = cards[i];
+    const t = squash(c.text);
+    assert.equal(squash(c.querySelector('.avatar').text), initials(d.name), d.id);
+    assert.equal(c.querySelector('.avatar').getAttribute('aria-hidden'), 'true');
+    assert.ok(squash(c.querySelector('.does').text).includes(`Special interest: ${d.does}`), d.id);
+    assert.equal(squash(c.querySelector('.langs').text), d.languages.join(', '), d.id);
+    assert.ok(t.includes('in clinic Monday to Saturday'), d.id);
+    assert.equal(squash(c.querySelector(`a[href="book.html?dentist=${d.id}"]`).text), `Book with ${d.name}`, d.id);
+    const does = TREATMENTS.filter((x) => x.dentists.includes(d.id)).map((x) => x.name);
+    assert.deepEqual(c.querySelectorAll('.treats li').map((li) => squash(li.text)), does, d.id);
+  });
+  const desk = root.querySelector('section#front-desk');
+  assert.ok(squash(desk.text).includes(FRONT_DESK));
+  assert.equal(squash(desk.querySelector('.avatar').text), FRONT_DESK[0]);
+  const glance = squash(root.querySelector('.glance').text);
+  for (const lang of new Set(DENTISTS.flatMap((d) => d.languages))) {
+    const who = DENTISTS.filter((d) => d.languages.includes(lang)).map((d) => d.name);
+    assert.ok(glance.includes(lang), lang);
+    for (const n of who) assert.ok(glance.includes(n), `${lang}: ${n}`);
+  }
+});
+
+test('new patients: first visit, what to bring, children, nervous, pre-visit form, panels, policies and the FAQ', () => {
+  const { root } = readPage('new-patients.html');
+  const ids = root.querySelectorAll('main section').map((s) => s.id);
+  for (const id of ['first-visit', 'bring', 'children', 'nervous', 'pre-visit', 'panels', 'policies', 'faq']) assert.ok(ids.includes(id), id);
+  assert.deepEqual(root.querySelectorAll('section#first-visit h3').map((h) => squash(h.text)), ['Before', 'At the clinic', 'After']);
+  assert.deepEqual(root.querySelectorAll('section#bring li').map((li) => squash(li.text)), BRING);
+  assert.match(squash(root.querySelector('section#children').text), /Dr\. Wei Ling/);
+  const panels = root.querySelector('section#panels');
+  assert.deepEqual(panels.querySelectorAll('ul.panels li').map((li) => squash(li.text)), PANELS);
+  assert.match(squash(panels.text), /made-up list/);
+  const search = panels.querySelector('input#panel-search');
+  assert.ok(search && root.querySelector('label[for="panel-search"]'), 'Check my panel box');
+  assert.ok(!search.hasAttribute('name'), 'the box never submits its text');
+  assert.equal(panels.querySelector('#panel-result').getAttribute('role'), 'status');
+  assert.ok(panels.querySelector('a[href^="mailto:hello@example.com"]'));
+  assert.deepEqual(root.querySelectorAll('section#policies li').map((li) => squash(li.text)), POLICIES);
+  const faq = root.querySelectorAll('section#faq details').map((d) => [squash(d.querySelector('summary').text), squash(d.querySelector('p').text)]);
+  assert.deepEqual(faq, FAQ.map((f) => [f.q, f.a]));
+  const form = root.querySelector('section#pre-visit form#previsit');
+  assert.ok(form, 'pre-visit form');
+  assert.equal(form.querySelector('#pv-name').getAttribute('value'), 'Nurul Contoh');
+  assert.ok(squash(form.querySelector('#pv-meds').text).length > 0, 'prefilled medicines answer');
+  assert.deepEqual(form.querySelectorAll('#pv-reason option').map((o) => squash(o.text)), TREATMENTS.map((t) => t.name));
+  for (const el of form.querySelectorAll('input, select, textarea')) {
+    assert.ok(root.querySelector(`label[for="${el.id}"]`), `${el.id} has a label`);
+    assert.ok(!el.hasAttribute('name'), `${el.id} has no name, so nothing can be submitted`);
+  }
+  assert.match(squash(root.querySelector('section#pre-visit').text), /nothing is sent/i);
+  assert.equal(root.querySelector('section#pre-visit #previsit-summary').getAttribute('role'), 'status');
+});
+
+test('book: a static shell for the booking flow, with a no-JavaScript email line and the policies', () => {
+  const { root } = readPage('book.html');
+  const book = root.querySelector('section#book');
+  assert.equal(squash(book.querySelector('h1').text), 'Book a visit');
+  const app = book.querySelector('#book-app');
+  assert.ok(app, '#book-app inside the booking section');
+  assert.equal(app.childNodes.length, 0, 'empty until book.js fills it');
+  const ns = root.querySelectorAll('noscript').map((n) => n.innerHTML).join(' ');
+  assert.match(ns, /href="mailto:hello@example\.com/);
+  assert.match(squash(book.text), /nothing is sent/);
+  const text = squash(root.querySelector('main').text);
+  for (const pol of POLICIES) assert.ok(text.includes(pol), pol);
+});
+
+test('site.js: open-now, tags, menu, panel check, shade guide and pre-visit summary; no network, no storage, text only', async () => {
+  const js = readFileSync(new URL('../../demos/clinic/site.js', import.meta.url), 'utf8');
+  for (const re of [/from '\.\.\/open-now\.js'/, /from '\.\.\/tags\.js'/, /from '\.\/data\.js'/, /initTags\(\)/, /openStatus\(HOURS, myNow\(\), HOLIDAYS\)/,
+    /panel-search/, /panel-result/, /'shade'/, /shade-name/, /previsit/, /aria-expanded/, /preventDefault\(\)/]) assert.match(js, re);
+  const code = js.replace(/\/\/.*$/gm, '');
+  assert.doesNotMatch(code, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket/);
+  assert.doesNotMatch(code, /localStorage|sessionStorage|indexedDB|document\.cookie/);
+  assert.doesNotMatch(code, /innerHTML|insertAdjacentHTML|outerHTML|document\.write/);
+  const { panelMatch, previsitSummary, PANEL_FALLBACK } = await import('../../demos/clinic/site.js');
+  assert.equal(PANEL_FALLBACK, 'We can check for you: hello@example.com');
+  assert.deepEqual(panelMatch('insurans').matches, ['Insurans Contoh']);
+  assert.match(panelMatch('INSURANS contoh').text, /^Yes, Insurans Contoh is on our panel list/);
+  assert.match(panelMatch('I have a Takaful Contoh card').text, /Takaful Contoh/);
+  assert.equal(panelMatch('Some Other Insurer').text, PANEL_FALLBACK);
+  assert.equal(panelMatch('').text, '');
+  assert.deepEqual(panelMatch('contoh').matches, PANELS);
+  for (const p of PANELS) assert.ok(panelMatch(p).matches.includes(p), p);
+  for (const q of ['contoh', 'insurans', 'xyz company']) {
+    let rest = panelMatch(q).text;
+    for (const p of PANELS) rest = rest.replaceAll(p, '');
+    assert.doesNotMatch(rest, /Insurans|Takaful|Jaminan|Kad Kesihatan|Panel Contoh/, q);
+  }
+  const rows = previsitSummary({ name: '  Nurul Contoh ', meds: '', reason: 'Fillings', note: '' });
+  assert.deepEqual(rows.map((r) => r[0]), ['Name', 'Medicines or allergies', 'Visit for', 'For the dentist']);
+  assert.equal(rows[0][1], 'Nurul Contoh');
+  assert.equal(rows[2][1], 'Fillings');
+  assert.ok(rows[1][1] && rows[3][1], 'blank answers get a word, not an empty line');
+});
+
+test('pages: clinic look, readable colours, visible focus rings, motion only on request, menu under 560 px', () => {
+  for (const p of PAGES) {
+    const { html, root } = readPage(p);
+    const css = cssOf(root);
+    const vars = Object.fromEntries([...css.match(/:root\s*\{[^}]*\}/)[0].matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2].toLowerCase()]));
+    assert.deepEqual([vars.teal, vars['teal-2'], vars.mint, vars.ink, vars.mute, vars.white], ['#0f766e', '#115e59', '#e6f4f1', '#10201e', '#4b5f5c', '#ffffff'], p);
+    assert.ok(html.includes('family=Plus+Jakarta+Sans') && /font-family:\s*'Plus Jakarta Sans'/.test(css), `${p}: Plus Jakarta Sans`);
+    for (const [fg, bg] of [['ink', 'white'], ['mute', 'white'], ['mute', 'mint'], ['mute', 'tint'], ['teal', 'white'], ['teal', 'mint'], ['teal', 'tint'], ['white', 'teal'], ['teal-2', 'mint']]) {
+      assert.ok(contrastRatio(vars[fg], vars[bg]) >= 4.5, `${p}: ${fg} on ${bg}`);
+    }
+    // Focus rings: the default ring on the light page, white inside the teal band, light in the black banner.
+    assert.match(css, /(^|\s|\})\s*:focus-visible\s*\{\s*outline:\s*3px solid var\(--teal\)/m, p);
+    for (const bg of ['white', 'mint', 'tint']) assert.ok(contrastRatio(vars.teal, vars[bg]) >= 3, `${p}: ring on ${bg}`);
+    const ring = (sel) => css.match(new RegExp(`${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} :focus-visible\\s*\\{\\s*outline-color:\\s*([^;}]+)`))?.[1].trim();
+    const hex = (v) => (v?.startsWith('var(') ? vars[v.match(/var\(--([\w-]+)\)/)[1]] : v);
+    assert.ok(contrastRatio(hex(ring('.band')), vars.teal) >= 3, `${p}: ring in the teal band`);
+    assert.ok(contrastRatio(hex(ring('.demo-banner')), '#0b0b0c') >= 3, `${p}: ring in the banner`);
+    for (const band of root.querySelectorAll('.band')) assert.match(css, /\.band\s*\{[^}]*background:\s*var\(--teal(-2)?\)/, `${p}: .band is teal (${band.id})`);
+    const { outside } = splitNoPreference(css);
+    assert.doesNotMatch(outside, /transition:\s*(?!none)/, p);
+    assert.doesNotMatch(outside, /animation(-name)?:\s*(?!none)/, p);
+    assert.doesNotMatch(outside, /scroll-behavior:\s*smooth/, p);
+    // The nav folds behind the menu button under 560 px; without JavaScript the links simply show.
+    assert.match(css, /@media \(max-width: 559\.98px\)\s*\{[^@]*nav\.links\s*\{[^}]*display:\s*none/, p);
+    assert.match(css, /nav\.links\.open\s*\{\s*display:\s*flex/, p);
+    const ns = root.querySelectorAll('head noscript').map((n) => n.innerHTML).join(' ');
+    assert.match(ns, /\.js-only\s*\{\s*display:\s*none !important/, p);
+    assert.match(ns, /nav\.links\s*\{\s*display:\s*flex !important/, p);
+    assert.ok(root.querySelector('.menu-btn').classList.contains('js-only'), `${p}: the menu button needs JavaScript`);
+    // 320 px: no fixed width wider than a small phone outside min-width media blocks.
+    const narrow = css.replace(/@media \(min-width:[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+    for (const m of narrow.matchAll(/(?<![-\w])(?:min-)?width:\s*(\d+)px/g)) assert.ok(Number(m[1]) <= 300, `${p}: ${m[0]}`);
+    for (const m of narrow.matchAll(/minmax\(\s*(\d+)px/g)) assert.ok(Number(m[1]) <= 280, `${p}: ${m[0]}`);
+  }
 });

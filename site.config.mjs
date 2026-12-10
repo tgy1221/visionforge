@@ -28,7 +28,7 @@ export const site = {
     ['blog/index.html', 'weekly', '0.9'],
     ['blog/*.html', 'monthly', '0.8'],
   ],
-  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/ads/index.html', 'demos/shop/index.html', 'demos/cafe-3d/index.html', 'demos/teh-tarik/index.html', 'demos/rainy-night/index.html', 'demos/configurator/index.html', 'demos/whatsapp/index.html', 'demos/app/index.html', 'demos/app/expo/index.html', 'demos/inspection/index.html', 'demos/growth/index.html', 'demos/districts/index.html', 'demos/character/index.html'],
+  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/clinic/treatments.html', 'demos/clinic/dentists.html', 'demos/clinic/new-patients.html', 'demos/clinic/book.html', 'demos/ads/index.html', 'demos/shop/index.html', 'demos/cafe-3d/index.html', 'demos/teh-tarik/index.html', 'demos/rainy-night/index.html', 'demos/configurator/index.html', 'demos/whatsapp/index.html', 'demos/app/index.html', 'demos/app/expo/index.html', 'demos/inspection/index.html', 'demos/growth/index.html', 'demos/districts/index.html', 'demos/character/index.html'],
 
   // Honesty labels: text each page must contain.
   labelled: {
@@ -38,8 +38,14 @@ export const site = {
     // Research results are shown as research on a public dataset, never as client work.
     '3d-4d.html': ['public NeRF-DS research dataset', 'Not client work'],
     // Demos are made-up businesses and must say so.
-    'demos/cafe/index.html': ['made-up business'],
+    // The café takes no money and its photo is AI-made.
+    'demos/cafe/index.html': ['made-up business', 'no real payment', 'AI-generated'],
+    // The clinic is five pages; its booking page keeps bookings in the browser and sends nothing.
     'demos/clinic/index.html': ['made-up business'],
+    'demos/clinic/treatments.html': ['made-up business'],
+    'demos/clinic/dentists.html': ['made-up business'],
+    'demos/clinic/new-patients.html': ['made-up business'],
+    'demos/clinic/book.html': ['made-up business', 'nothing is sent'],
     'demos/ads/index.html': ['made-up business', 'AI-generated'],
     // The shop demo takes no money and its photos are AI-made.
     'demos/shop/index.html': ['made-up business', 'no real payment', 'AI-generated'],
@@ -78,6 +84,14 @@ export const site = {
     'demos/growth/index.html': ['guarantee', 'you will get', 'increase sales by', 'increase your sales', 'go viral'],
     // The districts demo is drawn from open map data with guessed heights: nothing may sound like a measured model.
     'demos/districts/index.html': ['accurate', 'exact height', 'survey', 'digital twin', 'to the metre'],
+    // The café kitchen is pork-free, not certified: nothing may claim a certificate.
+    'demos/cafe/index.html': ['halal-certified', 'halal certified'],
+    // Dental advertising: no promises of results, no price offers, never "specialist".
+    'demos/clinic/index.html': ['painless', 'pain-free', 'best dentist', 'guaranteed', 'specialist', 'promo', 'discount'],
+    'demos/clinic/treatments.html': ['painless', 'pain-free', 'best dentist', 'guaranteed', 'specialist', 'promo', 'discount'],
+    'demos/clinic/dentists.html': ['painless', 'pain-free', 'best dentist', 'guaranteed', 'specialist', 'promo', 'discount'],
+    'demos/clinic/new-patients.html': ['painless', 'pain-free', 'best dentist', 'guaranteed', 'specialist', 'promo', 'discount'],
+    'demos/clinic/book.html': ['painless', 'pain-free', 'best dentist', 'guaranteed', 'specialist', 'promo', 'discount'],
   },
 };
 

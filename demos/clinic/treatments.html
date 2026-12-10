@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Treatments · Klinik Gigi Contoh (demo) — a made-up dental clinic by Vision Forge</title>
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="Treatments at a made-up dental clinic: what happens, how long it takes, who does it and aftercare. A Vision Forge demo." />
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --teal: #0f766e; --teal-2: #115e59; --mint: #e6f4f1; --ink: #10201e; --mute: #4b5f5c; --white: #ffffff;
+      /* Lighter tint for alternate cards, hairlines, and a field border that reaches 3:1 on white. */
+      --tint: #f4faf8; --line: #d5e7e3; --line-2: #b8dad3; --field: #6b8f89; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: var(--white); color: var(--ink); line-height: 1.6;
+      overflow-wrap: break-word; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    svg { display: block; max-width: 100%; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+    .demo-banner :focus-visible { outline-color: #f2f0eb; }
+    .band :focus-visible { outline-color: var(--white); }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    .skip { position: absolute; left: 12px; top: -80px; z-index: 50; padding: 10px 14px; border-radius: 10px; background: var(--teal); color: var(--white); font-weight: 700; }
+    .skip:focus { top: 12px; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+    /* Vision Forge's demo banner and package tags: black and mono, clearly not the clinic's own design. */
+    .demo-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; justify-content: center; padding: 8px 16px;
+      background: #0b0b0c; color: #f2f0eb; font: 500 12px/1.5 ui-monospace, 'JetBrains Mono', monospace; text-align: center; }
+    .demo-banner a { color: #ff5b1f; }
+    @media (min-width: 760px) { .demo-banner { position: sticky; top: 0; z-index: 20; } }
+    .tags-toggle { padding: 0 10px; border: 1px solid rgba(242, 240, 235, 0.45); border-radius: 999px; background: transparent; color: #f2f0eb;
+      font: inherit; cursor: pointer; }
+    .tags-toggle:hover { background: rgba(242, 240, 235, 0.12); }
+    .pkg { width: fit-content; max-width: calc(100% - 40px); padding: 3px 10px; border-radius: 999px; background: #0b0b0c; color: #f2f0eb;
+      font: 500 11.5px/1.5 ui-monospace, 'JetBrains Mono', monospace; }
+    .no-tags .pkg { display: none; }
+    main > section > .pkg { margin: 0 0 16px max(20px, calc(50% - 520px)); }
+
+    /* Header: brand, pages, Book a visit, and the open-now line. Under 560 px the pages fold behind a Menu button. */
+    header.top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 28px; padding: 18px 0 14px; }
+    .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font-weight: 800; font-size: 19px; letter-spacing: -0.01em; text-decoration: none; }
+    .brand i { flex: none; width: 28px; height: 28px; border-radius: 9px; background: var(--teal); display: inline-block; position: relative; }
+    .brand i::after { content: ''; position: absolute; inset: 8px 10px; border-radius: 4px 4px 9px 9px; background: var(--white); }
+    nav.links { display: flex; flex-wrap: wrap; gap: 4px 24px; font-weight: 500; font-size: 15px; }
+    nav.links a { padding: 6px 0; text-decoration: none; color: var(--mute); }
+    nav.links a:hover { color: var(--teal); }
+    nav.links a[aria-current="page"] { color: var(--ink); font-weight: 700; box-shadow: inset 0 -2px var(--teal); }
+    .menu-btn { display: none; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--field); border-radius: 10px; background: var(--white);
+      color: var(--teal-2); font-weight: 700; font-size: 14px; cursor: pointer; }
+    .menu-btn svg { width: 18px; height: 18px; }
+    .status { flex-basis: 100%; order: 4; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--mute); }
+    .status .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--mute); }
+    .status[data-open="true"] .dot { background: #15803d; box-shadow: 0 0 0 3px #dcfce7; }
+    @media (min-width: 560px) and (max-width: 899.98px) { nav.links { order: 3; flex-basis: 100%; } }
+    @media (max-width: 559.98px) {
+      header.top { gap: 10px 12px; }
+      .brand { font-size: 17px; gap: 8px; }
+      .brand i { width: 24px; height: 24px; border-radius: 8px; }
+      .brand i::after { inset: 7px 8px; }
+      .menu-btn { display: inline-flex; }
+      .head-book { display: none; }
+      nav.links { display: none; order: 3; flex-basis: 100%; flex-direction: column; gap: 0; border-top: 1px solid var(--line); }
+      nav.links a { padding: 12px 4px; border-bottom: 1px solid var(--line); font-size: 16px; }
+      nav.links a[aria-current="page"] { box-shadow: inset 3px 0 var(--teal); padding-left: 14px; }
+    }
+    nav.links.open { display: flex; }
+
+    /* Buttons and type */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 22px; border: 2px solid var(--teal); border-radius: 12px;
+      background: var(--teal); color: var(--white); font-weight: 700; font-size: 15px; line-height: 1.2; text-decoration: none; cursor: pointer; }
+    .btn:hover { background: var(--teal-2); border-color: var(--teal-2); }
+    .btn.ghost { background: var(--white); color: var(--teal-2); border-color: var(--line-2); }
+    .btn.ghost:hover { border-color: var(--teal); }
+    .btn.small { padding: 10px 16px; font-size: 14px; }
+    main > section { padding-top: 72px; }
+    main > section:first-child { padding-top: 12px; }
+    h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
+    h2 { font-size: clamp(1.6rem, 4vw, 2.3rem); font-weight: 800; }
+    h3 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+    .kicker { font-size: 14px; font-weight: 700; color: var(--teal); }
+    .lede { margin-top: 14px; font-size: 18px; color: var(--mute); max-width: 56ch; }
+    .sec-head { max-width: 62ch; margin-bottom: 24px; }
+    .sec-head p { margin-top: 10px; color: var(--mute); }
+    .more { display: inline-block; margin-top: 20px; font-weight: 700; color: var(--teal); text-underline-offset: 4px; }
+    .page-head .panel { padding: 40px 24px; border-radius: 28px; background: var(--mint); }
+    .page-head h1 { margin-top: 6px; font-size: clamp(2.1rem, 6vw, 3.4rem); line-height: 1.05; font-weight: 800; }
+    .jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; list-style: none; }
+    .jump a { display: inline-block; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--white); color: var(--teal-2);
+      font-size: 14px; font-weight: 600; text-decoration: none; }
+    .jump a:hover { border-color: var(--teal); }
+    .avatar { flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--mint); color: var(--teal-2); display: grid; place-items: center; font-weight: 800; }
+    .band { padding: 40px 24px; border-radius: 28px; background: var(--teal); color: var(--white); }
+    .ticks { display: grid; gap: 10px; list-style: none; }
+    .ticks li { display: flex; gap: 10px; align-items: flex-start; }
+    .ticks svg { flex: none; width: 20px; height: 20px; margin-top: 3px; color: var(--teal); }
+    @media (min-width: 760px) { .page-head .panel { padding: 56px 48px; } .band { padding: 56px 48px; } }
+
+    /* Footer */
+    footer { margin-top: 88px; padding: 48px 0 112px; border-top: 1px solid var(--line); background: var(--tint); font-size: 14px; color: var(--mute); }
+    .foot-in { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+    .foot-in b { display: block; margin-bottom: 6px; color: var(--ink); font-size: 15px; }
+    .foot-in ul { display: grid; gap: 4px; list-style: none; }
+    .foot-note { grid-column: 1 / -1; padding-top: 20px; border-top: 1px solid var(--line); }
+
+    /* Chat widget */
+    .chat { position: fixed; right: 16px; bottom: 16px; z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+    #chat-toggle { border-radius: 999px; padding: 13px 18px; box-shadow: 0 10px 30px -10px rgba(15, 118, 110, 0.6); margin: 0; }
+    #chat-panel { width: min(340px, calc(100vw - 32px)); background: var(--white); border: 1px solid #d5e7e3; border-radius: 18px;
+      box-shadow: 0 24px 60px -24px rgba(16, 32, 30, 0.45); overflow: hidden; }
+    #chat-panel[hidden] { display: none; }
+    .chat-head { background: var(--teal); color: var(--white); padding: 12px 16px; font-weight: 700; }
+    .chat-head .pkg { margin-bottom: 8px; box-shadow: 0 0 0 1px rgba(242, 240, 235, 0.3); }
+    .chat-head small { display: block; font-weight: 500; color: var(--mint); font-size: 12px; }
+    #chat-log { height: min(240px, 38vh); overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; background: #f7fbfa; }
+    .msg { max-width: 85%; padding: 9px 12px; border-radius: 14px; font-size: 14px; }
+    .msg.bot { background: var(--white); border: 1px solid #d5e7e3; align-self: flex-start; }
+    .msg.you { background: var(--teal); color: var(--white); align-self: flex-end; }
+    .quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 0; }
+    .quick button { border: 1px solid #b8dad3; background: var(--white); color: var(--teal); border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+    #chat-form { display: flex; gap: 8px; padding: 12px 14px 14px; }
+    #chat-input { flex: 1; min-width: 0; border: 1px solid var(--field); border-radius: 10px; padding: 9px 10px; font: inherit; font-size: 14px; }
+    #chat-form .btn { margin: 0; padding: 9px 14px; font-size: 14px; }
+
+    /* This page */
+    .ico { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 14px; border-radius: 14px; background: var(--mint); color: var(--teal); }
+    .ico svg { width: 24px; height: 24px; }
+    main > section.treat { padding-top: 40px; }
+    .treat-in { display: grid; gap: 28px; padding: 28px 22px; border: 1px solid var(--line); border-radius: 24px; }
+    .what { margin-top: 10px; max-width: 52ch; color: var(--mute); }
+    .facts { display: grid; gap: 12px; margin-top: 20px; }
+    .facts div { display: grid; gap: 2px; }
+    .facts dt { font-size: 13px; font-weight: 700; color: var(--mute); }
+    .facts dd { font-weight: 600; }
+    .price-line { margin-top: 18px; padding: 10px 14px; border-radius: 12px; background: var(--mint); color: var(--teal-2); font-size: 14px; font-weight: 600; }
+    .treat-head .btn { margin-top: 20px; }
+    .steps { display: grid; gap: 12px; margin-top: 14px; list-style: none; counter-reset: step; }
+    .steps li { display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: start; counter-increment: step; }
+    .steps li::before { content: counter(step); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+      background: var(--teal); color: var(--white); font-size: 14px; font-weight: 700; }
+    .after-h { margin-top: 28px; }
+    .aftercare { margin-top: 10px; padding: 14px 16px; border-left: 3px solid var(--teal); border-radius: 0 12px 12px 0; background: var(--tint); }
+    /* The shade guide: drawn swatches and a drawn tooth, never a photo. */
+    .shade { display: grid; gap: 18px; padding: 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--tint); }
+    .shade-view { display: grid; gap: 18px; justify-items: center; }
+    .tooth { width: 92px; height: auto; }
+    .tooth .crown { fill: var(--shade); stroke: var(--field); stroke-width: 2; }
+    .tooth .shine { fill: var(--white); opacity: 0.55; }
+    .swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; width: 100%; list-style: none; }
+    .swatches li { display: grid; justify-items: center; gap: 4px; font-size: 12px; line-height: 1.3; text-align: center; color: var(--mute); }
+    .chip { width: 34px; height: 42px; border: 1px solid var(--field); border-radius: 9px 9px 14px 14px; background: var(--c); }
+    .swatches li.on { color: var(--ink); font-weight: 700; }
+    .swatches li.on .chip { box-shadow: 0 0 0 2px var(--tint), 0 0 0 4px var(--teal); }
+    .shade-ctl { display: grid; gap: 6px; }
+    .shade-ctl label { font-size: 14px; font-weight: 700; }
+    .shade-ctl input { width: 100%; accent-color: var(--teal); }
+    .shade figcaption { font-size: 13px; color: var(--mute); }
+    @media (min-width: 520px) { .shade-view { grid-template-columns: auto 1fr; } .swatches { grid-template-columns: repeat(6, 1fr); } }
+    @media (min-width: 860px) {
+      .treat-in { grid-template-columns: 0.95fr 1.05fr; gap: 28px 56px; padding: 40px; }
+      .shade { grid-column: 1 / -1; }
+    }
+    /* Motion, only for people who have not asked for less of it */
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+      .btn, nav.links a, .jump a, .quick button, .tags-toggle, .menu-btn {
+        transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+    }
+  </style>
+  <noscript><style>.js-only { display: none !important; } @media (max-width: 559.98px) { nav.links { display: flex !important; } }</style></noscript>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="demo-banner" role="note">
+    <span>Demo by Vision Forge — a made-up business, not a real one.</span>
+    <span>Black tags show which Vision Forge package each part comes with.</span>
+    <button class="tags-toggle js-only" type="button" aria-pressed="false">Hide tags</button>
+    <a href="../../small-business.html">Back to Vision Forge →</a>
+  </div>
+
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="index.html"><i aria-hidden="true"></i>Klinik Gigi Contoh</a>
+      <button class="menu-btn js-only" type="button" aria-expanded="false" aria-controls="site-nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+      <nav class="links" id="site-nav" aria-label="Clinic pages">
+        <a href="treatments.html" aria-current="page">Treatments</a>
+        <a href="dentists.html">Dentists</a>
+        <a href="new-patients.html">New patients</a>
+        <a href="book.html">Book</a>
+      </nav>
+      <a class="btn small head-book" href="book.html">Book a visit</a>
+      <p class="status"><span class="dot" aria-hidden="true"></span><span id="status-line">Open Monday to Saturday, 9am to 6pm</span></p>
+    </header>
+  </div>
+
+  <main id="main">
+    <section id="intro" class="page-head">
+      <p class="pkg">Package: Business Website</p>
+      <div class="wrap">
+        <div class="panel">
+          <p class="kicker">Treatments</p>
+          <h1>Care for every age, explained step by step.</h1>
+          <p class="lede">Five kinds of visit. Each one says what happens, how long it takes, who does it and how to look after your teeth afterwards.</p>
+          <nav class="jump-nav" aria-label="Treatments on this page">
+            <ul class="jump">
+              <li><a href="#checkup">Check-up &amp; cleaning</a></li>
+              <li><a href="#fillings">Fillings</a></li>
+              <li><a href="#whitening">Whitening consultation</a></li>
+              <li><a href="#child">Children's check-up</a></li>
+              <li><a href="#toothache">Toothache and urgent visits</a></li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </section>
+
+    <section id="checkup" class="treat">
+      <p class="pkg">Package: Business Website</p>
+      <div class="wrap">
+        <div class="treat-in">
+          <div class="treat-head">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5c-2-1.5-5.5-1.8-7 .5S4 11 5 13.5s1 5.5 2 7 2.5.5 3-2 .8-4 2-4 1.5 1.5 2 4 2 3.5 3 2 1-4.5 2-7 2.5-6.5 1-8.5-5-2-7-.5z"/></svg></span>
+            <h2>Check-up &amp; cleaning</h2>
+            <p class="what">A full look at your teeth and gums, then a clean. Most people start here.</p>
+            <dl class="facts">
+              <div><dt>How long</dt><dd class="mins">45 min</dd></div>
+              <div><dt>Who does it</dt><dd class="who">Dr. Aina, Dr. Wei Ling and Dr. Ravi</dd></div>
+            </dl>
+            <p class="price-line">The dentist tells you the price before any treatment.</p>
+            <a class="btn" href="book.html?reason=checkup">Book this</a>
+          </div>
+          <div class="treat-body">
+            <h3>What happens</h3>
+            <ol class="steps">
+              <li>The dentist asks about your teeth and any worries.</li>
+              <li>They look at your teeth and gums.</li>
+              <li>A hygiene clean removes plaque and stains.</li>
+              <li>You agree a plan for the next visit, if one is needed.</li>
+            </ol>
+            <h3 class="after-h">Aftercare</h3>
+            <p class="aftercare">Your gums may feel a little tender for a day. Brush gently and keep flossing.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="fillings" class="treat">
+      <p class="pkg">Package: Business Website</p>
+      <div class="wrap">
+        <div class="treat-in">
+          <div class="treat-head">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5c-2-1.5-5.5-1.8-7 .5S4 11 5 13.5s1 5.5 2 7 2.5.5 3-2 .8-4 2-4 1.5 1.5 2 4 2 3.5 3 2 1-4.5 2-7 2.5-6.5 1-8.5-5-2-7-.5z"/><circle cx="12" cy="10" r="2"/></svg></span>
+            <h2>Fillings</h2>
+            <p class="what">A tooth-coloured filling repairs a tooth with a small hole from decay, so you can bite on it again.</p>
+            <dl class="facts">
+              <div><dt>How long</dt><dd class="mins">60 min</dd></div>
+              <div><dt>Who does it</dt><dd class="who">Dr. Aina and Dr. Ravi</dd></div>
+            </dl>
+            <p class="price-line">The dentist tells you the price before any treatment.</p>
+            <a class="btn" href="book.html?reason=fillings">Book this</a>
+          </div>
+          <div class="treat-body">
+            <h3>What happens</h3>
+            <ol class="steps">
+              <li>The dentist looks at the tooth and tells you the price.</li>
+              <li>The area is numbed.</li>
+              <li>The decayed part is cleaned out.</li>
+              <li>The filling is placed and shaped to fit your bite.</li>
+            </ol>
+            <h3 class="after-h">Aftercare</h3>
+            <p class="aftercare">Wait until the numbness has gone before you eat, so you do not bite your cheek.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="whitening" class="treat">
+      <p class="pkg">Package: Business Website</p>
+      <div class="wrap">
+        <div class="treat-in">
+          <div class="treat-head">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/></svg></span>
+            <h2>Whitening consultation</h2>
+            <p class="what">A talk with Dr. Ravi about whitening: whether your teeth and gums are ready, and what to expect. This visit is a check and a talk, not the whitening itself.</p>
+            <dl class="facts">
+              <div><dt>How long</dt><dd class="mins">30 min</dd></div>
+              <div><dt>Who does it</dt><dd class="who">Dr. Ravi</dd></div>
+            </dl>
+            <p class="price-line">The dentist tells you the price before any treatment.</p>
+            <a class="btn" href="book.html?reason=whitening">Book this</a>
+          </div>
+          <div class="treat-body">
+            <h3>What happens</h3>
+            <ol class="steps">
+              <li>Dr. Ravi checks that your teeth and gums are healthy.</li>
+              <li>You look at the shade guide together.</li>
+              <li>He explains the options and what to expect.</li>
+            </ol>
+            <h3 class="after-h">Aftercare</h3>
+            <p class="aftercare">The dentist explains how to care for your teeth after any whitening you choose.</p>
+          </div>
+          <figure class="shade" style="--shade: #e9dab5">
+            <h3>Shade guide</h3>
+            <div class="shade-view">
+              <svg class="tooth" viewBox="0 0 100 120" role="img" aria-label="A drawn tooth in the chosen shade">
+                <path class="crown" d="M50 12c-12-6-30-6-38 6-8 12-4 30 2 44 4 10 4 22 6 34 2 12 6 20 12 20 7 0 8-12 10-24 2-10 4-14 8-14s6 4 8 14c2 12 3 24 10 24 6 0 10-8 12-20 2-12 2-24 6-34 6-14 10-32 2-44-8-12-26-12-38-6z" />
+                <path class="shine" d="M24 24c6-6 14-6 18-4-6 4-12 10-14 20-4-4-7-10-4-16z" />
+              </svg>
+              <ol class="swatches">
+                <li><span class="chip" style="--c: #fbf8ef"></span>Very light</li>
+                <li><span class="chip" style="--c: #f6efdc"></span>Light</li>
+                <li><span class="chip" style="--c: #f0e5c8"></span>Light ivory</li>
+                <li class="on"><span class="chip" style="--c: #e9dab5"></span>Ivory</li>
+                <li><span class="chip" style="--c: #e0cc9f"></span>Warm ivory</li>
+                <li><span class="chip" style="--c: #d4bc8a"></span>Deep ivory</li>
+              </ol>
+            </div>
+            <div class="shade-ctl js-only">
+              <label for="shade">Slide to compare shades</label>
+              <input type="range" id="shade" min="0" max="5" step="1" value="3" aria-valuetext="Ivory" />
+            </div>
+            <p class="shade-now">Shade: <b id="shade-name">Ivory</b></p>
+            <figcaption>Illustration, not a patient. Results differ from person to person.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="child" class="treat">
+      <p class="pkg">Package: Business Website</p>
+      <div class="wrap">
+        <div class="treat-in">
+          <div class="treat-head">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2"/><path d="M9 9.5h.01M15 9.5h.01"/></svg></span>
+            <h2>Children's check-up</h2>
+            <p class="what">A short, friendly check for children, at their pace. Good for a first visit.</p>
+            <dl class="facts">
+              <div><dt>How long</dt><dd class="mins">30 min</dd></div>
+              <div><dt>Who does it</dt><dd class="who">Dr. Wei Ling</dd></div>
+            </dl>
+            <p class="price-line">The dentist tells you the price before any treatment.</p>
+            <a class="btn" href="book.html?reason=child">Book this</a>
+          </div>
+          <div class="treat-body">
+            <h3>What happens</h3>
+            <ol class="steps">
+              <li>Dr. Wei Ling says hello and shows your child the chair and the tools.</li>
+              <li>She counts and looks at your child's teeth.</li>
+              <li>She shows how to brush, in a way a child can follow.</li>
+            </ol>
+            <h3 class="after-h">Aftercare</h3>
+            <p class="aftercare">Help your child brush twice a day, and bring them back for their next check-up.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="toothache" class="treat">
+      <p class="pkg">Package: Business Website</p>
+      <div class="wrap">
+        <div class="treat-in">
+          <div class="treat-head">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
+            <h2>Toothache and urgent visits</h2>
+            <p class="what">For toothache, a broken tooth or a swollen gum. Pick the first free time, and the first free dentist sees you.</p>
+            <dl class="facts">
+              <div><dt>How long</dt><dd class="mins">30 min</dd></div>
+              <div><dt>Who does it</dt><dd class="who">The first free dentist: Dr. Aina, Dr. Wei Ling or Dr. Ravi</dd></div>
+            </dl>
+            <p class="price-line">The dentist tells you the price before any treatment.</p>
+            <a class="btn" href="book.html?reason=toothache">Book this</a>
+          </div>
+          <div class="treat-body">
+            <h3>What happens</h3>
+            <ol class="steps">
+              <li>Tell us on the form what hurts and for how long.</li>
+              <li>The first free dentist sees you.</li>
+              <li>They find the cause and tell you the price before any treatment.</li>
+            </ol>
+            <h3 class="after-h">Aftercare</h3>
+            <p class="aftercare">For a medical emergency, go to the nearest hospital.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-in">
+      <div>
+        <b>Klinik Gigi Contoh</b>
+        <p>Taman Contoh, Selangor (a made-up place for this demo)</p>
+        <p><a href="mailto:hello@example.com">hello@example.com</a></p>
+      </div>
+      <div>
+        <b>Hours</b>
+        <p>Monday to Saturday, 9am to 6pm</p>
+        <p>We are closed on Sundays and public holidays.</p>
+      </div>
+      <div>
+        <b>Pages</b>
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="treatments.html">Treatments</a></li>
+          <li><a href="dentists.html">Dentists</a></li>
+          <li><a href="new-patients.html">New patients</a></li>
+          <li><a href="book.html">Book a visit</a></li>
+        </ul>
+      </div>
+      <p class="foot-note">Klinik Gigi Contoh, its dentists and its services are made up. This site is a demo of Vision Forge's
+        Business Website and AI Chatbot Widget packages. <a href="../../small-business.html">See the packages</a>.</p>
+    </div>
+  </footer>
+
+  <div class="chat js-only">
+    <div id="chat-panel" hidden>
+      <div class="chat-head">
+        <p class="pkg">Package: AI Chatbot Widget</p>
+        <p>Clinic assistant<small>Demo chatbot — scripted answers</small></p>
+      </div>
+      <div id="chat-log" aria-live="polite"></div>
+      <div class="quick" role="group" aria-label="Suggested questions">
+        <button type="button" data-ask="What are your opening hours?">Hours</button>
+        <button type="button" data-ask="What services do you offer?">Services</button>
+        <button type="button" data-ask="How do I book?">Booking</button>
+        <button type="button" data-ask="Where are you?">Location</button>
+      </div>
+      <form id="chat-form">
+        <label for="chat-input" class="sr-only">Your question</label>
+        <input id="chat-input" autocomplete="off" placeholder="Ask a question…" />
+        <button class="btn" type="submit">Send</button>
+      </form>
+    </div>
+    <button id="chat-toggle" class="btn" type="button" aria-expanded="false" aria-controls="chat-panel">Chat with us</button>
+  </div>
+
+  <script type="module" src="chat.js"></script>
+  <script type="module" src="site.js"></script>
+</body>
+</html>
