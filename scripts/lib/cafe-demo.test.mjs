@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MENU, FAQ, HOURS, GIFT_AMOUNTS } from '../../demos/cafe/data.js';
+import { readFileSync } from 'node:fs';
+import { parse } from 'node-html-parser';
+import {
+  MENU, FAQ, HOURS, GIFT_AMOUNTS, GIFT_DESIGNS, CATEGORIES, STORY, STAMPS, HAMPER, PLACE, STREET, BUSY,
+} from '../../demos/cafe/data.js';
+import { CUSTOM_TAG, allowedTags, tagProblems } from './package-tags.mjs';
+import { findPhoneNumbers } from './contact-rules.mjs';
+import { splitNoPreference } from './css-motion.mjs';
 import { ITEMS } from '../../demos/cafe/menu3d/items.js';
 import {
   rm, filterMenu, cartAdd, cartTotal, pickupTimes, orderNumber, queueTicket,
@@ -141,4 +148,280 @@ test('hamper, beans and stamps are not shadowed by dish names', () => {
   assert.match(reply('tell me about kopi kaki'), /10 stamps/);
   assert.match(reply('how much is kopi peng'), /RM 4\.50/);
   assert.match(reply('kopi o price'), /RM 3\.50/);
+});
+
+// ---------------------------------------------------------------- the page (demos/cafe/index.html)
+
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+const html = read('demos/cafe/index.html');
+const root = parse(html);
+const squash = (s) => s.replace(/\s+/g, ' ').trim();
+const tagName = (el) => squash(el.querySelector('.pkg')?.text ?? '').replace(/^Package: /, '');
+const css = root.querySelectorAll('style').map((s) => s.text).join('\n');
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+test('page: every section in main starts with one package tag, and every tag names an allowed package', () => {
+  const sections = root.querySelectorAll('main section');
+  assert.ok(sections.length >= 11);
+  for (const s of sections) {
+    assert.ok(s.firstElementChild?.classList.contains('pkg'), `#${s.id} starts with its tag`);
+    assert.equal(s.querySelectorAll('.pkg').length, 1, `#${s.id} has one tag`);
+  }
+  assert.deepEqual(tagProblems(html, allowedTags(read)), []);
+});
+
+test('page: sections come in the design order with the design tags', () => {
+  const want = {
+    festive: 'E-commerce Site', menu: '3D menu', 'full-menu': 'Corporate Landing Page', order: 'E-commerce Site',
+    queue: CUSTOM_TAG, visit: 'Corporate Landing Page', gift: 'E-commerce Site', stamps: 'Mobile App MVP',
+    story: 'Corporate Landing Page', catering: 'Corporate Landing Page', faq: 'Corporate Landing Page',
+  };
+  assert.deepEqual(root.querySelectorAll('main section').map((s) => s.id), Object.keys(want));
+  for (const [id, name] of Object.entries(want)) assert.equal(tagName(root.querySelector(`section#${id}`)), name, id);
+  assert.equal(root.querySelector('.hero').firstElementChild.classList.contains('pkg'), true);
+  assert.equal(tagName(root.querySelector('.hero')), 'Corporate Landing Page');
+  assert.equal(tagName(root.querySelector('#chat-panel')), 'AI Chatbot Widget');
+  assert.equal(tagName(root.querySelector('#order-panel')), 'E-commerce Site');
+});
+
+test('page: the tag is a small black pill that "Hide tags" can hide', () => {
+  assert.match(css, /\.pkg\s*\{[^}]*background:\s*#0b0b0c[^}]*color:\s*#f2f0eb/);
+  assert.match(css, /\.pkg\s*\{[^}]*font:[^;}]*1[12](\.\d+)?px[^;}]*monospace/);
+  assert.match(css, /\.no-tags \.pkg\s*\{\s*display:\s*none/);
+  const banner = root.querySelector('.demo-banner');
+  assert.match(squash(banner.text), /a made-up business, not a real one/);
+  assert.match(squash(banner.text), /Black tags show which Vision Forge package each part comes with/);
+  assert.ok(banner.querySelector('button.tags-toggle[type="button"]'));
+});
+
+test('page: the header has the design nav and an Order ahead button; phones get a bottom bar', () => {
+  const nav = root.querySelector('header.top nav.links');
+  assert.deepEqual(nav.querySelectorAll('a').map((a) => [squash(a.text), a.getAttribute('href')]), [
+    ['Menu', '#menu'], ['Order', '#order'], ['Visit', '#visit'], ['Gift cards', '#gift'], ['Story', '#story'], ['Shop online', '../shop/'],
+  ]);
+  assert.match(squash(root.querySelector('header.top [data-order]').text), /^Order ahead$/);
+  const bar = root.querySelector('#bottom-bar');
+  assert.ok(bar && !bar.closest('main'), 'the bottom bar sits outside main');
+  assert.ok(bar.querySelector('[data-status]'), 'status in the bar');
+  assert.match(squash(bar.querySelector('[data-order]').text), /^Order ahead$/);
+  assert.match(css, /@media \(min-width: 760px\)\s*\{[^@]*#bottom-bar\s*\{\s*display:\s*none/);
+  assert.ok(squash(root.querySelector('#status-line').text).length > 0, 'a static status fallback');
+});
+
+test('page: the hero keeps its photo, caption and growth link, and adds the status line', () => {
+  const hero = root.querySelector('.hero');
+  assert.ok(hero.querySelector('img[src="media/kaya-toast.webp"]'));
+  assert.match(squash(hero.text), /Photo: AI-generated for this demo/);
+  assert.ok(hero.querySelector('#status-line'));
+  assert.ok(hero.querySelector('a[href="../growth/"]'));
+  assert.ok(hero.querySelector('[data-order]'));
+});
+
+test('page: the festive strip sells the hamper from the shop', () => {
+  const s = root.querySelector('section#festive');
+  const t = squash(s.text);
+  assert.ok(t.includes(HAMPER.name) && t.includes(`RM ${HAMPER.price / 100}`) && t.includes(HAMPER.ships), t);
+  assert.match(t, /pre-order/i);
+  assert.ok(s.querySelector('a[href^="../shop/"]'));
+});
+
+test('page: full menu rows equal MENU, in category order, under four headings', () => {
+  const fm = root.querySelector('section#full-menu');
+  const cats = fm.querySelectorAll('.cat');
+  assert.deepEqual(cats.map((c) => squash(c.querySelector('h3').text)), CATEGORIES.map((c) => c.name));
+  assert.deepEqual(cats.map((c) => c.id), CATEGORIES.map((c) => `cat-${c.id}`));
+  const labelsOf = (m) => [m.veg && 'Vegetarian', m.spicy && 'Spicy', m.egg && 'Egg'].filter(Boolean);
+  const rows = fm.querySelectorAll('.mi').map((li) => ({
+    id: li.getAttribute('data-id'),
+    cat: li.closest('.cat').id,
+    name: squash(li.querySelector('b').text),
+    price: squash(li.querySelector('.price').text),
+    labels: li.querySelectorAll('.labels > *').map((x) => squash(x.text)),
+  }));
+  const want = CATEGORIES.flatMap((c) => MENU.filter((m) => m.cat === c.id))
+    .map((m) => ({ id: m.id, cat: `cat-${m.cat}`, name: m.name, price: rm(m.price), labels: labelsOf(m) }));
+  assert.deepEqual(rows, want);
+  for (const m of MENU.filter((x) => x.note)) {
+    assert.match(squash(fm.querySelector(`.mi[data-id="${m.id}"] small`).text), new RegExp(escapeRe(m.note)), m.id);
+  }
+  assert.equal(squash(fm.text).split('example prices for this demo').length - 1, 1, 'said once');
+  assert.equal(root.querySelectorAll('.item').length, 6, 'the 3D list keeps its six rows; the full menu uses .mi');
+});
+
+test('page: menu tabs, filters and search are there for the UI', () => {
+  const fm = root.querySelector('section#full-menu');
+  const tabs = fm.querySelectorAll('[role="tablist"] [role="tab"]');
+  assert.deepEqual(tabs.map((t) => squash(t.text)), CATEGORIES.map((c) => c.name));
+  for (const t of tabs) assert.ok(fm.querySelector(`#${t.getAttribute('aria-controls')}`), t.getAttribute('aria-controls'));
+  assert.deepEqual(tabs.map((t) => t.getAttribute('aria-selected')), ['true', 'false', 'false', 'false']);
+  const filters = fm.querySelectorAll('#menu-filters button');
+  assert.deepEqual(filters.map((b) => [squash(b.text), b.getAttribute('aria-pressed')]), [
+    ['Vegetarian', 'false'], ['Not spicy', 'false'], ['No egg', 'false'],
+  ]);
+  const search = fm.querySelector('#menu-search');
+  assert.ok(search && root.querySelector('label[for="menu-search"]'));
+});
+
+test('page: #order is a short section and the order dialog has every part the UI fills', () => {
+  const order = root.querySelector('section#order');
+  assert.match(squash(order.querySelector('h2').text), /Order ahead, skip the queue/);
+  const t = squash(order.text);
+  for (const w of [/pick dishes/i, /pick-up time/i, /pay at the counter/i]) assert.match(t, w);
+  assert.ok(order.querySelector('[data-order]'), 'a button that opens the dialog');
+  const dlg = root.querySelector('dialog#order-panel');
+  assert.ok(dlg && !dlg.closest('main') && !dlg.hasAttribute('open'));
+  for (const id of ['order-tray', 'order-total', 'order-name', 'order-place']) assert.ok(dlg.querySelector(`#${id}`), id);
+  assert.equal(dlg.querySelector('#pickup-time').tagName, 'SELECT');
+  assert.ok(dlg.querySelector('label[for="pickup-time"]') && dlg.querySelector('label[for="order-name"]'));
+  assert.equal(dlg.querySelector('#order-ticket').getAttribute('role'), 'status');
+  assert.equal(dlg.querySelector('#order-name').getAttribute('value'), 'Aisyah Contoh');
+  assert.match(squash(dlg.querySelector('#order-place').text), /^Place order \(no real payment\)$/);
+  assert.match(squash(dlg.text), /pay at the counter/i);
+  const openers = root.querySelectorAll('[data-order]');
+  assert.ok(openers.length >= 4);
+  for (const a of openers) assert.equal(a.getAttribute('href'), '#full-menu', 'without JavaScript, Order ahead goes to the menu');
+});
+
+test('page: tables and queue: busy bars, party size, join button, ticket and the weekday reserve line', () => {
+  const q = root.querySelector('section#queue');
+  const bars = q.querySelectorAll('#busy-bars li');
+  assert.equal(bars.length, BUSY.length);
+  assert.deepEqual(bars.map((li) => Number(li.getAttribute('style').match(/--v:\s*(\d+)/)[1])), BUSY);
+  assert.match(squash(q.text), /example numbers/i);
+  assert.deepEqual(q.querySelectorAll('#queue-party option').map((o) => Number(o.getAttribute('value'))), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.ok(root.querySelector('label[for="queue-party"]'));
+  assert.equal(q.querySelector('#queue-join').tagName, 'BUTTON');
+  assert.equal(q.querySelector('#queue-ticket').getAttribute('role'), 'status');
+  assert.ok(q.querySelector('a[href^="mailto:hello@example.com"]'));
+  assert.ok(q.querySelector('a[href="../whatsapp/#cafe"]'));
+});
+
+test('page: visit keeps the hours, draws the made-up street and says how to get there', () => {
+  const v = root.querySelector('section#visit');
+  assert.equal(v.querySelectorAll('.hours div').length, 4);
+  assert.equal(root.querySelectorAll('.hours').length, 1);
+  const map = v.querySelector('svg[role="img"]');
+  assert.ok(map, 'a drawn map');
+  const mapText = squash(map.querySelectorAll('text, title, desc').map((x) => x.text).join(' '));
+  for (const w of [STREET, 'LRT', 'Car park']) assert.ok(mapText.includes(w), w);
+  const t = squash(v.text);
+  assert.ok(t.includes(`${STREET}, ${PLACE}`));
+  for (const w of [/getting here/i, /parking/i, /LRT/, /step-free/i]) assert.match(t, w);
+});
+
+test('page: gift cards: amounts, three drawn designs, to/from/message, preview and the done message', () => {
+  const g = root.querySelector('section#gift');
+  assert.equal(squash(g.querySelector('h2').text), 'Gift cards');
+  const form = g.querySelector('#gift-form');
+  const amounts = form.querySelectorAll('input[name="amount"]');
+  assert.deepEqual(amounts.map((i) => Number(i.getAttribute('value'))), GIFT_AMOUNTS);
+  for (const i of amounts) assert.equal(squash(root.querySelector(`label[for="${i.id}"]`).text), `RM ${Number(i.getAttribute('value')) / 100}`);
+  assert.deepEqual(form.querySelectorAll('input[name="design"]').map((i) => i.getAttribute('value')), GIFT_DESIGNS);
+  for (const id of ['gift-to', 'gift-from', 'gift-message']) assert.ok(form.querySelector(`#${id}`) && root.querySelector(`label[for="${id}"]`), id);
+  assert.equal(form.querySelector('#gift-message').getAttribute('maxlength'), '120');
+  assert.match(squash(form.querySelector('button[type="submit"]').text), /^Buy \(no real payment\)$/);
+  const preview = g.querySelector('#gift-preview');
+  assert.ok(GIFT_DESIGNS.includes(preview.getAttribute('data-design')));
+  for (const d of GIFT_DESIGNS) assert.ok(root.querySelector(`symbol#gc-${d}`), `drawn design ${d}`);
+  const done = g.querySelector('#gift-done');
+  assert.equal(done.getAttribute('role'), 'status');
+  assert.match(squash(done.text), /in a real build this is emailed; here nothing is sent/i);
+});
+
+test('page: Kopi Kaki stamps state the rule and link the app', () => {
+  const s = root.querySelector('section#stamps');
+  assert.match(squash(s.querySelector('h2').text), /Kopi Kaki/);
+  const t = squash(s.text);
+  assert.ok(t.includes(STAMPS.per) && t.includes(STAMPS.reward), t);
+  assert.match(squash(s.querySelector('a[href="../app/"]').text), /Get the Kopi Contoh app \(demo\)/);
+  assert.match(squash(root.querySelector('a[href="../app/"]').text), /Get the Kopi Contoh app \(demo\)/, 'the first app link');
+});
+
+test('page: the story timeline equals STORY and says it is made up', () => {
+  const s = root.querySelector('section#story');
+  const items = s.querySelectorAll('.timeline li').map((li) => ({ year: squash(li.querySelector('.year').text), text: squash(li.querySelector('p').text) }));
+  assert.deepEqual(items, STORY);
+  assert.match(squash(s.text), /a made-up story/);
+});
+
+test('page: catering form fields, and it writes an email instead of sending', () => {
+  const f = root.querySelector('section#catering #catering-form');
+  assert.match(f.getAttribute('action'), /^mailto:hello@example\.com/);
+  const kinds = f.querySelectorAll('select option').map((o) => squash(o.text).toLowerCase());
+  assert.deepEqual(kinds, ['office breakfast', 'open house', 'birthday', 'other']);
+  const people = f.querySelector('input[type="number"]');
+  assert.deepEqual([people.getAttribute('min'), people.getAttribute('max')], ['10', '200']);
+  assert.ok(f.querySelector('input[type="date"]'));
+  assert.match(f.querySelector('input[type="email"]').getAttribute('value'), /@example\.com$/);
+  for (const el of f.querySelectorAll('input, select')) assert.ok(root.querySelector(`label[for="${el.id}"]`), el.id);
+  assert.match(squash(root.querySelector('section#catering').text), /nothing/i);
+});
+
+test('page: FAQ equals FAQ', () => {
+  const items = root.querySelectorAll('section#faq details').map((d) => [squash(d.querySelector('summary').text), squash(d.querySelector('p').text)]);
+  assert.deepEqual(items, FAQ.map((f) => [f.q, f.a]));
+});
+
+test('page: chat widget as on the clinic page, with the café quick asks, answered from the script', () => {
+  assert.equal(root.querySelector('#chat-log').getAttribute('aria-live'), 'polite');
+  assert.deepEqual(root.querySelectorAll('[aria-live]').map((e) => e.id), ['menu-viewer-name', 'chat-log'],
+    'the 3D viewer caption and the chat log; tickets use role="status"');
+  assert.ok(root.querySelector('label[for="chat-input"]'));
+  const toggle = root.querySelector('#chat-toggle');
+  assert.equal(toggle.getAttribute('aria-controls'), 'chat-panel');
+  assert.ok(root.querySelector('#chat-panel').hasAttribute('hidden'));
+  const quick = root.querySelector('.quick');
+  assert.equal(quick.getAttribute('role'), 'group');
+  assert.ok(quick.getAttribute('aria-label'));
+  const asks = quick.querySelectorAll('button[data-ask]');
+  assert.deepEqual(asks.map((b) => squash(b.text)), ['Hours', 'Menu', 'Order ahead', 'Parking']);
+  const fallback = reply('do you sell cars');
+  for (const b of asks) assert.notEqual(reply(b.getAttribute('data-ask')), fallback, b.getAttribute('data-ask'));
+  // The chat sends visitors to these sections by name.
+  const h2s = root.querySelectorAll('main h2').map((h) => squash(h.text));
+  assert.ok(h2s.includes('Gift cards'));
+  assert.ok(h2s.some((h) => /Kopi Kaki/.test(h)));
+});
+
+test('page: honesty labels, demo rules and contact', () => {
+  const body = squash(root.querySelector('body').text);
+  for (const w of ['made-up business', 'no real payment', 'AI-generated', 'example prices for this demo', 'a made-up story']) {
+    assert.ok(body.includes(w), w);
+  }
+  assert.match(squash(root.querySelector('#order-panel').text), /no real payment/);
+  assert.match(squash(root.querySelector('#gift').text), /no real payment/);
+  assert.equal(root.querySelector('meta[name="robots"]').getAttribute('content'), 'noindex');
+  assert.deepEqual(findPhoneNumbers(html), []);
+  for (const a of root.querySelectorAll('a[href^="mailto:"]')) assert.match(a.getAttribute('href'), /^mailto:hello@example\.com/);
+  for (const m of html.match(/[\w.+-]+@[\w-]+(\.[a-z]{2,})+\b/gi) ?? []) assert.match(m, /@example\.com$/, m);
+  assert.doesNotMatch(html, /halal/i);
+});
+
+test('page: the links to the other café demos stay', () => {
+  for (const href of ['../whatsapp/#cafe', '../app/', '../growth/', '../cafe-3d/', '../shop/', '../../small-business.html']) {
+    assert.ok(root.querySelector(`a[href="${href}"]`), href);
+  }
+  const ids = new Set(root.querySelectorAll('[id]').map((e) => e.id));
+  for (const a of root.querySelectorAll('a[href^="#"]')) assert.ok(ids.has(a.getAttribute('href').slice(1)), a.getAttribute('href'));
+});
+
+test('page: scripts load after the import map; chat, tags and UI are modules', () => {
+  const map = html.indexOf('type="importmap"');
+  for (const src of ['menu3d/entry.js', '../tags.js', 'chat.js', 'ui.js']) {
+    const at = html.indexOf(`<script type="module" src="${src}"></script>`);
+    assert.ok(at > map, `${src} after the import map`);
+  }
+});
+
+test('page: motion only under no-preference (the 3D viewer fade keeps its own reduce rule)', () => {
+  const { outside } = splitNoPreference(css.replace(/\.viewer canvas\s*\{[^}]*\}/g, ''));
+  assert.doesNotMatch(outside, /transition:\s*(?!none)/);
+  assert.doesNotMatch(outside, /animation(-name)?:\s*(?!none)/);
+  assert.doesNotMatch(outside, /scroll-behavior:\s*smooth/);
+});
+
+test('page: no div reads as an hours row outside the hours table (other demos parse it)', () => {
+  const rows = root.querySelectorAll('div').filter((d) => (d.childNodes.length === 2 && d.querySelectorAll('span').length === 2
+    && /^\d/.test(d.querySelectorAll('span')[1].text)) || (/Closed/.test(d.text) && d.querySelectorAll('span').length === 2));
+  for (const r of rows) assert.ok(r.parentNode.classList?.contains('hours'), squash(r.text));
 });

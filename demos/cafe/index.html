@@ -5,61 +5,130 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kopi Contoh (demo) — a made-up café by Vision Forge</title>
   <meta name="robots" content="noindex" />
-  <meta name="description" content="Demo landing page for a made-up café, built by Vision Forge to show its Corporate Landing Page package." />
+  <meta name="description" content="Demo one-page site for a made-up café: full menu, order ahead, table queue, gift cards and a chat assistant. Built by Vision Forge to show its Corporate Landing Page package with tagged add-ons." />
   <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <noscript><style>.js-only { display: none !important; }</style></noscript>
   <style>
-    :root { --cream: #f6efe4; --bean: #3b2418; --kaya: #d9a441; --pandan: #5f7f4e; --ink: #241710; }
+    :root { --cream: #f6efe4; --bean: #3b2418; --kaya: #d9a441; --pandan: #5f7f4e; --ink: #241710;
+      /* Deeper and lighter shades of the same palette, so text reads at 4.5:1 or more. */
+      --paper: #fbf7f0; --mute: #6d5a4e; --pandan-dk: #44613a; --kaya-dk: #8a5a12; --kaya-lt: #f2d48f; --chili: #a63a22;
+      --line: rgba(59, 36, 24, 0.14); --line-strong: rgba(59, 36, 24, 0.3);
+      --head-h: 68px; --bar-h: 64px; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--cream); color: var(--ink); line-height: 1.6; }
+    [hidden] { display: none !important; }
+    body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--cream); color: var(--ink); line-height: 1.6; -webkit-font-smoothing: antialiased; }
     a { color: inherit; }
-    .demo-banner { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; padding: 8px 16px;
+    svg { display: block; max-width: 100%; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    :focus-visible { outline: 3px solid var(--kaya-dk); outline-offset: 3px; }
+    .band :focus-visible, .leaf :focus-visible, .festive :focus-visible, .foot :focus-visible, #bottom-bar :focus-visible,
+    .demo-banner :focus-visible, .chat-head :focus-visible { outline-color: var(--kaya); }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+    /* Vision Forge's demo banner and package tags: black, mono, clearly not the café's own design. */
+    .topbar { position: relative; z-index: 20; }
+    .demo-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; justify-content: center; padding: 8px 16px;
       background: #0b0b0c; color: #f2f0eb; font: 500 12px/1.5 ui-monospace, 'JetBrains Mono', monospace; text-align: center; }
     .demo-banner a { color: #ff5b1f; }
-    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
-    header.top { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
-    .brand { font-family: Fraunces, serif; font-weight: 700; font-size: 22px; }
-    .brand span { color: var(--kaya); }
-    nav.links { display: flex; gap: 18px; font-weight: 500; font-size: 15px; }
-    nav.links a { text-decoration: none; }
-    nav.links a:hover { color: var(--pandan); }
-    .hero { display: grid; gap: 32px; padding: 40px 0 64px; align-items: center; }
-    .hero h1 { font-family: Fraunces, serif; font-weight: 700; font-size: clamp(2.4rem, 7vw, 4.2rem); line-height: 1.02; color: var(--bean); }
-    .hero p { margin-top: 16px; font-size: 18px; max-width: 30ch; }
-    .btn { display: inline-block; margin-top: 24px; padding: 14px 22px; border-radius: 999px; background: var(--bean); color: var(--cream);
-      font-weight: 700; text-decoration: none; }
-    .btn:hover { background: var(--pandan); }
-    .dish { max-width: 380px; width: 100%; margin: 0 auto; }
+    .tags-toggle { padding: 0 10px; border: 1px solid rgba(242, 240, 235, 0.45); border-radius: 999px; background: transparent; color: #f2f0eb;
+      font: inherit; cursor: pointer; }
+    .tags-toggle:hover { background: rgba(242, 240, 235, 0.12); }
+    .pkg { width: fit-content; max-width: calc(100% - 40px); padding: 3px 10px; border-radius: 999px; background: #0b0b0c; color: #f2f0eb;
+      font: 500 11.5px/1.5 ui-monospace, 'JetBrains Mono', monospace; box-shadow: 0 0 0 1px rgba(242, 240, 235, 0.22); }
+    .no-tags .pkg { display: none; }
+    main > section > .pkg { margin: 0 0 28px max(20px, calc(50% - 500px)); }
+
+    /* Header */
+    header.top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; padding: 18px 0; }
+    .brand { font-family: Fraunces, serif; font-weight: 700; font-size: 22px; letter-spacing: -0.01em; color: var(--bean); white-space: nowrap; }
+    .brand span { font-style: italic; font-weight: 500; color: var(--kaya-dk); }
+    nav.links { display: flex; flex-wrap: wrap; gap: 4px 18px; font-weight: 500; font-size: 15px; }
+    nav.links a { padding: 4px 0; text-decoration: none; }
+    nav.links a:hover { color: var(--pandan-dk); text-decoration: underline; text-underline-offset: 6px; }
+    .head-order { display: none; }
+    @media (max-width: 520px) { nav.links a[href^="#"] { display: none; } }
+
+    /* Buttons and small type */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 22px; border: 2px solid var(--bean);
+      border-radius: 999px; background: var(--bean); color: var(--cream); font: 700 15px/1.2 'DM Sans', system-ui, sans-serif;
+      text-decoration: none; cursor: pointer; }
+    .btn:hover { background: var(--ink); border-color: var(--ink); }
+    .btn.ghost { background: transparent; color: var(--bean); }
+    .btn.ghost:hover { background: var(--bean); color: var(--cream); }
+    .btn.kaya { background: var(--kaya); border-color: var(--kaya); color: var(--ink); }
+    .btn.kaya:hover { background: var(--kaya-lt); border-color: var(--kaya-lt); }
+    .btn.small { padding: 9px 18px; font-size: 14px; }
+    .kicker { font-size: 12.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--kaya-dk); }
+    .fine { font-size: 13.5px; color: var(--mute); }
+    h2 { margin-top: 10px; font-family: Fraunces, serif; font-weight: 700; font-size: clamp(2rem, 6vw, 3.3rem); line-height: 1.04;
+      letter-spacing: -0.02em; color: var(--bean); }
+    h3 { font-family: Fraunces, serif; font-weight: 700; font-size: 22px; line-height: 1.2; color: var(--bean); }
+    .sub { margin-top: 16px; max-width: 52ch; font-size: 17px; color: var(--mute); }
+    .step-in { margin-top: 20px; }
+    .step-in a { font-weight: 700; color: var(--pandan-dk); }
+
+    /* Sections: cream and bean bands in turn */
+    main > section { padding: 72px 0; }
+    .band { background: var(--bean); color: var(--cream); }
+    .band h2 { color: var(--kaya); }
+    .band h3 { color: var(--cream); }
+    .band .kicker { color: var(--kaya); }
+    .band .sub, .band .fine { color: #c7bcb1; }
+    .leaf { background: var(--pandan-dk); color: var(--cream); }
+    .leaf h2 { color: var(--cream); }
+    .leaf .kicker { color: var(--kaya-lt); }
+    .leaf .sub { color: #d2d3c2; }
+    .kaya-band { background: var(--kaya); color: var(--ink); }
+    .kaya-band .kicker, .kaya-band .sub, .kaya-band .fine { color: var(--bean); }
+
+    /* Hero */
+    .hero { display: grid; gap: 36px; padding: 24px 0 72px; align-items: center; }
+    .hero > .pkg { grid-column: 1 / -1; margin-bottom: -16px; }
+    .hero h1 { margin-top: 14px; font-family: Fraunces, serif; font-weight: 700; font-size: clamp(2.6rem, 9vw, 5.2rem); line-height: 0.98;
+      letter-spacing: -0.025em; color: var(--bean); }
+    .hero h1 em { font-weight: 500; color: var(--pandan-dk); }
+    .lede { margin-top: 20px; max-width: 34ch; font-size: 18px; }
+    .status { margin-top: 22px; font-size: 15px; font-weight: 500; }
+    [data-status]::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 9px; border-radius: 50%; vertical-align: 1px;
+      background: var(--kaya); box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.3); }
+    [data-status][data-open="true"]::before { background: #6fae57; box-shadow: 0 0 0 3px rgba(111, 174, 87, 0.3); }
+    [data-status][data-open="false"]::before { background: #d0644a; box-shadow: 0 0 0 3px rgba(208, 100, 74, 0.3); }
+    .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+    .dish { position: relative; isolation: isolate; max-width: 380px; width: 100%; margin: 0 auto; }
+    .dish::before { content: ''; position: absolute; z-index: -1; top: -6%; right: -4%; width: 62%; aspect-ratio: 1; border-radius: 50%;
+      background: var(--kaya); opacity: 0.28; }
     .dish img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 28px;
       box-shadow: 0 18px 40px rgba(59, 36, 24, 0.18); }
     .dish figcaption { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: -18px; }
     .dish .tag { white-space: nowrap; background: var(--cream); border: 2px solid var(--bean); border-radius: 999px; padding: 6px 14px;
       font-weight: 700; font-size: 14px; }
-    .dish .credit { font-size: 12px; color: #6d5a4e; }
-    section { padding: 56px 0; }
-    h2 { font-family: Fraunces, serif; font-size: clamp(1.8rem, 4vw, 2.6rem); color: var(--bean); }
+    .dish .credit { font-size: 12px; color: var(--mute); }
+
+    /* Festive strip */
+    main > section.festive { padding: 26px 0 32px; background: var(--bean); color: var(--cream); }
+    main > section.festive > .pkg { margin-bottom: 14px; }
+    .festive-in { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 20px; align-items: center; }
+    .festive svg { width: 76px; height: 76px; }
+    .festive .kicker { color: var(--kaya); }
+    .festive h2 { margin-top: 2px; font-size: clamp(1.45rem, 4vw, 1.9rem); color: var(--cream); }
+    .festive p:not(.kicker) { margin-top: 4px; font-size: 15px; color: #c7bcb1; }
+    .festive .btn { grid-column: 1 / -1; justify-self: start; }
+
+    /* Menu highlights in 3D (kept as it was) */
     .menu { display: grid; gap: 14px; margin-top: 24px; }
     .item { display: flex; justify-content: space-between; gap: 16px; padding: 16px 0; border-bottom: 1px dashed rgba(59, 36, 24, 0.3); }
     .item b { display: block; }
     .item small { color: #6d5a4e; }
     .item .price { font-weight: 700; white-space: nowrap; }
-    .band { background: var(--bean); color: var(--cream); }
-    .band h2 { color: var(--kaya); }
-    .grid2 { display: grid; gap: 32px; margin-top: 24px; }
-    .hours div { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(246, 239, 228, 0.2); }
-    footer { padding: 32px 0 48px; font-size: 14px; color: #6d5a4e; }
     @media (min-width: 760px) {
-      .hero { grid-template-columns: 1.1fr 0.9fr; padding: 64px 0 96px; }
       .menu { grid-template-columns: 1fr 1fr; column-gap: 48px; }
-      .grid2 { grid-template-columns: 1fr 1fr; }
     }
-    @media (max-width: 520px) { nav.links a[href^="#"] { display: none; } }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
     /* Menu in 3D: one viewer beside the list. The list stays the plain-text version of the menu. */
-    .menu3d { display: grid; gap: 8px 48px; margin-top: 24px; }
+    .menu3d { display: grid; gap: 8px 48px; margin-top: 32px; }
     .menu3d .menu { margin-top: 0; }
     .stage { position: sticky; top: var(--stick, 64px); z-index: 2; margin: 0; padding-bottom: 6px; background: var(--cream); }
     .viewer { position: relative; width: 100%; aspect-ratio: 3 / 2; max-height: 42vh; max-height: 42svh; border-radius: 24px; overflow: hidden;
@@ -79,45 +148,341 @@
     .item .pick { all: unset; cursor: pointer; }
     .item .pick:focus-visible { outline: 2px solid var(--pandan); outline-offset: 3px; border-radius: 4px; }
     .item.selected { background: rgba(217, 164, 65, 0.18); box-shadow: -10px 0 0 rgba(217, 164, 65, 0.18), 10px 0 0 rgba(217, 164, 65, 0.18); }
-    .step-in { margin-top: 20px; }
-    .step-in a { font-weight: 700; color: var(--pandan); }
     @media (min-width: 760px) {
       .menu3d { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
       .menu3d .menu { grid-template-columns: 1fr; }
       .viewer { aspect-ratio: 1; max-height: none; }
     }
+    /* Phones: the banner scrolls away, so the viewer sticks to the top of the screen. */
+    @media (max-width: 759.98px) { .stage { top: 0; padding-top: 8px; } }
     @media (max-width: 759.98px) and (max-height: 560px) {
       .stage { position: static; }
       .viewer { max-height: 80vh; max-height: 80svh; }
     }
     @media (prefers-reduced-motion: reduce) { .viewer canvas { transition: none; } }
+
+    /* Full menu */
+    .menu-full { background: var(--paper); }
+    .menu-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 36px; }
+    .tabs { display: flex; gap: 26px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line-strong); }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tabs [role="tab"] { flex: none; margin-bottom: -1px; padding: 10px 0 12px; border: 0; border-bottom: 3px solid transparent; background: none;
+      font-size: 16px; font-weight: 500; color: var(--mute); white-space: nowrap; cursor: pointer; }
+    .tabs [role="tab"]:hover { color: var(--bean); }
+    .tabs [role="tab"][aria-selected="true"] { border-bottom-color: var(--bean); color: var(--bean); }
+    .filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
+    #menu-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+    #menu-filters button { padding: 6px 14px; border: 1.5px solid var(--line-strong); border-radius: 999px; background: transparent;
+      font-size: 14px; font-weight: 500; cursor: pointer; }
+    #menu-filters button:hover { border-color: var(--bean); }
+    #menu-filters button[aria-pressed="true"] { border-color: var(--bean); background: var(--bean); color: var(--cream); }
+    #menu-filters button[aria-pressed="true"]::before { content: '✓ '; }
+    .search { flex: 1 1 220px; max-width: 320px; }
+    #menu-search { width: 100%; min-width: 0; padding: 9px 14px 9px 38px; border: 1.5px solid var(--line-strong); border-radius: 999px; background: #fff
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='7' cy='7' r='5' fill='none' stroke='%236d5a4e' stroke-width='1.8'/%3E%3Cpath d='M11 11l3.5 3.5' stroke='%236d5a4e' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E")
+      no-repeat 14px center / 16px; font-size: 15px; }
+    .price-note { margin-top: 18px; }
+    .menu-empty { margin-top: 24px; font-family: Fraunces, serif; font-style: italic; font-size: 20px; color: var(--mute); }
+    .menu-empty:empty { display: none; }
+    .cat { padding-top: 26px; }
+    .cat > h3 { padding-bottom: 4px; font-style: italic; font-weight: 500; font-size: 26px; }
+    .tabbed .cat > h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .mi-list { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 56px; list-style: none; }
+    .mi { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; row-gap: 3px; padding: 18px 0;
+      border-bottom: 1px solid var(--line); }
+    .mi > * { grid-column: 1; }
+    .mi-line { display: flex; align-items: baseline; gap: 10px; }
+    .mi-line b { min-width: 0; font-family: Fraunces, serif; font-weight: 500; font-size: 19px; line-height: 1.25; color: var(--bean); }
+    .mi-line::after { content: ''; order: 1; flex: 1 1 12px; min-width: 12px; border-bottom: 2px dotted rgba(59, 36, 24, 0.28); transform: translateY(-5px); }
+    .mi-line .price { order: 2; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .mi small { font-size: 14px; color: var(--mute); }
+    .labels { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+    .lb { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      letter-spacing: 0.02em; }
+    .lb::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .lb.veg { background: #e3ead9; color: #3e5a33; }
+    .lb.spicy { background: #f4dcd3; color: #8f2f19; }
+    .lb.egg { background: #f5e6c4; color: #7a4f0e; }
+    /* "Add" buttons that the page script puts on each dish. */
+    .mi > .add { grid-column: 2; grid-row: 1 / span 3; align-self: center; padding: 6px 14px; border: 1.5px solid var(--bean); border-radius: 999px;
+      background: transparent; color: var(--bean); font-size: 14px; font-weight: 700; cursor: pointer; }
+    .mi > .add:hover { background: var(--bean); color: var(--cream); }
+    @media (min-width: 760px) { .mi-list { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+    /* Order ahead: the short section, then the panel over the page */
+    .order-in { display: grid; gap: 40px; }
+    .order-in .btn { margin-top: 28px; }
+    .how { display: grid; gap: 24px; list-style: none; counter-reset: how; }
+    .how li { display: grid; grid-template-columns: 52px 1fr; gap: 2px 14px; counter-increment: how; }
+    .how li::before { content: counter(how); grid-row: span 2; font-family: Fraunces, serif; font-style: italic; font-weight: 500; font-size: 44px;
+      line-height: 1; color: var(--kaya-lt); }
+    .how b { font-size: 18px; }
+    .how span { font-size: 15px; color: #d2d3c2; }
+    #order-panel { width: 100%; max-width: 100%; max-height: 92vh; max-height: 92dvh; margin: auto 0 0; padding: 0; border: 0; overflow: auto; overscroll-behavior: contain;
+      border-radius: 24px 24px 0 0; background: var(--cream); color: var(--ink); box-shadow: 0 -20px 60px rgba(36, 23, 16, 0.3); }
+    #order-panel::backdrop { background: rgba(36, 23, 16, 0.55); }
+    .sheet { display: grid; gap: 18px; padding: 22px 20px calc(26px + env(safe-area-inset-bottom)); }
+    .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .sheet-head h2 { font-size: 30px; }
+    .close { width: 42px; height: 42px; border: 1.5px solid var(--line-strong); border-radius: 50%; background: transparent; font-size: 22px;
+      line-height: 1; cursor: pointer; }
+    .tray { list-style: none; border-top: 1px solid var(--line); }
+    .tray li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 12px 0;
+      border-bottom: 1px solid var(--line); }
+    .tray .tray-empty { display: block; color: var(--mute); font-size: 15px; }
+    .tray .t-name { font-weight: 500; }
+    .tray .qty { display: inline-flex; align-items: center; gap: 8px; }
+    .tray .qty button { width: 32px; height: 32px; border: 1.5px solid var(--bean); border-radius: 50%; background: transparent; font-weight: 700;
+      cursor: pointer; }
+    .tray .t-price { min-width: 72px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .total { display: flex; align-items: baseline; justify-content: space-between; font-size: 17px; }
+    .total b { font-family: Fraunces, serif; font-size: 28px; color: var(--bean); font-variant-numeric: tabular-nums; }
+    .field { display: grid; gap: 6px; }
+    .field label { font-size: 14px; font-weight: 700; }
+    .field .opt { font-weight: 400; color: var(--mute); }
+    .field input, .field select, .field textarea { width: 100%; min-width: 0; padding: 11px 14px; border: 1.5px solid var(--line-strong);
+      border-radius: 12px; background: #fff; font-size: 16px; }
+    .field textarea { resize: vertical; }
+    .ticket { display: grid; gap: 6px; padding: 18px; border: 2px dashed var(--bean); border-radius: 18px; background: var(--paper); }
+    .ticket-no { font-family: Fraunces, serif; font-weight: 700; font-size: 36px; line-height: 1; color: var(--bean); }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; list-style: none; }
+    .steps li { padding: 8px 4px; border-radius: 10px; background: rgba(59, 36, 24, 0.07); color: var(--mute); font-size: 13px; font-weight: 700;
+      text-align: center; }
+    .steps li.done { background: var(--pandan-dk); color: var(--cream); }
+    .steps li.now { background: var(--kaya); color: var(--ink); }
+    .err { font-size: 14px; font-weight: 500; color: var(--chili); }
+
+    /* Tables & queue */
+    .queue-in { display: grid; gap: 44px; }
+    .busy { margin-top: 32px; }
+    .busy figcaption { display: grid; gap: 2px; }
+    .bars { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); align-items: end; gap: 4px; height: 150px; margin: 16px 0 30px;
+      list-style: none; border-bottom: 2px solid var(--bean); }
+    .bars li { position: relative; height: calc(var(--v) * 1%); min-height: 4px; border-radius: 6px 6px 0 0; background: var(--kaya); }
+    .bars li.now { background: var(--bean); }
+    .bars li.shut { opacity: 0.25; }
+    .bars .hr { position: absolute; top: 100%; left: 50%; margin-top: 6px; transform: translateX(-50%); font-size: 11.5px; color: var(--mute);
+      white-space: nowrap; }
+    .bars li:not(:nth-child(3n + 1)) .hr { clip-path: inset(50%); }
+    .qcard { display: grid; gap: 16px; align-content: start; padding: 26px; border: 1px solid var(--line); border-radius: 24px; background: var(--paper);
+      box-shadow: 0 24px 50px -32px rgba(59, 36, 24, 0.45); }
+    .qrow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+    .qrow .field { flex: 1 1 140px; }
+    .reserve { padding-top: 14px; border-top: 1px solid var(--line); font-size: 15px; }
+    .reserve a { font-weight: 700; color: var(--pandan-dk); }
+
+    /* Visit */
+    .visit-grid { display: grid; gap: 40px; margin-top: 36px; }
+    .visit-info h3 { margin-bottom: 10px; font-size: 20px; }
+    .visit-info h3 + .getting { margin-top: 0; }
+    .hours { margin-bottom: 34px; }
+    .hours div { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(246, 239, 228, 0.2); }
+    .getting { display: grid; gap: 12px; list-style: none; }
+    .getting li { display: grid; grid-template-columns: 92px 1fr; gap: 12px; }
+    .getting b { color: var(--kaya); }
+    .addr { margin-top: 26px; font-size: 14px; color: #c7bcb1; }
+    .map { overflow: hidden; border-radius: 24px; background: var(--paper); color: var(--ink); }
+    .map svg { width: 100%; height: auto; }
+    .map text { font-family: 'DM Sans', system-ui, sans-serif; }
+    .map figcaption { padding: 10px 18px 14px; font-size: 13px; color: var(--mute); }
+
+    /* Gift cards */
+    .gift-grid { display: grid; gap: 40px; margin-top: 36px; }
+    .gift-form { display: grid; gap: 20px; }
+    fieldset { display: grid; gap: 10px; border: 0; }
+    legend { margin-bottom: 10px; font-size: 14px; font-weight: 700; }
+    .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+    .choice { position: relative; }
+    .choice input { position: absolute; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; }
+    .choice label { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border: 1.5px solid var(--line-strong); border-radius: 999px;
+      font-weight: 700; cursor: pointer; }
+    .choice label:hover { border-color: var(--bean); }
+    .choice input:checked + label { border-color: var(--bean); background: var(--bean); color: var(--cream); }
+    .choice input:focus-visible + label { outline: 3px solid var(--kaya-dk); outline-offset: 3px; }
+    .design label { flex-direction: column; gap: 6px; padding: 6px 6px 8px; border-radius: 14px; font-size: 14px; }
+    .design svg { width: 84px; height: auto; aspect-ratio: 1.6; border-radius: 8px; }
+    .design input:checked + label { background: var(--paper); color: var(--bean); box-shadow: 0 0 0 1.5px var(--bean); }
+    .pair { display: grid; gap: 14px; }
+    .giftcard { position: relative; aspect-ratio: 1.6; overflow: hidden; border-radius: 20px; color: var(--cream); container-type: inline-size;
+      box-shadow: 0 30px 60px -28px rgba(36, 23, 16, 0.6); }
+    .gc-art { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+    .giftcard[data-design="kopi"] [data-art="kopi"], .giftcard[data-design="pandan"] [data-art="pandan"],
+    .giftcard[data-design="festive"] [data-art="festive"] { display: block; }
+    .gc-face { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr auto;
+      column-gap: 12px; padding: 20px; padding: 6.5cqi; }
+    .gc-brand { grid-column: 1; font-family: Fraunces, serif; font-weight: 700; font-size: 20px; font-size: 6.4cqi; line-height: 1.1; }
+    .gc-brand i { font-weight: 500; }
+    .gc-label { grid-column: 1; grid-row: 2; font-size: 11px; font-size: 3.3cqi; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
+    .gc-msg { grid-column: 1 / -1; grid-row: 3; align-self: end; max-width: 66%; margin-bottom: 8px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical; font-family: Fraunces, serif; font-style: italic; font-weight: 500; font-size: 14px; font-size: 4.4cqi; line-height: 1.3; }
+    .gc-names { grid-column: 1; grid-row: 4; align-self: end; display: grid; font-size: 11px; font-size: 3.4cqi; line-height: 1.4; }
+    .gc-amount { grid-column: 2; grid-row: 4; align-self: end; font-family: Fraunces, serif; font-weight: 700; font-size: 34px; font-size: 11cqi;
+      line-height: 0.9; color: var(--kaya-lt); }
+    .giftcard[data-design="kopi"] .gc-amount { color: var(--kaya); }
+    .gift-done { margin-top: 18px; }
+    .gift-done .ticket { background: var(--paper); }
+    .gift-done .code { font-family: ui-monospace, 'JetBrains Mono', monospace; font-size: 20px; letter-spacing: 0.08em; color: var(--bean); }
+
+    /* Kopi Kaki stamps */
+    .stamps-in { display: grid; gap: 40px; align-items: center; }
+    .rule { margin-top: 18px; max-width: 26ch; font-family: Fraunces, serif; font-weight: 500; font-size: clamp(1.35rem, 3.2vw, 1.8rem); line-height: 1.3;
+      color: var(--bean); }
+    .stamps-in .btn { margin-top: 26px; }
+    .stampcard { max-width: 440px; width: 100%; justify-self: center; }
+    .stampcard figcaption { margin-top: 10px; font-size: 14px; color: var(--bean); text-align: center; }
+
+    /* Story */
+    .timeline { display: grid; gap: 30px; margin-top: 44px; list-style: none; }
+    .timeline li { position: relative; padding-left: 28px; border-left: 2px solid var(--kaya); }
+    .timeline li::before { content: ''; position: absolute; top: 8px; left: -8px; width: 14px; height: 14px; border-radius: 50%; background: var(--cream);
+      box-shadow: inset 0 0 0 3px var(--kaya-dk); }
+    .year { display: block; font-family: Fraunces, serif; font-weight: 700; font-size: 40px; line-height: 1; color: var(--kaya-dk); }
+    .timeline p { margin-top: 10px; max-width: 34ch; }
+    .story-note { margin-top: 12px; }
+
+    /* Catering */
+    .cater-in { display: grid; gap: 40px; }
+    .form-card { display: grid; gap: 16px; padding: 26px; border-radius: 24px; background: var(--cream); color: var(--ink); }
+    .form-card .btn { justify-self: start; }
+    .form-card .fine { color: var(--mute); }
+
+    /* FAQ */
+    .faq-in { display: grid; gap: 32px; }
+    .faq-list details { border-bottom: 1px solid var(--line-strong); }
+    .faq-list summary { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 20px 0; list-style: none; cursor: pointer;
+      font-family: Fraunces, serif; font-weight: 500; font-size: 20px; line-height: 1.3; color: var(--bean); }
+    .faq-list summary::-webkit-details-marker { display: none; }
+    .faq-list summary::after { content: '+'; flex: none; font-family: 'DM Sans', system-ui, sans-serif; font-size: 26px; line-height: 1; }
+    .faq-list details[open] summary::after { transform: rotate(45deg); }
+    .faq-list details p { max-width: 60ch; padding: 0 0 22px; }
+    .faq-list a, .faq-in .sub a { font-weight: 700; color: var(--pandan-dk); }
+
+    /* Footer */
+    .foot { padding: 56px 0 48px; background: var(--ink); color: #b7aea4; font-size: 14px; }
+    .foot-in { display: grid; gap: 20px; }
+    .foot .brand { font-size: 30px; color: var(--cream); }
+    .foot .brand span { color: var(--kaya); }
+    .foot a { color: var(--cream); }
+    .foot nav { display: flex; flex-wrap: wrap; gap: 8px 22px; font-weight: 500; }
+    .foot .small { max-width: 64ch; }
+
+    /* Bottom bar (phones only) and the chat button above it */
+    #bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; min-height: var(--bar-h); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bean); color: var(--cream);
+      box-shadow: 0 -10px 30px -12px rgba(36, 23, 16, 0.5); }
+    #bottom-bar [data-status] { min-width: 0; font-size: 13px; font-weight: 500; line-height: 1.35; }
+    #bottom-bar .btn { flex: none; padding: 11px 18px; font-size: 14px; }
+    .chat { position: fixed; right: 16px; bottom: 16px; z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+    #chat-toggle { box-shadow: 0 12px 30px -12px rgba(36, 23, 16, 0.6); }
+    #chat-panel { width: min(360px, calc(100vw - 32px)); overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--paper);
+      box-shadow: 0 24px 60px -24px rgba(36, 23, 16, 0.5); }
+    .chat-head { display: grid; gap: 8px; padding: 12px 16px; background: var(--bean); color: var(--cream); font-weight: 700; }
+    .chat-head small { display: block; font-size: 12px; font-weight: 400; color: #c7bcb1; }
+    #chat-log { display: flex; flex-direction: column; gap: 8px; height: 240px; overflow-y: auto; padding: 14px; }
+    .msg { max-width: 85%; padding: 9px 12px; border-radius: 14px; font-size: 14px; }
+    .msg.bot { align-self: flex-start; border: 1px solid var(--line); background: #fff; }
+    .msg.you { align-self: flex-end; background: var(--bean); color: var(--cream); }
+    .quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 0; }
+    .quick button { padding: 5px 11px; border: 1.5px solid var(--line-strong); border-radius: 999px; background: #fff; color: var(--bean);
+      font-size: 12.5px; font-weight: 500; cursor: pointer; }
+    #chat-form { display: flex; gap: 8px; padding: 12px 14px 14px; }
+    #chat-input { flex: 1; min-width: 0; padding: 9px 12px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: #fff; font-size: 14px; }
+    #chat-form .btn { padding: 9px 14px; font-size: 14px; }
+    @media (max-width: 759.98px) {
+      .foot { padding-bottom: calc(var(--bar-h) + 40px + env(safe-area-inset-bottom)); }
+      .chat { bottom: calc(var(--bar-h) + 12px + env(safe-area-inset-bottom)); }
+      #chat-toggle { padding: 10px 16px; font-size: 14px; }
+    }
+    @media (max-height: 700px) { #chat-log { height: 160px; } }
+    @media (min-width: 760px) {
+      #bottom-bar { display: none; }
+    }
+
+    /* Wider screens */
+    @media (min-width: 760px) {
+      .topbar { position: sticky; top: 0; background: var(--cream); box-shadow: 0 1px 0 var(--line); }
+      header.top { height: var(--head-h); padding: 0; flex-wrap: nowrap; }
+      nav.links { flex-wrap: nowrap; margin-left: auto; white-space: nowrap; }
+      .head-order { display: inline-flex; }
+      .stage { top: calc(var(--stick, 64px) + var(--head-h)); }
+      main > section { padding: 112px 0; scroll-margin-top: 96px; }
+      .hero { grid-template-columns: 1.1fr 0.9fr; padding: 48px 0 104px; }
+      .festive-in { grid-template-columns: auto minmax(0, 1fr) auto; }
+      .festive .btn { grid-column: auto; }
+      .order-in { grid-template-columns: 1fr 1fr; align-items: center; }
+      .queue-in { grid-template-columns: 1.1fr 0.9fr; align-items: start; }
+      .visit-grid { grid-template-columns: 0.85fr 1.15fr; align-items: start; }
+      .stamps-in { grid-template-columns: 1fr 1fr; }
+      .timeline { grid-template-columns: repeat(4, 1fr); gap: 28px; }
+      .timeline li { padding: 30px 0 0; border-left: 0; border-top: 2px solid var(--kaya); }
+      .timeline li::before { top: -8px; left: 0; }
+      .pair { grid-template-columns: 1fr 1fr; }
+      .foot-in { grid-template-columns: auto 1fr; align-items: start; column-gap: 56px; }
+      .foot-in > :not(.brand) { grid-column: 2; }
+    }
+    @media (min-width: 760px) and (max-width: 1023.98px) { nav.links { gap: 14px; font-size: 14px; } }
+    @media (min-width: 860px) {
+      .gift-grid { grid-template-columns: 1fr 1fr; align-items: start; }
+      .gift-side { position: sticky; top: 150px; }
+      .cater-in { grid-template-columns: 1fr 1fr; align-items: start; }
+      .faq-in { grid-template-columns: 0.8fr 1.2fr; }
+    }
+    @media (min-width: 760px) { #order-panel { width: min(460px, 100vw); height: 100vh; height: 100dvh; max-height: none; margin: 0 0 0 auto; border-radius: 0; } }
+
+    /* Motion, only for people who have not asked for less of it */
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+      .btn, nav.links a, .tabs [role="tab"], #menu-filters button, .mi > .add, .choice label, .quick button, .tags-toggle {
+        transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+      .faq-list summary::after { transition: transform 0.2s ease; }
+      .steps li { transition: background-color 0.3s ease, color 0.3s ease; }
+      .bars li { transition: opacity 0.3s ease, background-color 0.3s ease; }
+      #order-panel[open] { animation: sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+      #order-panel[open]::backdrop { animation: fade-in 0.32s ease; }
+      @media (min-width: 760px) { #order-panel[open] { animation-name: sheet-in; } }
+      @keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
+      @keyframes sheet-in { from { transform: translateX(40px); opacity: 0; } }
+      @keyframes fade-in { from { opacity: 0; } }
+    }
   </style>
 </head>
 <body>
-  <div class="demo-banner" role="note">
-    <span>Demo by Vision Forge — a made-up business, not a real one.</span>
-    <a href="../../small-business.html">Back to Vision Forge →</a>
-  </div>
-
-  <div class="wrap">
-    <header class="top">
-      <div class="brand">Kopi <span>Contoh</span></div>
-      <nav class="links" aria-label="Café sections">
-        <a href="#menu">Menu</a>
-        <a href="#visit">Visit</a>
-        <a href="#reserve">Reserve</a>
-        <a href="../shop/">Shop online</a>
-      </nav>
-    </header>
+  <div class="topbar">
+    <div class="demo-banner" role="note">
+      <span>Demo by Vision Forge — a made-up business, not a real one.</span>
+      <span>Black tags show which Vision Forge package each part comes with.</span>
+      <button class="tags-toggle js-only" type="button" aria-pressed="false">Hide tags</button>
+      <a href="../../small-business.html">Back to Vision Forge →</a>
+    </div>
+    <div class="wrap">
+      <header class="top">
+        <div class="brand">Kopi <span>Contoh</span></div>
+        <nav class="links" aria-label="Café sections">
+          <a href="#menu">Menu</a>
+          <a href="#order">Order</a>
+          <a href="#visit">Visit</a>
+          <a href="#gift">Gift cards</a>
+          <a href="#story">Story</a>
+          <a href="../shop/">Shop online</a>
+        </nav>
+        <a class="btn small head-order" href="#full-menu" data-order>Order ahead</a>
+      </header>
+    </div>
   </div>
 
   <main>
     <div class="wrap">
       <div class="hero">
+        <p class="pkg">Package: Corporate Landing Page</p>
         <div>
-          <h1>Slow coffee. Kaya toast. Good mornings.</h1>
-          <p>A neighbourhood café in Taman Contoh, roasting small batches and toasting bread the old way.</p>
-          <a class="btn" href="#reserve">Reserve a table</a>
+          <p class="kicker">Kopitiam · Taman Contoh · since 1968</p>
+          <h1>Slow coffee. Kaya toast. <em>Good mornings.</em></h1>
+          <p class="lede">A neighbourhood café in Taman Contoh, roasting small batches and toasting bread the old way.</p>
+          <p class="status"><span id="status-line" data-status>Open every day but Tuesday · 7.30am – 6pm, weekends 8am – 8pm</span></p>
+          <div class="cta">
+            <a class="btn" href="#full-menu" data-order>Order ahead</a>
+            <a class="btn ghost" href="#full-menu">See the full menu</a>
+          </div>
           <p class="step-in"><a href="../growth/">See how this site brings in customers →</a></p>
         </div>
         <figure class="dish">
@@ -125,9 +490,36 @@
           <figcaption><span class="tag">Kaya toast + kopi · RM 9.50</span><span class="credit">Photo: AI-generated for this demo</span></figcaption>
         </figure>
       </div>
+    </div>
 
-      <section id="menu">
+    <section id="festive" class="festive">
+      <p class="pkg">Package: E-commerce Site</p>
+      <div class="wrap festive-in">
+        <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false">
+          <circle cx="40" cy="40" r="38" fill="#4a2f21" />
+          <rect x="16" y="36" width="40" height="28" rx="3" fill="#a63a22" />
+          <rect x="13" y="28" width="46" height="11" rx="2.5" fill="#bf4a2d" />
+          <rect x="33" y="28" width="6" height="36" fill="#d9a441" />
+          <path d="M36 28c-7-9-16-6-13-1 2 4 9 3 13 1zm0 0c7-9 16-6 13-1-2 4-9 3-13 1z" fill="#f2d48f" />
+          <circle cx="60" cy="56" r="10" fill="#e8892c" />
+          <circle cx="57" cy="53" r="3" fill="#f2a85a" />
+          <path d="M60 46c1-4 6-5 8-3-2 3-5 4-8 3z" fill="#7c9a68" />
+        </svg>
+        <div>
+          <p class="kicker">Chinese New Year</p>
+          <h2>CNY Kopi Hamper · RM 118</h2>
+          <p>Kopi powder, two jars of kaya, drip bags and a mug in a red gift box. Pre-order now; ships from 12 Jan.</p>
+        </div>
+        <a class="btn kaya small" href="../shop/#/p/cny-hamper">Pre-order in the shop →</a>
+      </div>
+    </section>
+
+    <section id="menu">
+      <p class="pkg">Package: 3D menu</p>
+      <div class="wrap">
+        <p class="kicker">In 3D</p>
         <h2>Menu highlights</h2>
+        <p class="sub">The six dishes people order most. Pick one to see it on the table.</p>
         <div class="menu3d">
           <figure class="stage">
             <div class="viewer" id="menu-viewer">
@@ -150,54 +542,545 @@
             <p class="step-in"><a href="../cafe-3d/">Step inside the café in 3D →</a></p>
           </div>
         </div>
-        <noscript><style>.menu3d .stage { display: none; }</style></noscript>
-        <!-- The 3D menu: three.js loads only when this section comes near the screen (menu3d/entry.js). -->
-        <script type="importmap">
-          {
-            "imports": {
-              "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js",
-              "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/"
-            },
-            "integrity": {
-              "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js": "sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc",
-              "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js": "sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6",
-              "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/environments/RoomEnvironment.js": "sha384-/H49oz0ZtMgJNgMZ+OhhuMuKBOsaiC3kY0/PZSvgJJXAOJJwmSBJjzlV5lJul3MB"
-            }
-          }
-        </script>
-        <script type="module" src="menu3d/entry.js"></script>
-      </section>
-    </div>
-
-  <section id="visit" class="band">
-    <div class="wrap">
-      <h2>Visit us</h2>
-      <div class="grid2">
-        <div class="hours">
-          <div><span>Monday</span><span>7.30am – 6pm</span></div>
-          <div><span>Tuesday</span><span>Closed</span></div>
-          <div><span>Wednesday – Friday</span><span>7.30am – 6pm</span></div>
-          <div><span>Saturday – Sunday</span><span>8am – 8pm</span></div>
-        </div>
-        <p>Taman Contoh, Selangor — a made-up place for this demo. In a real build this is your address with a map.</p>
       </div>
-    </div>
-  </section>
+      <noscript><style>.menu3d .stage { display: none; }</style></noscript>
+      <!-- The 3D menu: three.js loads only when this section comes near the screen (menu3d/entry.js). -->
+      <script type="importmap">
+        {
+          "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/"
+          },
+          "integrity": {
+            "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.min.js": "sha384-35WaVqXNGvw49+RCXk67Ci9ebo55/5+CfirDbAVSG21KV8/7gO4xwIkhA5ZRcUHc",
+            "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.core.min.js": "sha384-/2vXInuUL2LKgd3n86c5RIzG+YC7vk3zYPTknaEkF2H2sauHtaOrS8swZ+MURxU6",
+            "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/environments/RoomEnvironment.js": "sha384-/H49oz0ZtMgJNgMZ+OhhuMuKBOsaiC3kY0/PZSvgJJXAOJJwmSBJjzlV5lJul3MB"
+          }
+        }
+      </script>
+      <script type="module" src="menu3d/entry.js"></script>
+    </section>
 
-  <section id="reserve">
-    <div class="wrap">
-      <h2>Reserve a table</h2>
-      <p style="margin-top:12px; max-width: 46ch;">Email us the day, time and number of people, and we'll confirm by email.</p>
-      <a class="btn" href="mailto:hello@example.com?subject=Table%20reservation">Email to reserve</a>
-      <p style="margin-top:14px;"><a href="../whatsapp/#cafe">Or chat with us on WhatsApp (demo) →</a></p>
-      <p style="margin-top:8px;"><a href="../app/">Get the Kopi Contoh app (demo) →</a></p>
-    </div>
-  </section>
+    <section id="full-menu" class="menu-full">
+      <p class="pkg">Package: Corporate Landing Page</p>
+      <div class="wrap">
+        <p class="kicker">The menu</p>
+        <h2>Everything we make</h2>
+        <p class="sub">Four parts, one counter. Every dish says if it is vegetarian, spicy or made with egg.</p>
+        <div class="menu-tools js-only">
+          <div class="tabs" role="tablist" aria-label="Menu sections">
+            <button type="button" role="tab" id="tab-drinks" aria-controls="cat-drinks" aria-selected="true">Kopi &amp; teh</button>
+            <button type="button" role="tab" id="tab-breakfast" aria-controls="cat-breakfast" aria-selected="false" tabindex="-1">Breakfast</button>
+            <button type="button" role="tab" id="tab-rice" aria-controls="cat-rice" aria-selected="false" tabindex="-1">Rice &amp; noodles</button>
+            <button type="button" role="tab" id="tab-cakes" aria-controls="cat-cakes" aria-selected="false" tabindex="-1">Cakes &amp; kuih</button>
+          </div>
+          <div class="filters">
+            <div id="menu-filters" role="group" aria-label="Show only">
+              <button type="button" data-filter="veg" aria-pressed="false">Vegetarian</button>
+              <button type="button" data-filter="notSpicy" aria-pressed="false">Not spicy</button>
+              <button type="button" data-filter="noEgg" aria-pressed="false">No egg</button>
+            </div>
+            <div class="search">
+              <label for="menu-search" class="sr-only">Search the menu</label>
+              <input id="menu-search" type="search" placeholder="Search dishes" autocomplete="off" />
+            </div>
+          </div>
+        </div>
+        <p class="price-note fine">Prices in RM. These are example prices for this demo.</p>
+        <p id="menu-empty" class="menu-empty" role="status"></p>
+        <div class="cats">
+          <div class="cat" id="cat-drinks" role="tabpanel" aria-labelledby="tab-drinks">
+            <h3>Kopi &amp; teh</h3>
+            <ul class="mi-list">
+              <li class="mi" data-id="kopi-o"><p class="mi-line"><b>Kopi O</b><span class="price">RM 3.50</span></p><small>Dark roast, local beans</small><span class="labels"><span class="lb veg">Vegetarian</span></span></li>
+              <li class="mi" data-id="kopi"><p class="mi-line"><b>Kopi</b><span class="price">RM 3.80</span></p><small>With condensed milk, the kopitiam way</small><span class="labels"><span class="lb veg">Vegetarian</span></span></li>
+              <li class="mi" data-id="kopi-peng"><p class="mi-line"><b>Kopi peng</b><span class="price">RM 4.50</span></p><small>Iced, with condensed milk</small><span class="labels"><span class="lb veg">Vegetarian</span></span></li>
+              <li class="mi" data-id="iced-teh-tarik"><p class="mi-line"><b>Iced teh tarik</b><span class="price">RM 5.00</span></p><small>Pulled to order</small><span class="labels"><span class="lb veg">Vegetarian</span></span></li>
+              <li class="mi" data-id="teh-o-limau"><p class="mi-line"><b>Teh O limau</b><span class="price">RM 4.00</span></p><small>Black tea with lime, hot or iced</small><span class="labels"><span class="lb veg">Vegetarian</span></span></li>
+              <li class="mi" data-id="flat-white"><p class="mi-line"><b>Flat white</b><span class="price">RM 11.00</span></p><small>Single origin, oat milk available</small><span class="labels"><span class="lb veg">Vegetarian</span></span></li>
+            </ul>
+          </div>
+          <div class="cat" id="cat-breakfast" role="tabpanel" aria-labelledby="tab-breakfast">
+            <h3>Breakfast</h3>
+            <ul class="mi-list">
+              <li class="mi" data-id="kaya-toast"><p class="mi-line"><b>Kaya butter toast</b><span class="price">RM 6.00</span></p><small>House kaya, charcoal-toasted</small><span class="labels"><span class="lb veg">Vegetarian</span><span class="lb egg">Egg</span></span></li>
+              <li class="mi" data-id="half-boiled-eggs"><p class="mi-line"><b>Half-boiled eggs</b><span class="price">RM 4.50</span></p><small>Two eggs, soy and white pepper</small><span class="labels"><span class="lb veg">Vegetarian</span><span class="lb egg">Egg</span></span></li>
+              <li class="mi" data-id="breakfast-set"><p class="mi-line"><b>Breakfast set</b><span class="price">RM 12.50</span></p><small>Kaya toast, two half-boiled eggs and a Kopi O</small><span class="labels"><span class="lb veg">Vegetarian</span><span class="lb egg">Egg</span></span></li>
+              <li class="mi" data-id="nasi-lemak-telur"><p class="mi-line"><b>Nasi lemak telur</b><span class="price">RM 7.50</span></p><small>Coconut rice, sambal, fried egg, anchovies and peanuts</small><span class="labels"><span class="lb spicy">Spicy</span><span class="lb egg">Egg</span></span></li>
+            </ul>
+          </div>
+          <div class="cat" id="cat-rice" role="tabpanel" aria-labelledby="tab-rice">
+            <h3>Rice &amp; noodles</h3>
+            <ul class="mi-list">
+              <li class="mi" data-id="nasi-lemak-ayam"><p class="mi-line"><b>Nasi lemak ayam goreng</b><span class="price">RM 12.90</span></p><small>Coconut rice, fried chicken, sambal and egg</small><span class="labels"><span class="lb spicy">Spicy</span><span class="lb egg">Egg</span></span></li>
+              <li class="mi" data-id="mee-goreng"><p class="mi-line"><b>Mee goreng</b><span class="price">RM 9.50</span></p><small>Fried yellow noodles with chicken, egg and sambal</small><span class="labels"><span class="lb spicy">Spicy</span><span class="lb egg">Egg</span></span></li>
+              <li class="mi" data-id="curry-laksa"><p class="mi-line"><b>Curry laksa</b><span class="price">RM 13.50</span></p><small>Coconut curry, noodles, chicken, tofu puffs and egg</small><span class="labels"><span class="lb spicy">Spicy</span><span class="lb egg">Egg</span></span></li>
+              <li class="mi" data-id="veg-fried-rice"><p class="mi-line"><b>Vegetarian fried rice</b><span class="price">RM 9.00</span></p><small>Egg, greens and soy</small><span class="labels"><span class="lb veg">Vegetarian</span><span class="lb egg">Egg</span></span></li>
+            </ul>
+          </div>
+          <div class="cat" id="cat-cakes" role="tabpanel" aria-labelledby="tab-cakes">
+            <h3>Cakes &amp; kuih</h3>
+            <ul class="mi-list">
+              <li class="mi" data-id="pandan-chiffon"><p class="mi-line"><b>Pandan chiffon</b><span class="price">RM 7.50</span></p><small>Baked every morning</small><span class="labels"><span class="lb veg">Vegetarian</span><span class="lb egg">Egg</span></span></li>
+              <li class="mi" data-id="kuih-lapis"><p class="mi-line"><b>Kuih lapis</b><span class="price">RM 3.00</span></p><small>Steamed layers, 2 pieces</small><span class="labels"><span class="lb veg">Vegetarian</span></span></li>
+              <li class="mi" data-id="onde-onde"><p class="mi-line"><b>Onde-onde</b><span class="price">RM 3.50</span></p><small>Gula Melaka inside, coconut outside, 4 pieces</small><span class="labels"><span class="lb veg">Vegetarian</span></span></li>
+              <li class="mi" data-id="banana-cake"><p class="mi-line"><b>Banana cake with gula Melaka</b><span class="price">RM 6.50</span></p><small>Baked in-house, served warm</small><span class="labels"><span class="lb veg">Vegetarian</span><span class="lb egg">Egg</span></span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="order" class="leaf">
+      <p class="pkg">Package: E-commerce Site</p>
+      <div class="wrap order-in">
+        <div>
+          <p class="kicker">Pick-up</p>
+          <h2>Order ahead, skip the queue</h2>
+          <p class="sub">Your kopi is waiting when you walk in.</p>
+          <a class="btn kaya" href="#full-menu" data-order>Start an order</a>
+        </div>
+        <ol class="how">
+          <li><b>Pick dishes</b><span>Tap Add on anything in the menu.</span></li>
+          <li><b>Choose a pick-up time</b><span>Every 15 minutes, from 20 minutes away.</span></li>
+          <li><b>Pay at the counter</b><span>Cash, cards or e-wallets when you collect. This demo takes no real payment.</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="queue">
+      <p class="pkg">Package: Custom feature, priced before we start</p>
+      <div class="wrap queue-in">
+        <div>
+          <p class="kicker">Tables &amp; queue</p>
+          <h2>Busy weekend? Queue from your phone.</h2>
+          <p class="sub">We don't take bookings at weekends. Join the queue here, take a walk, and come back when your table is ready.</p>
+          <figure class="busy">
+            <figcaption><b>How busy it usually is</b><span class="fine">Example numbers for this demo, hour by hour.</span></figcaption>
+            <ol id="busy-bars" class="bars">
+              <li style="--v: 20"><span class="hr">7am</span><span class="sr-only">: quiet</span></li>
+              <li style="--v: 55"><span class="hr">8am</span><span class="sr-only">: steady</span></li>
+              <li style="--v: 70"><span class="hr">9am</span><span class="sr-only">: busy</span></li>
+              <li style="--v: 60"><span class="hr">10am</span><span class="sr-only">: steady</span></li>
+              <li style="--v: 40"><span class="hr">11am</span><span class="sr-only">: steady</span></li>
+              <li style="--v: 55"><span class="hr">12pm</span><span class="sr-only">: steady</span></li>
+              <li style="--v: 80"><span class="hr">1pm</span><span class="sr-only">: busy</span></li>
+              <li style="--v: 70"><span class="hr">2pm</span><span class="sr-only">: busy</span></li>
+              <li style="--v: 40"><span class="hr">3pm</span><span class="sr-only">: steady</span></li>
+              <li style="--v: 25"><span class="hr">4pm</span><span class="sr-only">: quiet</span></li>
+              <li style="--v: 30"><span class="hr">5pm</span><span class="sr-only">: quiet</span></li>
+              <li style="--v: 50"><span class="hr">6pm</span><span class="sr-only">: steady</span></li>
+              <li style="--v: 60"><span class="hr">7pm</span><span class="sr-only">: steady</span></li>
+            </ol>
+          </figure>
+        </div>
+        <div class="qcard">
+          <h3>Join the weekend queue</h3>
+          <div class="qrow">
+            <div class="field">
+              <label for="queue-party">How many people?</label>
+              <select id="queue-party">
+                <option value="1">1 person</option>
+                <option value="2" selected>2 people</option>
+                <option value="3">3 people</option>
+                <option value="4">4 people</option>
+                <option value="5">5 people</option>
+                <option value="6">6 people</option>
+                <option value="7">7 people</option>
+                <option value="8">8 people</option>
+              </select>
+            </div>
+            <button id="queue-join" class="btn" type="button">Join the queue</button>
+          </div>
+          <div id="queue-ticket" role="status">
+            <div class="ticket" hidden>
+              <p class="kicker">Your number</p>
+              <p class="ticket-no" data-slot="code">A17</p>
+              <p data-slot="line">3 groups ahead · about 15 min</p>
+            </div>
+          </div>
+          <p class="fine">Demo only: the ticket counts down on a short timer, and nothing is sent.</p>
+          <p id="reserve" class="reserve"><b>Weekdays:</b> reserve a table by email at <a href="mailto:hello@example.com?subject=Table%20reservation">hello@example.com</a>, or <a href="../whatsapp/#cafe">chat with us on WhatsApp (demo) →</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="visit" class="band">
+      <p class="pkg">Package: Corporate Landing Page</p>
+      <div class="wrap">
+        <p class="kicker">Visit</p>
+        <h2>Visit us</h2>
+        <div class="visit-grid">
+          <div class="visit-info">
+            <h3>Opening hours</h3>
+            <div class="hours">
+              <div><span>Monday</span><span>7.30am – 6pm</span></div>
+              <div><span>Tuesday</span><span>Closed</span></div>
+              <div><span>Wednesday – Friday</span><span>7.30am – 6pm</span></div>
+              <div><span>Saturday – Sunday</span><span>8am – 8pm</span></div>
+            </div>
+            <h3>Getting here</h3>
+            <ul class="getting">
+              <li><b>Parking</b><span>Street parking on Jalan Contoh 3, and a small car park behind the café.</span></li>
+              <li><b>Train</b><span>LRT Taman Contoh is a short walk away.</span></li>
+              <li><b>Step-free</b><span>The entrance is step-free.</span></li>
+            </ul>
+            <p class="addr">Jalan Contoh 3, Taman Contoh, Selangor. A made-up place for this demo; in a real build this is your address with a live map.</p>
+          </div>
+          <figure class="map">
+            <svg viewBox="0 0 520 360" role="img" aria-labelledby="map-title map-desc">
+              <title id="map-title">Map of Jalan Contoh 3, a made-up street</title>
+              <desc id="map-desc">Kopi Contoh is on Jalan Contoh 3, with a car park behind it. LRT Taman Contoh is a short walk east along the street.</desc>
+              <rect width="520" height="360" fill="#efe4d1" />
+              <g fill="#e2d2b8">
+                <rect x="16" y="16" width="146" height="132" rx="12" />
+                <rect x="16" y="214" width="146" height="130" rx="12" />
+                <rect x="480" y="16" width="40" height="132" rx="10" />
+                <rect x="480" y="214" width="40" height="130" rx="10" />
+              </g>
+              <rect x="222" y="214" width="190" height="130" rx="12" fill="#cfdabd" />
+              <g fill="#b6c8a0">
+                <circle cx="256" cy="250" r="14" /><circle cx="292" cy="300" r="18" /><circle cx="350" cy="256" r="16" /><circle cx="384" cy="312" r="12" />
+              </g>
+              <path d="M0 180H520" stroke="#fbf7f0" stroke-width="46" />
+              <path d="M192 0V360" stroke="#fbf7f0" stroke-width="34" />
+              <path d="M0 157H520M0 203H520" stroke="#d6c4a6" stroke-width="1.5" />
+              <path d="M0 180H172M212 180H520" stroke="#d6c4a6" stroke-width="1.5" stroke-dasharray="10 10" />
+              <text x="24" y="185" font-size="14" font-weight="700" fill="#241710">Jalan Contoh 3</text>
+              <path d="M450 0V360" stroke="#6d5a4e" stroke-width="3" />
+              <path d="M450 0V360" stroke="#6d5a4e" stroke-width="14" stroke-dasharray="2 9" />
+              <rect x="222" y="16" width="190" height="132" rx="12" fill="#e2d2b8" />
+              <rect x="244" y="30" width="146" height="54" rx="8" fill="#f6efe4" stroke="#b9a789" stroke-dasharray="4 4" />
+              <rect x="256" y="45" width="24" height="24" rx="6" fill="#44613a" />
+              <text x="268" y="63" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">P</text>
+              <text x="290" y="62" font-size="13" font-weight="500" fill="#241710">Car park</text>
+              <rect x="275" y="96" width="84" height="10" rx="3" fill="#d9a441" />
+              <rect x="279" y="104" width="76" height="42" rx="5" fill="#3b2418" />
+              <text x="317" y="130" font-size="11.5" font-weight="700" fill="#f6efe4" text-anchor="middle">Kopi Contoh</text>
+              <path d="M441 222V196H317V150" fill="none" stroke="#8a5a12" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.5 8" />
+              <text x="372" y="217" font-size="12" font-style="italic" fill="#6d5a4e" text-anchor="middle">short walk</text>
+              <rect x="418" y="222" width="64" height="34" rx="9" fill="#3b2418" />
+              <text x="450" y="244" font-size="14" font-weight="700" fill="#f6efe4" text-anchor="middle">LRT</text>
+              <rect x="384" y="264" width="132" height="24" rx="12" fill="#fbf7f0" />
+              <text x="450" y="281" font-size="12.5" font-weight="500" fill="#241710" text-anchor="middle">LRT Taman Contoh</text>
+              <g transform="translate(46 318)">
+                <circle r="16" fill="#fbf7f0" />
+                <path d="M0 -10L5 4L0 1L-5 4Z" fill="#3b2418" />
+                <text y="13" font-size="9" font-weight="700" fill="#3b2418" text-anchor="middle">N</text>
+              </g>
+            </svg>
+            <figcaption>A drawn map of a made-up street. A real build shows your street and a link to directions.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="gift">
+      <p class="pkg">Package: E-commerce Site</p>
+      <div class="wrap">
+        <p class="kicker">For someone you like</p>
+        <h2>Gift cards</h2>
+        <p class="sub">Pick an amount and a design, write a note, and see the card as you go.</p>
+        <div class="gift-grid">
+          <form id="gift-form" class="gift-form">
+            <fieldset>
+              <legend>Amount</legend>
+              <div class="choices">
+                <span class="choice"><input type="radio" name="amount" id="gift-amount-2000" value="2000" /><label for="gift-amount-2000">RM 20</label></span>
+                <span class="choice"><input type="radio" name="amount" id="gift-amount-3000" value="3000" checked /><label for="gift-amount-3000">RM 30</label></span>
+                <span class="choice"><input type="radio" name="amount" id="gift-amount-5000" value="5000" /><label for="gift-amount-5000">RM 50</label></span>
+                <span class="choice"><input type="radio" name="amount" id="gift-amount-10000" value="10000" /><label for="gift-amount-10000">RM 100</label></span>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Design</legend>
+              <div class="choices">
+                <span class="choice design"><input type="radio" name="design" id="gift-design-kopi" value="kopi" checked /><label for="gift-design-kopi"><svg viewBox="0 0 320 200" aria-hidden="true" focusable="false"><use href="#gc-kopi" /></svg>Kopi</label></span>
+                <span class="choice design"><input type="radio" name="design" id="gift-design-pandan" value="pandan" /><label for="gift-design-pandan"><svg viewBox="0 0 320 200" aria-hidden="true" focusable="false"><use href="#gc-pandan" /></svg>Pandan</label></span>
+                <span class="choice design"><input type="radio" name="design" id="gift-design-festive" value="festive" /><label for="gift-design-festive"><svg viewBox="0 0 320 200" aria-hidden="true" focusable="false"><use href="#gc-festive" /></svg>Festive</label></span>
+              </div>
+            </fieldset>
+            <div class="pair">
+              <div class="field"><label for="gift-to">To</label><input id="gift-to" type="text" maxlength="40" value="Hana Contoh" autocomplete="off" /></div>
+              <div class="field"><label for="gift-from">From</label><input id="gift-from" type="text" maxlength="40" value="Aisyah Contoh" autocomplete="off" /></div>
+            </div>
+            <div class="field">
+              <label for="gift-message">Message <span class="opt">(up to 120 characters)</span></label>
+              <textarea id="gift-message" maxlength="120" rows="3">Happy birthday! Your next kopi is on me.</textarea>
+            </div>
+            <p class="fine">Demo only: no real payment, and nothing is sent.</p>
+            <button class="btn" type="submit">Buy (no real payment)</button>
+          </form>
+          <div class="gift-side">
+            <figure id="gift-preview" class="giftcard" data-design="kopi" aria-label="Gift card preview">
+              <svg class="gc-art" data-art="kopi" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#gc-kopi" /></svg>
+              <svg class="gc-art" data-art="pandan" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#gc-pandan" /></svg>
+              <svg class="gc-art" data-art="festive" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><use href="#gc-festive" /></svg>
+              <div class="gc-face">
+                <p class="gc-brand">Kopi <i>Contoh</i></p>
+                <p class="gc-label">Gift card</p>
+                <p class="gc-msg" data-slot="message">Happy birthday! Your next kopi is on me.</p>
+                <p class="gc-names"><span data-slot="to">For Hana Contoh</span><span data-slot="from">From Aisyah Contoh</span></p>
+                <p class="gc-amount" data-slot="amount">RM 30</p>
+              </div>
+            </figure>
+            <div id="gift-done" class="gift-done" role="status">
+              <div class="ticket" hidden>
+                <p class="kicker">Your card is ready</p>
+                <p>Code <b class="code" data-slot="code">KC-0000</b></p>
+                <p class="fine">In a real build this is emailed; here nothing is sent.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="stamps" class="kaya-band">
+      <p class="pkg">Package: Mobile App MVP</p>
+      <div class="wrap stamps-in">
+        <div>
+          <p class="kicker">Loyalty</p>
+          <h2>Kopi Kaki stamps</h2>
+          <p class="rule">1 stamp for every collected order. 10 stamps = a free Kopi O or Iced teh tarik.</p>
+          <p class="sub">Your stamps live in the Kopi Contoh app, where you can also order ahead and hear when it's ready. A made-up loyalty rule for this demo.</p>
+          <a class="btn" href="../app/">Get the Kopi Contoh app (demo) →</a>
+        </div>
+        <figure class="stampcard">
+          <svg viewBox="0 0 360 232" role="img" aria-labelledby="stamp-title">
+            <title id="stamp-title">A Kopi Kaki stamp card with 4 of 10 stamps</title>
+            <defs>
+              <g id="cup-stamp" fill="none" stroke="#3b2418" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M-9 -4h14v6a7 7 0 0 1-14 0z" />
+                <path d="M5 -2h2a3.5 3.5 0 0 1 0 7h-2.5" />
+                <path d="M-12 10h19" />
+                <path d="M-5 -8c-2-2 2-3 0-6M1 -8c-2-2 2-3 0-6" />
+              </g>
+            </defs>
+            <rect x="12" y="14" width="344" height="214" rx="20" fill="#3b2418" opacity="0.22" />
+            <rect x="2" y="2" width="344" height="214" rx="20" fill="#fbf7f0" stroke="#3b2418" stroke-width="2" />
+            <text x="26" y="46" font-family="Fraunces, serif" font-size="25" font-weight="700" fill="#3b2418">Kopi Kaki</text>
+            <text x="26" y="67" font-family="DM Sans, sans-serif" font-size="12" fill="#6d5a4e">Kopi Contoh · stamp card</text>
+            <g fill="#d9a441">
+              <circle cx="54" cy="116" r="24" /><circle cx="114" cy="116" r="24" /><circle cx="174" cy="116" r="24" /><circle cx="234" cy="116" r="24" />
+            </g>
+            <use href="#cup-stamp" transform="translate(54 117) rotate(-8)" />
+            <use href="#cup-stamp" transform="translate(114 117) rotate(6)" />
+            <use href="#cup-stamp" transform="translate(174 117) rotate(-4)" />
+            <use href="#cup-stamp" transform="translate(234 117) rotate(9)" />
+            <g fill="none" stroke="#b9a789" stroke-width="2" stroke-dasharray="4 5">
+              <circle cx="294" cy="116" r="23" /><circle cx="54" cy="176" r="23" /><circle cx="114" cy="176" r="23" /><circle cx="174" cy="176" r="23" /><circle cx="234" cy="176" r="23" />
+            </g>
+            <circle cx="294" cy="176" r="23" fill="none" stroke="#3b2418" stroke-width="2" />
+            <text x="294" y="180" font-family="DM Sans, sans-serif" font-size="11" font-weight="700" fill="#3b2418" text-anchor="middle">FREE</text>
+          </svg>
+          <figcaption>4 stamps so far: six more collected orders to a free kopi.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="story">
+      <p class="pkg">Package: Corporate Landing Page</p>
+      <div class="wrap">
+        <p class="kicker">Our story</p>
+        <h2>Three generations, one street</h2>
+        <p class="fine story-note">This is a made-up story for this demo.</p>
+        <ol class="timeline">
+          <li><span class="year">1968</span><p>Pak Hamid opens a kopi stall by the market with a charcoal stove and a cloth filter.</p></li>
+          <li><span class="year">1994</span><p>The stall becomes a small shop on Jalan Contoh 3, with marble tables and kaya made in the back.</p></li>
+          <li><span class="year">2019</span><p>The family roasts its first batch of beans in-house and adds the flat white.</p></li>
+          <li><span class="year">Today</span><p>Three generations, one street, and the same cloth filter hangs behind the counter.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="catering" class="band">
+      <p class="pkg">Package: Corporate Landing Page</p>
+      <div class="wrap cater-in">
+        <div>
+          <p class="kicker">Catering &amp; events</p>
+          <h2>Kopi and kuih for your office, open house or birthday</h2>
+          <p class="sub">Kopi, teh and kuih for 10 to 200 people. Tell us the day and how many, and we reply by email with a menu and a price.
+            Give us at least 3 days for up to 50 people, and a week for more.</p>
+        </div>
+        <form id="catering-form" class="form-card" action="mailto:hello@example.com?subject=Catering%20enquiry" method="post" enctype="text/plain">
+          <div class="field">
+            <label for="cater-kind">Kind of event</label>
+            <select id="cater-kind" name="kind">
+              <option>Office breakfast</option>
+              <option>Open house</option>
+              <option>Birthday</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="pair">
+            <div class="field"><label for="cater-date">Date</label><input id="cater-date" name="date" type="date" /></div>
+            <div class="field"><label for="cater-people">People (10–200)</label><input id="cater-people" name="people" type="number" min="10" max="200" value="30" inputmode="numeric" /></div>
+          </div>
+          <div class="pair">
+            <div class="field"><label for="cater-name">Name</label><input id="cater-name" name="name" type="text" value="Aisyah Contoh" autocomplete="off" /></div>
+            <div class="field"><label for="cater-email">Email</label><input id="cater-email" name="email" type="email" value="aisyah@example.com" autocomplete="off" /></div>
+          </div>
+          <button class="btn" type="submit">Write the email</button>
+          <p class="fine">This opens your own mail app with the details filled in. The page itself sends nothing.</p>
+        </form>
+      </div>
+    </section>
+
+    <section id="faq">
+      <p class="pkg">Package: Corporate Landing Page</p>
+      <div class="wrap faq-in">
+        <div>
+          <p class="kicker">Good to know</p>
+          <h2>Questions, answered</h2>
+          <p class="sub">Anything else? Ask the chat assistant, or email <a href="mailto:hello@example.com">hello@example.com</a>.</p>
+        </div>
+        <div class="faq-list">
+          <details><summary>Where can I park?</summary><p>Street parking on Jalan Contoh 3 and a small car park behind the café. The LRT stop is a short walk away.</p></details>
+          <details><summary>Are children welcome?</summary><p>Yes. We have high chairs, and the kitchen can make small portions on request.</p></details>
+          <details><summary>Is there Wi-Fi, and can I bring a laptop?</summary><p>Yes to both. Free Wi-Fi and power sockets along the window bench. At weekend lunch we ask laptop users to share big tables.</p></details>
+          <details><summary>What is in your kitchen?</summary><p>Our kitchen is pork-free: no pork, no lard.</p></details>
+          <details><summary>Can I bring my pet?</summary><p>Pets are welcome on the patio, on a lead. Not inside.</p></details>
+          <details><summary>How can I pay?</summary><p>We take cash, cards and e-wallets.</p></details>
+          <details><summary>Do you take reservations?</summary><p>On weekdays, email <a href="mailto:hello@example.com">hello@example.com</a>. At weekends we do not take reservations: join the queue on this page and we will call your number.</p></details>
+          <details><summary>How much notice do you need for catering?</summary><p>Please give us at least 3 days for groups up to 50, and a week for more. Send the form on this page or email <a href="mailto:hello@example.com">hello@example.com</a>.</p></details>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <footer class="wrap">
-    Kopi Contoh is a made-up café. This page is a demo of Vision Forge's Corporate Landing Page package.
-    <a href="../../small-business.html">See the packages</a>.
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <div class="brand">Kopi <span>Contoh</span></div>
+      <p>Jalan Contoh 3, Taman Contoh, Selangor · <a href="mailto:hello@example.com">hello@example.com</a></p>
+      <nav aria-label="More from Kopi Contoh">
+        <a href="../growth/">How this site brings in customers</a>
+        <a href="../cafe-3d/">The café in 3D</a>
+        <a href="../shop/">Shop online</a>
+      </nav>
+      <p class="small">Kopi Contoh is a made-up café. This page is a demo of Vision Forge's Corporate Landing Page package, with tagged add-ons.
+        <a href="../../small-business.html">See the packages</a>.</p>
+    </div>
   </footer>
+
+  <dialog id="order-panel" aria-labelledby="order-title">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div>
+          <p class="pkg">Package: E-commerce Site</p>
+          <h2 id="order-title">Your order</h2>
+        </div>
+        <form method="dialog"><button class="close" type="submit" aria-label="Close your order">×</button></form>
+      </div>
+      <ul id="order-tray" class="tray">
+        <li class="tray-empty">Nothing here yet. Tap Add on any dish in the menu.</li>
+      </ul>
+      <p class="total"><span>Total</span><b id="order-total">RM 0.00</b></p>
+      <div class="field">
+        <label for="pickup-time">Pick-up time</label>
+        <select id="pickup-time"><option value="">Choose a time</option></select>
+      </div>
+      <div class="field">
+        <label for="order-name">Name for the order</label>
+        <input id="order-name" type="text" value="Aisyah Contoh" maxlength="40" autocomplete="off" />
+      </div>
+      <p class="fine">You pay at the counter when you collect: cash, cards or e-wallets. This demo charges nothing.</p>
+      <button id="order-place" class="btn" type="button">Place order (no real payment)</button>
+      <div id="order-ticket" role="status">
+        <div class="ticket" hidden>
+          <p class="kicker">Order placed</p>
+          <p class="ticket-no" data-slot="number">K-0000</p>
+          <p>Pick up at <b data-slot="time">7.30am</b>. Pay at the counter.</p>
+          <ol class="steps"><li>Received</li><li>Making</li><li>Ready</li></ol>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="bottom-bar">
+    <span data-status>Open every day but Tuesday</span>
+    <a class="btn kaya" href="#full-menu" data-order>Order ahead</a>
+  </div>
+
+  <div class="chat js-only">
+    <div id="chat-panel" hidden>
+      <div class="chat-head">
+        <p class="pkg">Package: AI Chatbot Widget</p>
+        <p>Café assistant<small>Demo chatbot — scripted answers</small></p>
+      </div>
+      <div id="chat-log" aria-live="polite"></div>
+      <div class="quick" role="group" aria-label="Suggested questions">
+        <button type="button" data-ask="What are your opening hours?">Hours</button>
+        <button type="button" data-ask="What's on the menu?">Menu</button>
+        <button type="button" data-ask="Can I order ahead?">Order ahead</button>
+        <button type="button" data-ask="Where can I park?">Parking</button>
+      </div>
+      <form id="chat-form">
+        <label for="chat-input" class="sr-only">Your question</label>
+        <input id="chat-input" autocomplete="off" placeholder="Ask a question…" />
+        <button class="btn" type="submit">Send</button>
+      </form>
+    </div>
+    <button id="chat-toggle" class="btn" type="button" aria-expanded="false" aria-controls="chat-panel">Chat with us</button>
+  </div>
+
+  <!-- Gift card designs, drawn once and used by the preview and the design choices. -->
+  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false" style="position: absolute">
+    <symbol id="gc-kopi" viewBox="0 0 320 200">
+      <rect width="320" height="200" fill="#3b2418" />
+      <circle cx="262" cy="70" r="96" fill="#462b1e" />
+      <circle cx="262" cy="70" r="62" fill="#523424" />
+      <g fill="#4e3222">
+        <ellipse cx="150" cy="40" rx="9" ry="6" transform="rotate(-25 150 40)" />
+        <ellipse cx="186" cy="150" rx="8" ry="5.5" transform="rotate(30 186 150)" />
+        <ellipse cx="120" cy="104" rx="7" ry="5" transform="rotate(10 120 104)" />
+        <ellipse cx="300" cy="170" rx="8" ry="5.5" transform="rotate(-40 300 170)" />
+      </g>
+      <g fill="none" stroke="#d9a441" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M236 62h50v20a25 25 0 0 1-50 0z" />
+        <path d="M286 68h5a9 9 0 0 1 0 18h-7" />
+        <path d="M232 118h66" />
+        <path d="M250 50c-5-6 5-9 0-16M262 50c-5-6 5-9 0-16M274 50c-5-6 5-9 0-16" opacity="0.7" />
+      </g>
+    </symbol>
+    <symbol id="gc-pandan" viewBox="0 0 320 200">
+      <rect width="320" height="200" fill="#44613a" />
+      <g fill="#527446">
+        <path d="M320 30C266 52 226 112 210 200h28c12-74 42-126 82-150z" />
+        <path d="M320 0c-42 42-64 104-66 200h24c2-88 16-150 42-184z" />
+        <path d="M296 200c-6-72-32-124-92-156 42 36 62 90 64 156z" />
+      </g>
+      <g fill="none" stroke="#86a672" stroke-width="1.6" opacity="0.8">
+        <path d="M320 40C272 62 236 116 224 200" />
+        <path d="M318 8c-36 42-52 102-52 192" />
+        <path d="M282 200c-8-66-32-112-76-150" />
+      </g>
+      <g fill="#f2d48f" opacity="0.55">
+        <circle cx="176" cy="30" r="2.5" /><circle cx="200" cy="64" r="1.8" /><circle cx="150" cy="78" r="1.6" />
+      </g>
+    </symbol>
+    <symbol id="gc-festive" viewBox="0 0 320 200">
+      <rect width="320" height="200" fill="#a63a22" />
+      <g fill="#b4442a">
+        <path d="M20 20l8 8-8 8-8-8zM70 150l8 8-8 8-8-8zM140 24l6 6-6 6-6-6zM190 176l6 6-6 6-6-6z" />
+      </g>
+      <g fill="#e8892c">
+        <circle cx="266" cy="60" r="30" /><circle cx="222" cy="40" r="18" /><circle cx="294" cy="104" r="17" />
+      </g>
+      <g fill="#f2a85a">
+        <circle cx="256" cy="50" r="8.5" /><circle cx="216" cy="34" r="5" /><circle cx="289" cy="98" r="4.5" />
+      </g>
+      <g fill="#7c9a68">
+        <path d="M266 30c4-10 16-12 20-6-6 6-12 8-20 6z" /><path d="M222 22c2-8 12-10 15-5-5 5-10 6-15 5z" />
+      </g>
+      <g fill="#f2d48f">
+        <path d="M196 76l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" /><path d="M308 60l1.5 4.5 4.5 1.5-4.5 1.5-1.5 4.5-1.5-4.5-4.5-1.5 4.5-1.5z" />
+      </g>
+    </symbol>
+  </svg>
+
+  <script type="module" src="../tags.js"></script>
+  <script type="module" src="chat.js"></script>
+  <script type="module" src="ui.js"></script>
 </body>
 </html>

@@ -390,13 +390,15 @@ test('every menu item has a model builder, and every builder a menu item', () =>
   assert.deepEqual([...keys].sort(), ITEMS.map((i) => i.id).sort());
 });
 
-test('the menu work leaves the header and nav alone: section links, the shop link and the phone rule', () => {
+// The nav changed on purpose with the fuller café page (design 2026-12-09: Menu · Order · Visit · Gift cards · Story).
+test('the header nav: Menu still reaches the 3D menu, every section link lands, the shop link and the phone rule stay', () => {
   const nav = page.querySelector('header.top nav.links');
   assert.ok(nav, 'header nav');
   assert.deepEqual(
     nav.querySelectorAll('a').map((a) => [clean(a.text), a.getAttribute('href')]),
-    [['Menu', '#menu'], ['Visit', '#visit'], ['Reserve', '#reserve'], ['Shop online', '../shop/']],
+    [['Menu', '#menu'], ['Order', '#order'], ['Visit', '#visit'], ['Gift cards', '#gift'], ['Story', '#story'], ['Shop online', '../shop/']],
   );
+  for (const a of nav.querySelectorAll('a[href^="#"]')) assert.ok(page.querySelector(`main section${a.getAttribute('href')}`), a.getAttribute('href'));
   assert.match(styles(), /@media \(max-width: 520px\) \{ nav\.links a\[href\^="#"\] \{ display: none; \} \}/);
 });
 
