@@ -1,4 +1,5 @@
 import { makeReply, mountChat } from '../chat.js';
+import { BRING, DENTISTS, FRONT_DESK, HOURS_TEXT, PANELS, PARKING, PLACE, POLICIES, PRICE_LINE, TREATMENTS } from './data.js';
 
 // Demo chatbot for the made-up "Klinik Gigi Contoh": scripted answers only, no AI and
 // no network calls. A real build would answer from the clinic's own documents.
@@ -30,28 +31,69 @@ const SCRIPT = [
   {
     // "close to the LRT" / "near Sunway" ask where, not when: checked before opening hours.
     keys: ['close to', 'near'],
-    answer: "We're in Taman Contoh, Selangor (a made-up place for this demo).",
+    answer: `We're in ${PLACE}.`,
   },
   {
-    keys: ['hour', 'open', '=close', '=closes', 'time', 'sunday', 'weekend', 'holiday'],
-    answer: "We're open Monday to Saturday, 9am to 6pm, and closed on Sundays and public holidays.",
+    keys: ['hour', 'open', '=close', '=closes', 'time', 'sunday', 'weekend', 'holiday', 'buka', 'tutup', 'pukul', 'what time'],
+    answer: `We're open ${HOURS_TEXT}, and closed on Sundays and public holidays.`,
   },
   {
-    keys: ['book', 'appointment', 'slot', 'reserve', 'schedule'],
-    answer: "You can book by emailing hello@example.com with your preferred day and time. We'll confirm by email.",
+    keys: ['book', 'appointment', 'slot', 'reserve', 'schedule', 'tempah', 'temujanji'],
+    answer: `You can book on the Book page of this site: pick the reason, the dentist, the day and a time. Or email hello@example.com and ${FRONT_DESK} at the front desk will confirm by email.`,
+  },
+  {
+    keys: ['chinese', 'mandarin', 'cantonese', 'tamil', 'malay', 'language', 'speak', 'cakap', 'bahasa'],
+    when: (raw) => raw.includes('中文') || raw.includes('华语'),
+    answer:
+      DENTISTS.map((d) => `${d.name} speaks ${d.languages.join(', ')}`).join('. ') +
+      '. For another language, please email hello@example.com.',
+  },
+  {
+    keys: ['panel', 'insurance', 'insurans', 'takaful', 'claim'],
+    when: (raw) => PANELS.some((p) => raw.includes(p.toLowerCase())),
+    answer: (raw) => {
+      const hit = PANELS.find((p) => raw.includes(p.toLowerCase()));
+      return hit
+        ? `Yes, ${hit} is on our panel list (a made-up list for this demo). Please bring your card.`
+        : `Our made-up panel list for this demo: ${PANELS.join(', ')}. For any other card, please email hello@example.com.`;
+    },
+  },
+  {
+    keys: ['bring', 'first visit', 'first time', 'new patient', '=ic', 'xray', 'x ray', 'documents'],
+    answer: `For your first visit, please bring ${BRING.slice(0, -1).join(', ')} and ${BRING[BRING.length - 1]}.`,
+  },
+  {
+    keys: ['child', 'kid', 'anak', 'baby', 'toddler'],
+    answer:
+      "Yes, we see children. Dr. Wei Ling does children's check-ups (30 minutes), and we have a children's corner. Book on the Book page.",
+  },
+  {
+    keys: ['parking', 'park', 'letak kereta'],
+    answer: PARKING,
+  },
+  {
+    keys: ['pay', 'payment', 'cash', 'transfer', 'bayar'],
+    answer: POLICIES[0],
+  },
+  {
+    keys: ['=late', 'cancel', 'batal', 'lambat', 'reschedule'],
+    answer: `${POLICIES[1]} ${POLICIES[2]} You can change or cancel on the Book page.`,
   },
   {
     keys: ['price', 'cost', 'how much', 'fee', 'charge', 'rm', 'berapa', 'harga'],
-    answer:
-      'Prices depend on what the dentist finds; they tell you the price before any treatment. Would you like to book a check-up?',
+    answer: `Prices depend on what the dentist finds. ${PRICE_LINE} Would you like to book a check-up?`,
+  },
+  {
+    keys: ['dentist', 'doktor', 'doctor'],
+    answer: DENTISTS.map((d) => `${d.name} (${d.does})`).join(', ') + `. ${FRONT_DESK} is at the front desk.`,
   },
   {
     keys: ['where', 'address', 'location', 'find you', 'direction'],
-    answer: "We're in Taman Contoh, Selangor (a made-up place for this demo).",
+    answer: `We're in ${PLACE}.`,
   },
   {
-    keys: ['service', 'treat', 'whiten', 'filling', 'clean', 'scaling', 'check', 'child', 'kid'],
-    answer: 'We offer check-ups and cleaning, fillings and whitening, for adults and children.',
+    keys: ['service', 'treat', 'whiten', 'filling', 'clean', 'scaling', 'check'],
+    answer: `We offer ${TREATMENTS.map((t) => t.name).join(', ')}, for adults and children.`,
   },
   {
     keys: ['hello', 'hi', 'hey', 'salam', 'good morning'],
