@@ -143,6 +143,15 @@ test('clinics: WhatsApp first, never a diagnosis', () => {
   assert.ok(root.querySelector('a[href="demos/whatsapp/"]'));
 });
 
+test('clinics: the clinic demo card says what small-business says (five pages, tagged custom feature)', () => {
+  const card = (p) => page(p).querySelectorAll('article').find((a) => a.querySelector('iframe[src="demos/clinic/"]'));
+  const here = card('clinics.html');
+  const there = card('small-business.html');
+  for (const sel of ['h3', 'p.secondary.mt-3', 'p.mono-label.secondary.mt-4']) {
+    assert.equal(text(here.querySelector(sel)), text(there.querySelector(sel)), sel);
+  }
+});
+
 test('sellers: ads first, real product', () => {
   const root = page('sellers.html');
   assert.equal(text(root.querySelector('h1')), 'Ads that show your real product.');
