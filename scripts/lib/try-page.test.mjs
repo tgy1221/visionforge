@@ -134,3 +134,23 @@ test('motion only without reduced motion; no phone numbers; no model or computer
   assert.deepEqual(findPhoneNumbers(html), []);
   assert.doesNotMatch(text + js(), /\b(GPT|Claude|Gemini|Llama|Mistral|Mac ?mini|MacBook|iMac|NVIDIA|RTX)\b/i);
 });
+
+test('linked from home, small-business and clinics, outside package cards', () => {
+  const home = parse(read('index.html'));
+  const homeLink = home.querySelector('[data-try-link] a[href="demos/try/"]');
+  assert.ok(homeLink, 'home link');
+  assert.ok(!homeLink.closest('[data-something-else]') && !homeLink.closest('article'), 'home link sits on its own');
+  assert.equal(squash(homeLink.text), 'Try a chatbot on your own menu or price list ↗');
+  for (const p of ['small-business.html', 'clinics.html']) {
+    const link = parse(read(p)).querySelector('#demos [data-try-strip] a[href="demos/try/"]');
+    assert.ok(link, p);
+    assert.ok(!link.closest('[data-tier1]'), `${p}: not in a package card`);
+  }
+  for (const p of ['index.html', 'small-business.html', 'clinics.html']) {
+    for (const a of parse(read(p)).querySelectorAll('a[href="demos/try/"]')) {
+      assert.equal(a.getAttribute('target'), '_blank', p);
+      assert.equal(a.getAttribute('rel'), 'noopener noreferrer', p);
+      assert.match(a.getAttribute('aria-label') ?? '', /\(opens in a new tab\)$/, p);
+    }
+  }
+});
