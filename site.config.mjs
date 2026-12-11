@@ -32,7 +32,7 @@ export const site = {
     ['blog/index.html', 'weekly', '0.9'],
     ['blog/*.html', 'monthly', '0.8'],
   ],
-  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/clinic/treatments.html', 'demos/clinic/dentists.html', 'demos/clinic/new-patients.html', 'demos/clinic/book.html', 'demos/ads/index.html', 'demos/shop/index.html', 'demos/cafe-3d/index.html', 'demos/teh-tarik/index.html', 'demos/rainy-night/index.html', 'demos/configurator/index.html', 'demos/whatsapp/index.html', 'demos/app/index.html', 'demos/app/expo/index.html', 'demos/inspection/index.html', 'demos/growth/index.html', 'demos/districts/index.html', 'demos/character/index.html', 'demos/office-ai/index.html'],
+  unlisted: ['404.html', 'assets/flag4d-demo.html', 'demos/cafe/index.html', 'demos/clinic/index.html', 'demos/clinic/treatments.html', 'demos/clinic/dentists.html', 'demos/clinic/new-patients.html', 'demos/clinic/book.html', 'demos/ads/index.html', 'demos/shop/index.html', 'demos/cafe-3d/index.html', 'demos/teh-tarik/index.html', 'demos/rainy-night/index.html', 'demos/configurator/index.html', 'demos/whatsapp/index.html', 'demos/app/index.html', 'demos/app/expo/index.html', 'demos/inspection/index.html', 'demos/growth/index.html', 'demos/districts/index.html', 'demos/character/index.html', 'demos/office-ai/index.html', 'demos/try/index.html'],
 
   // Honesty labels: text each page must contain.
   labelled: {
@@ -74,6 +74,9 @@ export const site = {
     'demos/growth/index.html': ['made-up café', 'The numbers are examples, not results', 'AI-generated', 'scripted demo', 'no real messages are sent'],
     // The districts demo shows real places, not a made-up business: it says so, credits the map, and says heights are guessed.
     'demos/districts/index.html': ['real places', 'Map data © OpenStreetMap contributors', 'guessed'],
+    // The try-it demo: the business is the visitor's own text (matched by words, never sent); its examples are made up;
+    // its next step carries our real email, like small-business.
+    'demos/try/index.html': ['word matching, no AI on this page', 'nothing leaves your browser', 'made-up businesses'],
   },
 
   // Overclaims: phrases a page must not use (case-insensitive) — physics
