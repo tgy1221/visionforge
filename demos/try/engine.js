@@ -16,7 +16,7 @@ const INTENTS = new Set(['price', 'hours', 'where']);
 const TIME_KEYS = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'today', 'tomorrow', 'holiday'];
 const AMOUNT = /(^|[^a-z])(rm|\$)\s?\d|\b\d+\.\d{2}\b(?!\s?(am|pm|pagi|petang|malam))|\d\s?(ringgit|sen)\b|[\p{L}].*\s\d{1,4}(\.\d{1,2})?\s*$/iu;
 // A bare "4.00" is a price, not a time: only am/pm, "7:30" and noon words count.
-const TIME = /\b\d{1,2}([.:]\d{2})?\s?(am|pm|pagi|petang|malam)\b|\b\d{1,2}:\d{2}\b|\b(noon|midnight|tengah hari|tengah malam)\b/i;
+const TIME = /\b\d{1,2}([.:]\d{2})?\s?(am|pm|pagi|petang|malam)\b|\b\d{1,2}:\d{2}\b|\b(noon|midnight|tengah hari|tengah malam)\b|\b24\s?(hours?|hrs|jam)\b/i;
 const ADDRESS = /\b(jalan|jln|taman|lot|no\.?\s?\d+|lorong|persiaran|lebuh|kampung|kg|bandar|seksyen|section|blok|block|tingkat|floor|unit|street|road|mall|plaza|medan)\b/i;
 const LIST = /^\s*([-•*·–—>]|\d+[.)])|^(\s{2,}|\t)\S/;
 
@@ -160,8 +160,9 @@ export function answer(text, question) {
 
   let found = lines.map((l, i) => {
     const matched = items.reduce((s, k) => s + (l.own.has(k) ? weight.get(k) : l.inherited.has(k) ? weight.get(k) / 2 : 0), 0);
-    const bonus = (price && l.amount ? 1.5 : 0) + (hours && (l.time || l.own.has('hours')) ? 1 : 0)
-      + (where && (l.address || l.own.has('where')) ? 1.5 : 0);
+    // A line that says "Address:" beats one that only mentions a street; a "1.5 hours each" line is not opening hours.
+    const bonus = (price && l.amount ? 1.5 : 0) + (hours && l.time ? 1 : 0)
+      + (where && (l.address || l.own.has('where')) ? 1.5 + (l.own.has('where') ? 1 : 0) : 0);
     const ok = !l.isHeading && (items.length ? matched / total >= 0.5 : bonus > 0);
     return { i, l, ok, score: matched + bonus };
   }).filter((c) => c.ok).sort((a, b) => b.score - a.score || a.i - b.i);
@@ -173,6 +174,8 @@ export function answer(text, question) {
     found = priced;
   }
   if (!found.length) return refund ? reply('handover', HANDOVER) : reply('notfound', NOT_FOUND);
-  const picked = found.filter((c) => c.score >= 0.8 * found[0].score).slice(0, 3);
+  // "What are your opening hours?" may need a line per day; anything else quotes at most three lines.
+  const most = hours && !items.length ? 7 : 3;
+  const picked = found.filter((c) => c.score >= 0.8 * found[0].score).slice(0, most);
   return finish('answer', [FROM, ...picked.map((c) => `“${c.l.text}”`)].join('\n'), picked.map((c) => c.i));
 }

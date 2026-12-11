@@ -1,0 +1,128 @@
+// The try-it demo's five made-up examples: each suggested question gets the line an owner would expect.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { answer, splitLines, clip, NOT_FOUND, HANDOVER, ALSO_HANDOVER } from '../../demos/try/engine.js';
+import { EXAMPLES, GENERIC_QUESTIONS } from '../../demos/try/examples.js';
+import { findPhoneNumbers } from './contact-rules.mjs';
+
+const byId = Object.fromEntries(EXAMPLES.map((e) => [e.id, e]));
+const quoted = (r) => [...r.text.matchAll(/“([^”]*)”/g)].map((m) => m[1]);
+
+// For each example, in order: the first quoted line contains `line`; or the reply is not found / handed over.
+const EXPECT = {
+  cafe: [
+    { line: 'Kopi O' },
+    { line: 'Tuesday' },
+    { line: 'pork-free' },
+    { line: 'car park' },
+    { kind: 'notfound' },
+  ],
+  clinic: [
+    { line: 'Monday to Saturday' },
+    { line: 'Book online' },
+    { noPrice: 'whitening' },
+    { line: 'car park' },
+    { kind: 'handover' },
+  ],
+  workshop: [
+    { line: 'Minor service: RM' },
+    { line: 'Tyre change' },
+    { line: 'Closed on Sundays' },
+    { line: 'Walk in' },
+    { kind: 'notfound' },
+  ],
+  tuition: [
+    { line: 'SPM' },
+    { line: 'Subjects:' },
+    { line: 'Free trial class' },
+    { line: 'Saturday' },
+    { kind: 'notfound' },
+  ],
+  baker: [
+    { line: 'Chocolate' },
+    { refund: 'Deposit 50%' },
+    { line: 'Delivery' },
+    { line: 'days ahead' },
+    { kind: 'notfound' },
+  ],
+};
+
+test('five examples, five questions each, labels in order', () => {
+  assert.deepEqual(EXAMPLES.map((e) => e.id), ['cafe', 'clinic', 'workshop', 'tuition', 'baker']);
+  assert.deepEqual(EXAMPLES.map((e) => e.label), ['Café', 'Clinic', 'Workshop', 'Tuition', 'Home baker']);
+  for (const e of EXAMPLES) {
+    assert.equal(e.questions.length, 5, e.id);
+    assert.equal(clip(e.text).cut, false, `${e.id} is under the limits`);
+  }
+  assert.deepEqual(GENERIC_QUESTIONS, ['What are your opening hours?', 'Where are you?', 'How do I pay?', 'Do you deliver?']);
+});
+
+test('every example is made up and has no phone number', () => {
+  for (const e of EXAMPLES) {
+    assert.match(e.name, /Contoh/, e.id);
+    assert.ok(e.text.includes(e.name), `${e.id}: the text names the business`);
+    assert.deepEqual(findPhoneNumbers(e.text), [], e.id);
+  }
+});
+
+test('the café keeps the café demo facts', () => {
+  const t = byId.cafe.text;
+  for (const fact of ['Kopi O RM 3.50', 'Kaya butter toast RM 6.00', 'Flat white RM 11.00', 'Half-boiled eggs RM 4.50', 'Pandan chiffon RM 7.50',
+    'Iced teh tarik RM 5.00', 'Jalan Contoh 3', 'Our kitchen is pork-free: no pork, no lard.']) assert.ok(t.includes(fact), fact);
+});
+
+test('each example question gets the line the owner would expect', () => {
+  for (const e of EXAMPLES) {
+    const lines = splitLines(e.text);
+    e.questions.forEach((q, n) => {
+      const want = EXPECT[e.id][n];
+      const r = answer(e.text, q);
+      const at = `${e.id} "${q}" → ${r.kind}: ${r.text}`;
+      if (want.kind === 'notfound') return assert.deepEqual(r, { kind: 'notfound', text: NOT_FOUND, lines: [] }, at);
+      if (want.kind === 'handover') return assert.deepEqual(r, { kind: 'handover', text: HANDOVER, lines: [] }, at);
+      assert.ok(r.lines.length, at);
+      const firstLine = lines[r.lines[0]].text;
+      if (want.noPrice) {
+        assert.equal(r.kind, 'answer', at);
+        assert.match(r.text, /^Your text mentions “.*” but gives no price\.$/, at);
+        assert.match(firstLine.toLowerCase(), new RegExp(want.noPrice), at);
+      } else if (want.refund) {
+        assert.equal(r.kind, 'handover', at);
+        assert.ok(firstLine.includes(want.refund), at);
+        assert.ok(r.text.endsWith(ALSO_HANDOVER), at);
+      } else {
+        assert.equal(r.kind, 'answer', at);
+        assert.ok(firstLine.includes(want.line), at);
+      }
+    });
+  }
+});
+
+test('got halal? is not answered by the pork-free line', () => {
+  assert.equal(answer(byId.cafe.text, 'got halal?').kind, 'notfound');
+});
+
+test('generic questions never invent', () => {
+  for (const e of EXAMPLES) {
+    for (const q of [...GENERIC_QUESTIONS, ...e.questions]) {
+      const r = answer(e.text, q);
+      const said = quoted(r);
+      assert.deepEqual(said, r.lines.map((i) => splitLines(e.text)[i].text), `${e.id} "${q}"`);
+      for (const n of r.text.match(/\d+(?:[.,]\d+)?/g) ?? []) assert.ok(said.some((s) => s.includes(n)), `${e.id} "${q}": ${n}`);
+      if (GENERIC_QUESTIONS.includes(q)) assert.ok(['answer', 'notfound'].includes(r.kind), `${e.id} "${q}": ${r.kind}`);
+    }
+  }
+});
+
+test('an opening-hours question shows every day line, and only day lines', () => {
+  const cafe = answer(byId.cafe.text, 'What are your opening hours?');
+  assert.deepEqual(quoted(cafe), ['Monday 7.30am to 6pm', 'Tuesday: closed', 'Wednesday to Friday 7.30am to 6pm', 'Saturday and Sunday 8am to 8pm']);
+  const tuition = answer(byId.tuition.text, 'What are your opening hours?');
+  assert.ok(!quoted(tuition).some((l) => l.startsWith('4 classes')), 'a "1.5 hours each" line is not opening hours');
+});
+
+test('Where are you? quotes the address line first', () => {
+  for (const id of ['cafe', 'clinic', 'workshop', 'tuition']) {
+    assert.match(quoted(answer(byId[id].text, 'Where are you?'))[0], /^Address:/, id);
+  }
+});

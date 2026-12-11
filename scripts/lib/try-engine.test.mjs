@@ -191,7 +191,11 @@ test('never says what the text does not', () => {
       for (const n of r.text.match(/\d+(?:[.,]\d+)?/g) ?? []) {
         assert.ok(said.some((s) => s.includes(n)), `${q}: "${n}" is not on a quoted line`);
       }
-      assert.ok(r.lines.length <= 3, `${q}: more than three lines`);
+      assert.ok(r.lines.length <= 7, `${q}: more than seven lines`);
     }
   }
+});
+
+test('"Open 24 hours" answers an hours question', () => {
+  assert.equal(first('Kedai Contoh\nOpen 24 hours\nCash only', 'what time do you open?'), 'Open 24 hours');
 });
