@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { parse } from 'node-html-parser';
 import {
   BRING, DENTISTS, FAQ, FRONT_DESK, HOLIDAYS, HOURS, HOURS_TEXT, PANELS, PARKING, PLACE, POLICIES, PRICE_LINE, TREATMENTS,
@@ -358,7 +358,8 @@ test('pages: no price, no phone, only example.com email, no photos, no banned wo
 });
 
 test('pages: links between the pages and in-page anchors all land', () => {
-  const ok = new Set([...PAGES, '../../small-business.html', '../whatsapp/#clinic']);
+  const ok = new Set([...PAGES, '../../small-business.html', '../whatsapp/#clinic', '../office-ai/']);
+  assert.ok(existsSync(new URL('../../demos/office-ai/index.html', import.meta.url)), 'office assistant demo exists');
   for (const p of PAGES) {
     const { root } = readPage(p);
     const ids = new Set(root.querySelectorAll('[id]').map((e) => e.id));
