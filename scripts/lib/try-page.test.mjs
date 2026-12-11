@@ -7,10 +7,12 @@ import { findPhoneNumbers } from './contact-rules.mjs';
 import { splitNoPreference } from './css-motion.mjs';
 import { site } from '../../site.config.mjs';
 import { mailHref } from '../../demos/try/mail.js';
+import { textToAsk, nextKept } from '../../demos/try/state.js';
+import { EXAMPLES } from '../../demos/try/examples.js';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const PAGE = 'demos/try/index.html';
-const SCRIPTS = ['engine.js', 'words.js', 'examples.js', 'mail.js', 'ui.js'];
+const SCRIPTS = ['engine.js', 'words.js', 'examples.js', 'mail.js', 'state.js', 'ui.js'];
 const LABELS = ['word matching, no AI on this page', 'nothing leaves your browser', 'made-up businesses'];
 const html = read(PAGE);
 const root = parse(html);
@@ -153,4 +155,26 @@ test('linked from home, small-business and clinics, outside package cards', () =
       assert.match(a.getAttribute('aria-label') ?? '', /\(opens in a new tab\)$/, p);
     }
   }
+});
+
+test('asking while editing uses the text in the box, not the last text used', () => {
+  const cafe = EXAMPLES[0].text;
+  assert.equal(textToAsk({ editing: true, box: 'Kopi O RM 2.80', current: cafe }), 'Kopi O RM 2.80');
+  assert.equal(textToAsk({ editing: true, box: 'Kopi O RM 2.80', current: '' }), 'Kopi O RM 2.80');
+  assert.equal(textToAsk({ editing: false, box: 'Kopi O RM 2.80', current: cafe }), cafe);
+  assert.equal(textToAsk({ editing: true, box: cafe, current: cafe }), cafe);
+});
+
+test('an example never replaces the owner\'s own kept text', () => {
+  assert.equal(nextKept('Kedai Contoh\nOpen 9am', EXAMPLES[1].text, true), 'Kedai Contoh\nOpen 9am');
+  assert.equal(nextKept('Kedai Contoh\nOpen 9am', 'Kedai Contoh\nOpen 10am', false), 'Kedai Contoh\nOpen 10am');
+  assert.equal(nextKept('Kedai Contoh\nOpen 9am', '', false), '');
+  assert.equal(nextKept('', EXAMPLES[0].text, true), '');
+});
+
+test('the read view can be reached and scrolled by keyboard', () => {
+  const box = root.querySelector('#read-box');
+  assert.equal(box.getAttribute('tabindex'), '0');
+  assert.ok(box.getAttribute('aria-label')?.startsWith('Your information'));
+  assert.match(read('demos/try/ui.js'), /\$\('read-box'\)\.focus\(/, 'focus moves to the text after "Use this text"');
 });

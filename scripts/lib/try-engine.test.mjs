@@ -117,7 +117,7 @@ test('not found', () => {
 test('price without a price', () => {
   const i = splitLines(MENU).findIndex((l) => l.text === 'Catering available, ask us');
   assert.deepEqual(answer(MENU, 'how much is catering?'), { kind: 'answer', text: noPrice('Catering available, ask us'), lines: [i] });
-  assert.equal(noPrice('X'), 'Your text mentions “X” but gives no price.');
+  assert.equal(noPrice('X'), 'Your text mentions “X” but I can\'t find its price.');
 });
 
 test('medical and legal hand over first, quoting nothing', () => {
@@ -198,4 +198,92 @@ test('never says what the text does not', () => {
 
 test('"Open 24 hours" answers an hours question', () => {
   assert.equal(first('Kedai Contoh\nOpen 24 hours\nCash only', 'what time do you open?'), 'Open 24 hours');
+});
+
+// ---- Final review fixes ----
+test('C2: a price question never takes the price from a different item', () => {
+  const cakes = 'Chocolate cake (1kg) RM 80\nChocolate cake 2kg: by order, please message us';
+  assert.deepEqual(answer(cakes, 'how much is a 2kg chocolate cake?'),
+    { kind: 'answer', text: noPrice('Chocolate cake 2kg: by order, please message us'), lines: [1] });
+  const kopi = 'Kopi O RM 3.50\nKopi O ais sold out today\nKopi O kosong RM 3.00';
+  assert.deepEqual(answer(kopi, 'how much is kopi o ais?'), { kind: 'answer', text: noPrice('Kopi O ais sold out today'), lines: [1] });
+  assert.equal(answer('Kopi O RM 3.50\nIced lemon tea RM 4.00', 'how much is iced coffee?').kind, 'notfound');
+});
+
+test('I1: a 20,000-character line with no breaks answers quickly', () => {
+  const t0 = performance.now();
+  answer('咖啡'.repeat(10000), '多少钱?');
+  answer('word '.repeat(4000), 'how much?');
+  const ms = performance.now() - t0;
+  assert.ok(ms < 400, `${Math.round(ms)} ms`);
+});
+
+test('I2: Malaysian hour formats', () => {
+  assert.equal(first('Kedai Contoh\nOpening hours: 9 - 6\nCash only', 'what are your opening hours?'), 'Opening hours: 9 - 6');
+  assert.equal(first('Kedai Contoh\nHours: 0900-1800', 'opening hours?'), 'Hours: 0900-1800');
+  assert.equal(first('Kedai Contoh\nWaktu operasi: 9pg - 6ptg', 'pukul berapa buka?'), 'Waktu operasi: 9pg - 6ptg');
+  assert.equal(first('Kedai Contoh\nBuka 10pg - 9mlm', 'pukul berapa buka?'), 'Buka 10pg - 9mlm');
+  assert.deepEqual(quoted(answer('Kedai Contoh\nOpen 9.00 - 18.00\nIsnin tutup', 'what time do you open?')), ['Open 9.00 - 18.00', 'Isnin tutup']);
+  assert.ok(!quoted(answer('Kedai Contoh\nYear 1 to 6: RM 80\nOpen 3pm to 9pm', 'opening hours?')).some((l) => l.startsWith('Year')));
+});
+
+test('I3: open today / tomorrow is an hours question', () => {
+  for (const q of ['are you open today?', 'open today?', 'buka hari ini?', 'hari ini buka tak?', 'open tomorrow?', 'esok buka?', 'what time do you close today?']) {
+    const r = answer(MENU, q);
+    assert.equal(r.kind, 'answer', q);
+    assert.ok(quoted(r).includes('Open Mon, Wed–Fri 7.30am–6pm'), q);
+  }
+});
+
+test('I4: a pasted FAQ quotes the answer under the question', () => {
+  const faq = `Q: How long does delivery take?
+A: Usually 45 minutes.
+Q: Can I cancel my order?
+A: Yes, up to 1 hour before pickup.
+Q: How much is delivery?
+A: RM 5 within Taman Contoh.
+Do you have a halal certificate?
+Not yet. Our kitchen is pork-free.`;
+  assert.deepEqual(quoted(answer(faq, 'how long for delivery?')).slice(0, 2), ['Q: How long does delivery take?', 'A: Usually 45 minutes.']);
+  assert.deepEqual(quoted(answer(faq, 'can I cancel?')).slice(0, 2), ['Q: Can I cancel my order?', 'A: Yes, up to 1 hour before pickup.']);
+  assert.deepEqual(quoted(answer(faq, 'how much is delivery?')).slice(0, 2), ['Q: How much is delivery?', 'A: RM 5 within Taman Contoh.']);
+  assert.deepEqual(quoted(answer(faq, 'got halal certificate?')), ['Do you have a halal certificate?', 'Not yet. Our kitchen is pork-free.']);
+  // A price question whose answer gives no amount still quotes the owner's answer, not "no price".
+  assert.deepEqual(quoted(answer('Q: How much is delivery?\nA: Free within Taman Contoh.', 'how much is delivery?')),
+    ['Q: How much is delivery?', 'A: Free within Taman Contoh.']);
+});
+
+test('I5: a price on the next line, in a heading or as a percentage is found', () => {
+  const app = 'Nasi Lemak Ayam\nRM 9.90\nMee Goreng\nRM 8.50';
+  assert.deepEqual(quoted(answer(app, 'how much is nasi lemak ayam?')), ['Nasi Lemak Ayam', 'RM 9.90']);
+  assert.deepEqual(quoted(answer(app, 'how much is mee goreng?')), ['Mee Goreng', 'RM 8.50']);
+  assert.deepEqual(quoted(answer(app, 'how much?')).slice(0, 2), ['Nasi Lemak Ayam', 'RM 9.90']);
+  assert.deepEqual(quoted(answer('Cakes - RM 80 each:\n- Chocolate\n- Pandan', 'how much is the chocolate?')), ['Cakes - RM 80 each:', '- Chocolate']);
+  const r = answer(BAKER, 'deposit berapa?');
+  assert.equal(r.kind, 'answer');
+  assert.deepEqual(quoted(r), ['Deposit 50%, non-refundable']);
+});
+
+test('I6: greetings, courts, scans and pastries are not medical or legal', () => {
+  for (const q of ['selamat pagi, boleh makan sini?', 'selamat petang, boleh bawa anak?', 'selamat pagi, ada baby chair?', 'how much is a badminton court?',
+    'can I book a court on saturday?', 'which stall in the food court?', 'how much is a diagnostic scan?', 'how much is pain au chocolat?', 'berapa ubat gigi?']) {
+    assert.notEqual(answer(MENU, q).kind, 'handover', q);
+  }
+  for (const q of ['can you diagnose my engine?', 'can you diagnose my car?']) assert.notEqual(answer(MENU, q).kind, 'handover', q);
+  for (const q of ['is it safe for my kids to eat this?', 'can I take you to court?', 'can you diagnose my child?', 'is the food safe for pregnant women?',
+    'can you diagnose what is wrong with me?']) {
+    assert.equal(answer(MENU, q).kind, 'handover', q);
+  }
+});
+
+test('M1: a number after a label word is not a price', () => {
+  const t = 'Levels: Year 1 to Form 5\nYear 1 to 6: RM 80\nNo 12 Jalan Contoh 7\nChocolate cake size 2';
+  assert.deepEqual(quoted(answer(t, 'how much?')), ['Year 1 to 6: RM 80']);
+  assert.ok(!quoted(answer(LAUNDRY, 'how much?')).includes('No 12 Jalan Contoh 7'));
+});
+
+test('Malaysian texting words: pls, kt mn, pkl brp, hrg', () => {
+  for (const q of ['address pls', 'location pls', 'kt mn?']) assert.equal(first(MENU, q), 'Jalan Contoh 3, Taman Contoh', q);
+  assert.ok(quoted(answer(MENU, 'pkl brp buka?')).includes('Open Mon, Wed–Fri 7.30am–6pm'));
+  assert.equal(first(MENU, 'hrg kopi o?'), '- Kopi O RM3.50');
 });

@@ -137,7 +137,7 @@ function so another engine (A2) could replace it (call).
 4. **Answer.** The best line, plus up to two more scoring within 80% of it (call), quoted word for word after "From
    your text:". Never a sentence the text does not contain.
 5. **Price without a price.** A price question whose item appears only on lines with no amount gets "Your text
-   mentions <the line> but gives no price." It never takes an amount from another line.
+   mentions <the line> but I can't find its price." It never takes an amount from another line.
 6. **Hand-over** (word lists paired with a topic word where a word is also a greeting, lesson from the clinic demo).
    Two kinds, checked in this order (call):
    - **Medical and legal questions** ("what medicine", "is it safe", "can I sue") always get the hand-over and quote

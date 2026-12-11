@@ -51,7 +51,7 @@
     #read-box { position: relative; max-height: min(55vh, 460px); overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; background: #fbfdfc; }
     #read-lines { padding: 10px 12px 10px 44px; display: grid; gap: 4px; font-size: 14.5px; overflow-wrap: anywhere; }
     #read-lines li { padding: 1px 4px; border-radius: 4px; }
-    #read-lines li:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+    #read-lines li:focus-visible, #read-box:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
     #read-lines li::marker { color: var(--mute); font-size: 12px; }
     mark { background: var(--mark); color: inherit; padding: 0 2px; border-radius: 3px; }
 
@@ -124,7 +124,7 @@
           </div>
         </div>
         <div id="read" hidden>
-          <div id="read-box"><ol id="read-lines"></ol></div>
+          <div id="read-box" tabindex="0" role="region" aria-label="Your information, line by line"><ol id="read-lines"></ol></div>
           <div class="row">
             <button id="edit-again" type="button" class="btn ghost">Edit text</button>
           </div>

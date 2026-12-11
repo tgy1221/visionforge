@@ -35,7 +35,7 @@ Exact reply copy (engine constants, used by tests and UI):
 | `ALSO_HANDOVER` | `A real assistant would also pass this to you.` |
 | `EMPTY` | `Paste your information first, or pick an example.` |
 | `PROMPT` | `Ask me what your customers ask: prices, opening hours, where you are.` |
-| `noPrice(line)` | `` `Your text mentions “${line}” but gives no price.` `` |
+| `noPrice(line)` | `` `Your text mentions “${line}” but I can't find its price.` `` |
 
 An answer's text is `FROM`, then each quoted line on its own line inside “ ”, joined with `\n`.
 

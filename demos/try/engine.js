@@ -1,7 +1,9 @@
 // The try-it demo's answer engine: word matching, no AI and no network. It answers only by quoting whole lines of the
 // owner's own text, so it can never state a price, time or fact the text does not hold. Kept behind answer() so another
 // engine could replace it.
-import { STOP, GREETINGS, DAYS, RANGE_WORDS, EVERY_DAY, GROUPS, MEDICAL_LEGAL, SAFE, HEALTH, REFUND, TRAFFIC } from './words.js';
+import {
+  STOP, GREETINGS, DAYS, RANGE_WORDS, EVERY_DAY, GROUPS, MEDICAL_LEGAL, DIAGNOSE, MACHINE, SAFE_WORD, SELAMAT_GREETING, HEALTH_WORD, REFUND, TRAFFIC,
+} from './words.js';
 
 export const LIMITS = { chars: 20000, lines: 400 };
 export const FROM = 'From your text:';
@@ -10,13 +12,24 @@ export const HANDOVER = 'That one is for you: a real assistant passes it to a pe
 export const ALSO_HANDOVER = 'A real assistant would also pass this to you.';
 export const EMPTY = 'Paste your information first, or pick an example.';
 export const PROMPT = 'Ask me what your customers ask: prices, opening hours, where you are.';
-export const noPrice = (line) => `Your text mentions “${line}” but gives no price.`;
+export const noPrice = (line) => `Your text mentions “${line}” but I can't find its price.`;
 
 const INTENTS = new Set(['price', 'hours', 'where']);
-const TIME_KEYS = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'today', 'tomorrow', 'holiday'];
-const AMOUNT = /(^|[^a-z])(rm|\$)\s?\d|\b\d+\.\d{2}\b(?!\s?(am|pm|pagi|petang|malam))|\d\s?(ringgit|sen)\b|[\p{L}].*\s\d{1,4}(\.\d{1,2})?\s*$/iu;
-// A bare "4.00" is a price, not a time: only am/pm, "7:30" and noon words count.
-const TIME = /\b\d{1,2}([.:]\d{2})?\s?(am|pm|pagi|petang|malam)\b|\b\d{1,2}:\d{2}\b|\b(noon|midnight|tengah hari|tengah malam)\b|\b24\s?(hours?|hrs|jam)\b/i;
+const TIME_KEYS = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'holiday'];
+const DAY_KEYS = TIME_KEYS.slice(0, 7);
+// Money: "RM 5", "$5", "3.50" (not "7.30am"), "5 ringgit", "50%". A bare number ending a line is checked in trailingAmount.
+// Every pattern here runs in time linear in the line, so a 20,000-character line with no breaks stays quick.
+const MONEY = /(^|[^a-z])(rm|\$)\s?\d|\b\d+\.\d{2}\b(?!\s?(am|pm|pagi|petang|malam|pg|ptg|mlm))|\d\s?(ringgit|sen)\b|\d\s?%/i;
+// A number after one of these is a level, a size or a place, not a price ("Form 5", "size 2", "Lot 7").
+const LABEL = /(^|[^\p{L}])(form|year|years|tahun|darjah|standard|level|grade|age|umur|room|bilik|no|lot|jalan|jln|unit|size|saiz|blok|block|tingkat|floor|stall|gerai|table|meja)\.?$/iu;
+// A bare "4.00" is a price, not a time: am/pm (pg/ptg/mlm in Malay), "7:30" and noon words count, and so do number ranges
+// ("9 - 6", "9.00 - 18.00", "0900-1800") on a line that also says open, hours or a day.
+const TIME = /\b\d{1,2}([.:]\d{2})?\s?(am|pm|pagi|petang|malam|pg|ptg|mlm|tgh|a\.m|p\.m)\b|\b\d{1,2}:\d{2}\b|\b(noon|midnight|tengah hari|tengah malam)\b|\b24\s?(hours?|hrs|jam)\b/i;
+const HOUR_RANGE = /\b\d{1,2}(?:[.:]\d{2})?\s*(?:-|–|—|to|until|till|hingga|sampai|ke)\s*\d{1,2}(?:[.:]\d{2})?\b|\b\d{4}\s*[-–—]\s*\d{4}\b/gi;
+// A price alone on its line, as food-app menus put it under the dish.
+const AMOUNT_ONLY = /^(rm|\$)?\s?\d{1,5}(?:[.,]\d{1,2})?\s*(rm|ringgit)?$/i;
+// A pasted FAQ: the line under a question is its answer.
+const QUESTION = /\?\s*$|^(q\d*|soalan)\s*[:.)]/i;
 const ADDRESS = /\b(jalan|jln|taman|lot|no\.?\s?\d+|lorong|persiaran|lebuh|kampung|kg|bandar|seksyen|section|blok|block|tingkat|floor|unit|street|road|mall|plaza|medan)\b/i;
 const LIST = /^\s*([-•*·–—>]|\d+[.)])|^(\s{2,}|\t)\S/;
 
@@ -120,19 +133,44 @@ export function clip(text) {
   return { text: t, cut };
 }
 
+/** "Remove gel 20": a bare number ending a line, with words before it, is a price unless a label or an address comes first. */
+function trailingAmount(text, address) {
+  const t = text.trimEnd();
+  const tail = t.slice(-60);
+  const m = /(^|\s)(\d{1,4}(?:\.\d{1,2})?)$/.exec(tail);
+  if (!m || address || LABEL.test(tail.slice(0, m.index + m[1].length).trimEnd())) return false;
+  return /\p{L}/u.test(t.slice(0, t.length - m[2].length));
+}
+
+// The last text read: asking again about the same text does not read it again.
+let memo = { text: null, lines: [] };
 function analyse(text) {
-  return splitLines(text).map((l) => {
+  if (memo.text === text) return memo.lines;
+  let head = null;
+  const lines = splitLines(text).map((l, i) => {
+    if (l.isHeading) head = i;
     const lower = norm(l.text);
     const own = keysOf(tokens(lower));
     for (const d of rangeDays(lower)) own.add(d);
     const inherited = new Set([...(l.heading ? keysOf(tokens(norm(l.heading))) : [])].filter((k) => !own.has(k)));
+    // "Open 9 - 6": the range is the hours, not a price.
+    const plain = own.has('hours') || DAY_KEYS.some((k) => own.has(k)) ? l.text.replace(HOUR_RANGE, ' ') : l.text;
+    const address = ADDRESS.test(lower);
     return {
-      ...l, own, inherited,
-      amount: AMOUNT.test(l.text),
-      time: TIME.test(lower) || TIME_KEYS.some((k) => own.has(k)),
-      address: ADDRESS.test(lower),
+      ...l, own, inherited, address, headAt: l.heading ? head : null,
+      amount: MONEY.test(plain) || trailingAmount(plain, address),
+      time: TIME.test(lower) || plain !== l.text || TIME_KEYS.some((k) => own.has(k)),
     };
   });
+  memo = { text, lines };
+  return lines;
+}
+
+/** "Is it safe" within four words of a health word; "selamat pagi" and the like are greetings. */
+function unsafe(flat) {
+  const w = flat.trim().split(' ');
+  return w.some((t, i) => SAFE_WORD.test(t) && !(t === 'selamat' && SELAMAT_GREETING.test(w[i + 1] ?? ''))
+    && w.slice(Math.max(0, i - 4), i + 5).some((u) => HEALTH_WORD.test(u)));
 }
 
 const reply = (kind, text, lines = []) => ({ kind, text, lines });
@@ -144,7 +182,7 @@ export function answer(text, question) {
   if (!toks.some((t) => !STOP.has(t) && !GREETINGS.has(t))) return reply('prompt', PROMPT);
   const lines = analyse(clip(text).text);
   if (!lines.length) return reply('empty', EMPTY);
-  if (MEDICAL_LEGAL.some((r) => r.test(flat)) || (SAFE.test(flat) && HEALTH.test(flat))) return reply('handover', HANDOVER);
+  if (MEDICAL_LEGAL.some((r) => r.test(flat)) || (DIAGNOSE.test(flat) && !MACHINE.test(flat)) || unsafe(flat)) return reply('handover', HANDOVER);
   const refund = REFUND.some((r) => r.test(flat));
 
   const asked = keysOf(toks);
@@ -152,30 +190,64 @@ export function answer(text, question) {
   const price = asked.has('price') && !hoursWord;
   const hours = hoursWord || TIME_KEYS.some((k) => asked.has(k));
   const where = asked.has('where');
-  const df = (k) => lines.filter((l) => l.own.has(k) || l.inherited.has(k)).length;
+  const dfs = new Map();
+  const df = (k) => {
+    if (!dfs.has(k)) dfs.set(k, lines.filter((l) => l.own.has(k) || l.inherited.has(k)).length);
+    return dfs.get(k);
+  };
   // Chinese pairs that no line holds are question words ("多少", "少钱"), not things asked about.
   const items = [...asked].filter((k) => !INTENTS.has(k) && !(/\p{Script=Han}/u.test(k) && !df(k)));
   const weight = new Map(items.map((k) => [k, Math.log(1 + lines.length / Math.max(df(k), 1))]));
   const total = items.reduce((s, k) => s + weight.get(k), 0);
 
+  // A line's partner is quoted with it: the answer under a question line, a price alone on the next line (or the dish above
+  // a price alone), or the priced heading a list item sits under.
+  const partner = lines.map((l, i) => {
+    const next = lines[i + 1];
+    const prev = lines[i - 1];
+    if (next && QUESTION.test(l.text) && !QUESTION.test(next.text)) return { at: i + 1, after: true, answers: true };
+    if (!l.amount && next && AMOUNT_ONLY.test(next.text)) return { at: i + 1, after: true };
+    if (prev && AMOUNT_ONLY.test(l.text) && !prev.amount && !prev.isHeading) return { at: i - 1, after: false };
+    if (!l.amount && l.headAt !== null && lines[l.headAt].amount) return { at: l.headAt, after: false };
+    return null;
+  });
+  const priced = (i) => lines[i].amount || Boolean(partner[i] && lines[partner[i].at].amount);
+
   let found = lines.map((l, i) => {
+    const holds = (k) => l.own.has(k) || l.inherited.has(k);
     const matched = items.reduce((s, k) => s + (l.own.has(k) ? weight.get(k) : l.inherited.has(k) ? weight.get(k) / 2 : 0), 0);
+    const has = items.reduce((s, k) => s + (holds(k) ? weight.get(k) : 0), 0);
     // A line that says "Address:" beats one that only mentions a street; a "1.5 hours each" line is not opening hours.
-    const bonus = (price && l.amount ? 1.5 : 0) + (hours && l.time ? 1 : 0)
+    const bonus = (price && priced(i) ? 1.5 : 0) + (hours && l.time ? 1 : 0)
       + (where && (l.address || l.own.has('where')) ? 1.5 + (l.own.has('where') ? 1 : 0) : 0);
     const ok = !l.isHeading && (items.length ? matched / total >= 0.5 : bonus > 0);
-    return { i, l, ok, score: matched + bonus };
+    return { i, l, ok, matched, has, score: matched + bonus };
   }).filter((c) => c.ok).sort((a, b) => b.score - a.score || a.i - b.i);
 
   const finish = (kind, body, cited) => (refund ? reply('handover', `${body}\n${ALSO_HANDOVER}`, cited) : reply(kind, body, cited));
+  const none = () => (refund ? reply('handover', HANDOVER) : reply('notfound', NOT_FOUND));
   if (price && items.length && found.length) {
-    const priced = found.filter((c) => c.l.amount);
-    if (!priced.length) return finish('answer', noPrice(found[0].l.text), [found[0].i]);
-    found = priced;
+    // A price comes only from a line that holds the asked words the text holds ("dry clothes" finds "Dry 15 min RM 2"; "iced
+    // coffee" takes neither "Kopi O" nor "Iced lemon tea"), and never from a line that matches worse than one without a price.
+    const held = items.filter((k) => df(k)).reduce((s, k) => s + weight.get(k), 0);
+    const covers = (c) => c.has >= 0.75 * held;
+    const best = Math.max(...found.map((c) => c.matched));
+    const withPrice = found.filter((c) => covers(c) && c.matched >= best - 1e-9 && priced(c.i));
+    if (!withPrice.length) {
+      const top = found.filter(covers).sort((a, b) => b.matched - a.matched || a.i - b.i)[0];
+      if (!top) return none();
+      if (!partner[top.i]?.answers) return finish('answer', noPrice(top.l.text), [top.i]);
+      found = [top];
+    } else found = withPrice;
   }
-  if (!found.length) return refund ? reply('handover', HANDOVER) : reply('notfound', NOT_FOUND);
-  // "What are your opening hours?" may need a line per day; anything else quotes at most three lines.
+  if (!found.length) return none();
+  // "What are your opening hours?" may need a line per day; anything else quotes at most three lines (and their partners).
   const most = hours && !items.length ? 7 : 3;
-  const picked = found.filter((c) => c.score >= 0.8 * found[0].score).slice(0, most);
-  return finish('answer', [FROM, ...picked.map((c) => `“${c.l.text}”`)].join('\n'), picked.map((c) => c.i));
+  const cited = [];
+  for (const c of found.filter((f) => f.score >= 0.8 * found[0].score).slice(0, most)) {
+    const p = partner[c.i];
+    for (const i of p ? (p.after ? [c.i, p.at] : [p.at, c.i]) : [c.i]) if (!cited.includes(i)) cited.push(i);
+  }
+  const shown = cited.slice(0, 7);
+  return finish('answer', [FROM, ...shown.map((i) => `“${lines[i].text}”`)].join('\n'), shown);
 }

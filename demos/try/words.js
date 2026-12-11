@@ -12,6 +12,8 @@ export const STOP = new Set([
   'yang', 'yg', 'ini', 'itu', 'boleh', 'nak', 'mahu', 'hendak', 'apa', 'bila', 'macam', 'dengan', 'dgn', 'dari', 'daripada', 'pada',
   'kepada', 'la', 'lah', 'kah', 'ka', 'ni', 'tu', 'guna', 'pakai', 'hari', 'dah', 'sudah', 'belum', 'je', 'jer', 'sahaja', 'saja',
   'juga', 'pun', 'balik', 'tolong', 'sila', 'leh', 'ah', 'ya', 'kat',
+  // Texting: "address pls", "buka x?" ("open or not?"), "kt" for kat.
+  'pls', 'plz', 'bro', 'sis', 'kak', 'bang', 'x', 'kt',
 ]);
 
 // A question made only of these (and stop words) is small talk: it gets the prompt.
@@ -39,11 +41,13 @@ const ALL_DAYS = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'];
 // Synonym groups: each word or phrase maps to one key, or to several ("weekend" is Saturday and Sunday).
 // "halal" is its own word: pork-free is a different claim, so it is never grouped with it.
 export const GROUPS = [
-  ['price', ['price', 'prices', 'pricing', 'cost', 'costs', 'how much', 'berapa', 'harga', 'rm', 'fee', 'fees', 'charge', 'charges',
-    'caj', 'yuran', 'rate', 'rates', 'kos', 'ringgit']],
+  ['price', ['price', 'prices', 'pricing', 'cost', 'costs', 'how much', 'berapa', 'brp', 'harga', 'hrg', 'rm', 'fee', 'fees', 'charge',
+    'charges', 'caj', 'yuran', 'rate', 'rates', 'kos', 'ringgit']],
+  // "Today" and "tomorrow" ask about opening hours, not about a thing: "open today?" gets the hours lines.
   ['hours', ['open', 'opens', 'opening', 'buka', 'bukak', 'dibuka', 'close', 'closes', 'closed', 'closing', 'tutup', 'ditutup', 'hours',
-    'hour', 'jam', 'waktu', 'pukul', 'time', 'what time', 'operating', 'operation']],
-  ['where', ['where', 'mana', 'address', 'alamat', 'location', 'located', 'lokasi', 'near', 'nearby', 'dekat', 'direction', 'directions',
+    'hour', 'jam', 'waktu', 'pukul', 'pkl', 'time', 'what time', 'operating', 'operation', 'today', 'hari ini', 'tonight', 'malam ini',
+    'tomorrow', 'esok', 'besok']],
+  ['where', ['where', 'mana', 'mn', 'address', 'alamat', 'location', 'located', 'lokasi', 'near', 'nearby', 'dekat', 'direction', 'directions',
     'map', 'find you', 'landmark']],
   ['parking', ['park', 'parking', 'car park', 'letak kereta', 'tempat letak kereta', 'parkir']],
   ['delivery', ['deliver', 'delivers', 'delivery', 'deliveries', 'hantar', 'penghantaran', 'shipping', 'ship', 'postage', 'courier',
@@ -52,8 +56,6 @@ export const GROUPS = [
     'janji temu', 'slot']],
   ['pay', ['pay', 'paying', 'payment', 'payments', 'bayar', 'bayaran', 'pembayaran', 'card', 'cards', 'kad', 'cash', 'tunai', 'e wallet',
     'ewallet', 'duitnow', 'transfer', 'online banking', 'qr', 'tng', 'touch n go']],
-  ['today', ['today', 'hari ini', 'tonight', 'malam ini']],
-  ['tomorrow', ['tomorrow', 'esok', 'besok']],
   ['holiday', ['holiday', 'holidays', 'public holiday', 'public holidays', 'cuti', 'cuti umum']],
   [['d5', 'd6'], ['weekend', 'weekends', 'hujung minggu']],
   [ALL_DAYS, ['daily', 'everyday', 'every day', 'setiap hari', 'tiap hari']],
@@ -63,6 +65,11 @@ export const GROUPS = [
   ['change', ['change', 'changes', 'tukar', 'replace', 'ganti']],
   ['coffee', ['coffee', 'kopi']],
   ['tea', ['tea', 'teh']],
+  ['iced', ['iced', 'ice', 'ais', 'peng']],
+  ['pork', ['pork', 'babi', 'khinzir']],
+  ['pickup', ['pickup', 'pick up', 'self pickup', 'self collect', 'collect', 'collection', 'ambil']],
+  ['class', ['class', 'classes', 'kelas']],
+  ['service', ['service', 'services', 'servicing', 'servis']],
   ['egg', ['egg', 'eggs', 'telur']],
   ['chicken', ['chicken', 'ayam']],
   ['rice', ['rice', 'nasi']],
@@ -74,15 +81,23 @@ export const GROUPS = [
 ];
 
 // Medical and legal questions always go to a person, before the text is searched.
+// They run on the question with every non-letter turned into one space. "Ubat gigi" is toothpaste, "pain au chocolat" a pastry,
+// a "diagnostic scan" a workshop job and a badminton or food court a place, so those stay ordinary questions.
 export const MEDICAL_LEGAL = [
-  /\bmedicine/, /\bmedication/, /\bubat/, /\bpainkiller/, /\bantibiotic/, /\bdiagnos/, /\bsymptom/, /\bhurt/, /\bpains?\b/, /\bpainful\b/,
-  /\bsakit\b/, /\bngilu\b/, /\bbleed/, /\bberdarah\b/, /\bswollen\b/, /\bswell/, /\bbengkak\b/, /\ballerg/, /\balahan\b/, /\bpregnan/,
-  /\bhamil\b/, /\bmengandung\b/, /\bdose\b/, /\bdos\b/, /\bprescri/, /\binfect/, /\bfever\b/, /\bdemam\b/, /\bsick\b/,
-  /\bsue\b/, /\bsuing\b/, /\bsaman\b/, /\blawyer/, /\bpeguam\b/, /\blegal\b/, /\bcourt\b/, /\bmahkamah\b/,
+  /\bmedicine/, /\bmedication/, /\bubat\b(?! gigi\b)/, /\bpainkiller/, /\bantibiotic/, /\bsymptom/, /\bhurt/,
+  /\bpains?\b(?! au\b)/, /\bpainful\b/, /\bsakit\b/, /\bngilu\b/, /\bbleed/, /\bberdarah\b/, /\bswollen\b/, /\bswell/, /\bbengkak\b/,
+  /\ballerg/, /\balahan\b/, /\bpregnan/, /\bhamil\b/, /\bmengandung\b/, /\bdose\b/, /\bdos\b/, /\bprescri/, /\binfect/, /\bfever\b/,
+  /\bdemam\b/, /\bsick\b/, /\bsue\b/, /\bsuing\b/, /\bsaman\b/, /\blawyer/, /\bpeguam\b/, /\blegal\b/, /\b(to|in) court\b(?! \d)/,
+  /\bcourt (case|order|action|summons)\b/, /\bmahkamah\b/,
 ];
-// "Is it safe" is medical only next to a health word ("selamat pagi" is a greeting; "safe to park" is not medical).
-export const SAFE = /\b(safe|safely|selamat)\b/;
-export const HEALTH = /\b(pregnan\w*|hamil|child|children|kids?|baby|babies|bayi|anak|allerg\w*|alahan|eat|eating|drink|drinking|makan|minum|tooth|teeth|gigi|skin|kulit|health\w*|kesihatan|medical|perubatan)\b/;
+// "Diagnose" is medical unless the question is about a machine ("can you diagnose my engine?").
+export const DIAGNOSE = /\bdiagnos(e|ed|es|is|ing)\b/;
+export const MACHINE = /\b(engine|enjin|car|cars|kereta|motor|motorbike|motosikal|aircond|aircon|gearbox|brakes?|computer|laptop|phone|telefon|machine|mesin|printer|tv)\b/;
+// "Is it safe" is medical only within four words of a health word ("safe to park" is not medical), and "selamat" before
+// pagi, petang, datang and the like is a greeting.
+export const SAFE_WORD = /^(safe|safely|selamat)$/;
+export const SELAMAT_GREETING = /^(pagi|petang|malam|siang|tengahari|datang|hari|tinggal|jalan|sejahtera|menjamu|pengantin)$/;
+export const HEALTH_WORD = /^(pregnan\w*|hamil|child|children|kids?|baby|babies|bayi|anak|allerg\w*|alahan|eat|eating|drink|drinking|makan|makanan|minum|tooth|teeth|gigi|skin|kulit|health\w*|kesihatan|medical|perubatan)$/;
 
 // Refunds, complaints and emergencies: the text is searched as usual, and a person is told as well.
 export const REFUND = [

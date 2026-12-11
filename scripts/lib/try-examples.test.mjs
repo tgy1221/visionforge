@@ -84,7 +84,7 @@ test('each example question gets the line the owner would expect', () => {
       const firstLine = lines[r.lines[0]].text;
       if (want.noPrice) {
         assert.equal(r.kind, 'answer', at);
-        assert.match(r.text, /^Your text mentions “.*” but gives no price\.$/, at);
+        assert.match(r.text, /^Your text mentions “.*” but I can.t find its price\.$/, at);
         assert.match(firstLine.toLowerCase(), new RegExp(want.noPrice), at);
       } else if (want.refund) {
         assert.equal(r.kind, 'handover', at);
@@ -125,4 +125,19 @@ test('Where are you? quotes the address line first', () => {
   for (const id of ['cafe', 'clinic', 'workshop', 'tuition']) {
     assert.match(quoted(answer(byId[id].text, 'Where are you?'))[0], /^Address:/, id);
   }
+});
+
+test('the café never answers an iced drink with a hot one\'s price', () => {
+  const cafe = EXAMPLES.find((e) => e.id === 'cafe').text;
+  for (const q of ['berapa kopi o ais?', 'how much is iced coffee?']) assert.equal(answer(cafe, q).kind, 'notfound', q);
+  assert.equal(answer(cafe, 'how much is iced teh tarik?').kind, 'answer');
+});
+
+test('everyday Malay and English words find the example lines', () => {
+  const ex = (id) => EXAMPLES.find((e) => e.id === id).text;
+  const top = (id, q) => splitLines(ex(id))[answer(ex(id), q).lines[0]]?.text;
+  assert.equal(top('cafe', 'ada babi?'), 'Our kitchen is pork-free: no pork, no lard.');
+  assert.equal(top('baker', 'what time can I pick up?'), 'Pickup from our home in Taman Contoh, 10am to 7pm.');
+  assert.equal(top('workshop', 'berapa servis minor?'), '- Minor service: RM 170 to 210');
+  assert.equal(top('tuition', 'ada kelas hari sabtu?'), '- Saturday 9am to 1pm');
 });
