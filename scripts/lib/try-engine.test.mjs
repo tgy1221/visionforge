@@ -553,3 +553,20 @@ test('R2-F3: a price table\'s column header ("Harga (Sedan / MPV / SUV)") heads 
   assert.deepEqual(quoted(answer(t, 'ceramic coating price')), ['Ceramic coating (9H)\tfrom RM800'], 'a one-price row is read without the columns');
   assert.equal(splitLines(t).find((l) => l.text.startsWith('Harga (')).isHeading, true);
 });
+
+test('R2: school levels read as ranges and shorthand ("Std 4-6" holds Std 5, "F1-F3" holds Form 2, darjah = Std, tingkatan = Form)', () => {
+  const t = 'Pusat Tuisyen Contoh\nStd 1-3 : RM 60 per subject\nStd 4-6 : RM 70 per subject\nForm 1-3 : RM 90 per subject\nForm 4-5 : RM 110 per subject\nMon | Math F4 | 8.00-10.00pm\nTue | Science F1-F3 | 7.30-9.30pm';
+  const cases = [
+    ['std 5 fee how much', 'Std 4-6 : RM 70 per subject'],
+    ['darjah 5 berapa', 'Std 4-6 : RM 70 per subject'],
+    ['anak saya darjah 5, yuran berapa?', 'Std 4-6 : RM 70 per subject'],
+    ['五年级多少钱', 'Std 4-6 : RM 70 per subject'],
+    ['form 2 how much?', 'Form 1-3 : RM 90 per subject'],
+    ['tingkatan 4 yuran?', 'Form 4-5 : RM 110 per subject'],
+    ['math form 4 bila?', 'Mon | Math F4 | 8.00-10.00pm'],
+    ['form 2 science what time', 'Tue | Science F1-F3 | 7.30-9.30pm'],
+  ];
+  for (const [q, want] of cases) assert.equal(first(t, q), want, q);
+  // A level the text does not teach gets no other level's fee.
+  assert.equal(answer(t, 'form 6 fee?').kind, 'notfound');
+});

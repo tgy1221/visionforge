@@ -79,10 +79,27 @@ const RANGE = new RegExp(`\\b(${DAY_ALT})\\b\\.?\\s*(?:${RANGE_WORDS.map((w) => 
 
 const norm = (s) => String(s ?? '').normalize('NFKC').toLowerCase();
 
+// School levels as owners write them: "Std 4-6", "Year 1 to 6", "darjah 5", "Form 4 and 5", "F1-F3", "tingkatan 4", "五年级".
+// Each becomes one token per level ("#std5", "#form2"), so "Std 4-6" holds Std 5 and the bare numbers are not sizes.
+const STD_WORD = '(?:std|standard|darjah|tahun|year|yr)';
+const FORM_WORD = '(?:form|tingkatan|ting|f)';
+const levelRange = (word) => new RegExp(`\\b${word}\\s?\\.?\\s?([1-6])\\b(?:\\s?(?:-|–|—|to|hingga|sampai|ke|&|and|dan|/)\\s?(?:${word}\\s?\\.?\\s?)?([1-6])\\b)?`, 'g');
+const LEVELS = [['std', levelRange(STD_WORD)], ['form', levelRange(FORM_WORD)]];
+const HAN_GRADE = /([一二三四五六])年级/g;
+const HAN_DIGIT = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6 };
+
 /** Words, numbers and pairs of Chinese characters, with phrases swapped for their tokens. A size written 8" reads as "8 inch". */
 function tokens(lower) {
-  const spaced = lower.replace(/(\d)\s?["“”″]/g, '$1 inch ').replace(/(\p{Script=Han}+)/gu, ' $1 ');
   const out = [];
+  let text = lower.replace(/(\d)\s?["“”″]/g, '$1 inch ').replace(HAN_GRADE, (m, d) => { out.push(`#std${HAN_DIGIT[d]}`); return ' '; });
+  for (const [kind, re] of LEVELS) {
+    text = text.replace(re, (m, a, b) => {
+      const [from, to] = [Number(a), Number(b ?? a)].sort((x, y) => x - y);
+      for (let n = from; n <= to; n++) out.push(`#${kind}${n}`);
+      return ' ';
+    });
+  }
+  const spaced = text.replace(/(\p{Script=Han}+)/gu, ' $1 ');
   for (const m of spaced.matchAll(/(\p{Script=Han}+)|([\p{L}\p{M}]+)|(\d+(?:[.,]\d+)?)/gu)) {
     if (m[1]) {
       if (m[1].length === 1) out.push(m[1]);
@@ -295,10 +312,10 @@ export function answer(text, question) {
   const finish = (kind, body, cited) => (refund ? reply('handover', `${body}\n${ALSO_HANDOVER}`, cited) : reply(kind, body, cited));
   const none = () => (refund ? reply('handover', HANDOVER) : reply('notfound', NOT_FOUND));
   // A size, model or amount the text never names ("3kg", "s23", "beli 4") means that kind has no price here: never another kind's.
-  if (price && items.some((k) => /^\d+([.,]\d+)?$/.test(k) && !df(k))) return none();
+  if (price && items.some((k) => /^(\d+([.,]\d+)?|#.*)$/.test(k) && !df(k))) return none();
   // And whatever is asked, a size in the question must be on the line quoted: "cake 6 inch how many pax?" is not the 4 inch bento.
   const ages = new Set([...flat.matchAll(AGE_SPAN)].map((m) => m[1]));
-  const sizes = items.filter((k) => /^\d+([.,]\d+)?$/.test(k) && !ages.has(k));
+  const sizes = items.filter((k) => /^(\d+([.,]\d+)?|#.*)$/.test(k) && !ages.has(k));
   if (sizes.length) found = found.filter((c) => sizes.every((k) => c.l.own.has(k) || c.l.inherited.has(k)));
   const held = items.filter((k) => df(k)).reduce((s, k) => s + weight.get(k), 0);
   const covers = (c) => c.has >= 0.75 * held;
