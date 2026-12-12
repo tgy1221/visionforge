@@ -215,6 +215,13 @@ const CLINICAL_RE = new RegExp(
     '|.*\\bhow (painful|sakit)\\b' +
     `|.*\\b(${TREATMENT})\\b[^.?!,]*\\b(hurt|hurts|painful|sakit)\\b)`,
 );
+// Safe / side effects / suitable / medicines are for the dentists too, but only when the question names something dental
+// ("is the car park safe?" and "selamat pagi" are not), as in the clinic page's chat.
+const SAFETY_RE = new RegExp(
+  '^(?=.*\\b(safe|side effects?|suitable|selamat(?! (pagi|petang|tengah|malam|siang|datang))|panadol|paracetamol|painkillers?|' +
+    'antibiotics?|medicines?|medication|ubat)\\b)' +
+    '(?=.*\\b(whiten(ing)?|fillings?|clean(ing)?|scaling|check-?up|tooth|teeth|gum|gums|gigi|gusi|braces|x-?rays?|tampal|putih)\\b)',
+);
 const withWhom = (ctx) => (ctx.dentist === 'any' ? 'the first free dentist' : ctx.dentistLabel);
 
 const CLINIC_PRICE_TEXT = 'Prices depend on what the dentist finds; they tell you the price before any treatment. Would you like to book a check-up?';
@@ -246,6 +253,8 @@ const clinic = {
     // so "can you help, my tooth hurts" is still pain.
     { id: 'clinical', keys: [], re: CLINICAL_RE },
     { id: 'pain', keys: ['pain', 'toothache', 'sakit', 'emergency', 'urgent', 'bleed', 'berdarah', 'swollen', 'bengkak', 'hurt'] },
+    // After pain: "my gum is bleeding, is it safe?" is pain.
+    { id: 'clinical', keys: [], re: SAFETY_RE },
     { id: 'person', keys: PERSON_KEYS },
     LOCATION_NEAR,
     TRAFFIC,

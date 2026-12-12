@@ -587,3 +587,18 @@ test('clinic: "what do you charge" / "murah tak" get the price answer (no RM, of
     assert.equal(step(clinic, start(clinic, MON_9AM), { text: q }, MON_9AM).chat.person, true, q);
   }
 });
+
+test('clinic: safety and medicine questions go to a person, like the clinic page chat', () => {
+  for (const q of ['is whitening safe?', 'any side effects from scaling?', 'is it suitable for my teeth', 'can I take panadol after a filling?', 'ubat apa untuk gusi bengkak?']) {
+    const { chat, said } = step(clinic, start(clinic, MON_9AM), { text: q }, MON_9AM);
+    assert.equal(chat.person, true, q);
+    assert.doesNotMatch(said[0].text, /RM\s?\d/, q);
+  }
+  for (const q of ['is whitening safe?', 'can I take panadol after a filling?']) {
+    assert.match(step(clinic, start(clinic, MON_9AM), { text: q }, MON_9AM).said[0].text, /^Our dentists can answer that/, q);
+  }
+  // Safety words alone, with nothing dental, are not a question for the dentists.
+  for (const q of ['is the car park safe?', 'selamat pagi', 'is it safe to park outside?']) {
+    assert.doesNotMatch(step(clinic, start(clinic, MON_9AM), { text: q }, MON_9AM).said[0].text, /^Our dentists can answer that/, q);
+  }
+});
