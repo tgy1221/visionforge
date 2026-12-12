@@ -218,6 +218,9 @@ const CLINICAL_RE = new RegExp(
 const withWhom = (ctx) => (ctx.dentist === 'any' ? 'the first free dentist' : ctx.dentistLabel);
 
 const CLINIC_PRICE_TEXT = 'Prices depend on what the dentist finds; they tell you the price before any treatment. Would you like to book a check-up?';
+// Price questions ("what do you charge", "murah tak"): no RM figure, ever (pinned rule for clinic bots).
+const CLINIC_PRICE_ASK =
+  'Prices depend on the treatment, and the dentist confirms the price at your check-up, before any treatment. Would you like to book a check-up, or see our services?';
 const clinic = {
   id: 'clinic',
   name: 'Klinik Gigi Contoh',
@@ -249,10 +252,15 @@ const clinic = {
     { id: 'book', keys: ['book', 'appointment', 'temujanji', 'slot', 'reserve', 'schedule', 'tempah', 'visit'] },
     { id: 'hours', keys: HOURS_KEYS },
     { id: 'where', keys: WHERE_KEYS },
+    // After pain and clinical, so "my tooth hurts, how much?" still goes to a person.
+    {
+      id: 'price',
+      keys: ['price', 'cost', 'how much', 'berapa', 'harga', 'fee', 'charge', 'rate', 'quote', 'kos', 'murah', 'mahal', 'expensive', 'cheap'],
+    },
     {
       id: 'services',
-      keys: ['service', 'price', 'cost', 'how much', 'berapa', 'harga', 'fee', 'check', 'clean', 'scaling', 'filling',
-        'tampal', 'whiten', 'putih', 'child', 'kid', 'anak', 'dentist', 'doktor', 'doctor'],
+      keys: ['service', 'check', 'clean', 'scaling', 'filling', 'tampal', 'whiten', 'putih', 'child', 'kid', 'anak', 'dentist', 'doktor',
+        'doctor'],
     },
     { id: 'greet', keys: GREET_KEYS },
   ],
@@ -260,6 +268,7 @@ const clinic = {
     clinical: { text: CLINICAL_TEXT, person: true },
     traffic: TRAFFIC_ANSWER,
     pain: { text: PAIN_TEXT, person: true },
+    price: CLINIC_PRICE_ASK,
     services: `${CLINIC_SERVICES.map((x) => x.name).join(' · ')}. Our dentists: ${DENTISTS.map((d) => `${d.name} (${d.does})`).join(', ')}. ${CLINIC_PRICE_TEXT}`,
     hours: "We're open Monday to Saturday, 9am to 6pm, and closed on Sundays and public holidays.",
     where: WHERE_TEXT,

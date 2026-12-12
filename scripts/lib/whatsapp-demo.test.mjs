@@ -568,3 +568,22 @@ test('a typed number at the opening menu picks that menu option', () => {
     assert.equal(chatTag(step(biz, start(biz, MON_9AM), { text: '99' }, MON_9AM).chat), 'person', biz.id);
   }
 });
+
+test('clinic: "what do you charge" / "murah tak" get the price answer (no RM, offer to book), not the hand-over', () => {
+  for (const q of ['what do you charge', 'what do you charge?', 'murah tak', 'mahal tak?', 'is it expensive?', 'any charges?', 'rates?', 'kos berapa']) {
+    assert.equal(matchIntent(clinic, q), 'price', q);
+    const { chat, said } = step(clinic, start(clinic, MON_9AM), { text: q }, MON_9AM);
+    const t = said[0].text;
+    assert.doesNotMatch(t, /RM\s?\d/, q);
+    assert.match(t, /^Prices depend on the treatment/, q);
+    assert.match(t, /confirms the price at your check-up, before any treatment/, q);
+    assert.match(t, /book a check-up/i, q);
+    assert.equal(chat.person, false, `${q}: no hand-over`);
+    assert.ok(chat.choices.some((c) => c.id === 'book') && chat.choices.some((c) => c.id === 'services'), `${q}: Book and Services buttons`);
+  }
+  for (const q of ['how much is whitening', 'berapa harga cuci gigi', 'price for fillings', 'whitening cost']) assert.equal(matchIntent(clinic, q), 'price', q);
+  // Medical questions still go to a person.
+  for (const q of ['does whitening hurt?', 'my tooth hurts, how much to fix?', 'sakit gigi, berapa harga?']) {
+    assert.equal(step(clinic, start(clinic, MON_9AM), { text: q }, MON_9AM).chat.person, true, q);
+  }
+});
