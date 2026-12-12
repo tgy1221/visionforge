@@ -90,14 +90,17 @@ export const NEAR = new Set(['near', 'nearby', 'dekat']);
 
 // Medical and legal questions always go to a person, before the text is searched.
 // They run on the question with every non-letter turned into one space. "Ubat gigi" is toothpaste, "pain au chocolat" a pastry,
-// a "pain relief massage" a service on a price list, a "diagnostic scan" a workshop job and a badminton or food court a place,
-// so those stay ordinary questions.
+// a "pain relief massage" a service on a price list, a "pregnancy test kit" or a "blood pressure monitor" a product, a
+// "diagnostic scan" a workshop job and a badminton or food court a place, so those stay ordinary questions.
 export const MEDICAL_LEGAL = [
   /\bmedicine/, /\bmedication/, /\bubat\b(?! gigi\b)/, /\bpainkiller/, /\bantibiotic/, /\bsymptom/, /\bhurt/,
   /\bpains?\b(?! au\b| relief massages?\b)/, /\bpainful\b/, /\bsakit\b/, /\bngilu\b/, /\bbleed/, /\bberdarah\b/, /\bswollen\b/, /\bswell/, /\bbengkak\b/,
-  /\ballerg/, /\balahan\b/, /\bpregnan/, /\bhamil\b/, /\bmengandung\b/, /\bdose\b/, /\bdos\b/, /\bprescri/, /\binfect/, /\bfever\b/,
+  /\ballerg/, /\balahan\b/, /\bpregnan(?!cy test (kits?|strips?)\b)/, /\bhamil\b/, /\bmengandung\b/, /\bdose\b/, /\bdos\b/, /\bprescri/, /\binfect/, /\bfever\b/,
   /\bdemam\b/, /\bsick\b/, /\bsue\b/, /\bsuing\b/, /\bsaman\b/, /\blawyer/, /\bpeguam\b/, /\blegal\b/, /\b(to|in) court\b(?! \d)/,
   /\bcourt (case|order|action|summons)\b/, /\bmahkamah\b/,
+  // A reading ("my blood pressure 150/95") goes to a person; a check or a monitor for sale does not.
+  /(?<!\b(check|cek|semak|ukur|periksa|free)( my)? )\bblood (pressure|sugar)\b(?! (monitors?|machines?|meters?|sets?|checks?|tests?)\b)/,
+  /(?<!\b(mesin|alat|meter|cek|check|semak|ukur|periksa) )\btekanan darah\b/, /\bdarah tinggi\b/,
 ];
 // "Diagnose" is medical unless the question is about a machine ("can you diagnose my engine?").
 export const DIAGNOSE = /\bdiagnos(e|ed|es|is|ing)\b/;

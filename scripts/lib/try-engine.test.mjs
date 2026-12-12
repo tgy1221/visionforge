@@ -371,3 +371,14 @@ test('R2-F12: damage claims and complaints in Malay go to a person; a breakdown 
     assert.notEqual(answer(wash, q).kind, 'handover', q);
   }
 });
+
+test('R2: a pregnancy test kit or a blood pressure monitor is a product; a blood pressure reading goes to a person', () => {
+  const t = 'Farmasi Contoh\n- Ujian kehamilan (pregnancy test kit) dari RM6.90\n- Blood pressure monitor RM150\nAhli farmasi berdaftar sentiasa ada.';
+  assert.equal(first(t, 'pregnancy test kit brp?'), '- Ujian kehamilan (pregnancy test kit) dari RM6.90');
+  assert.equal(first(t, 'blood pressure monitor how much?'), '- Blood pressure monitor RM150');
+  for (const q of ['cek tekanan darah free ke?', 'free blood pressure check?', 'check blood pressure here?']) assert.notEqual(answer(t, q).kind, 'handover', q);
+  for (const q of ['my blood pressure 150/95 is it high?', 'darah tinggi boleh makan apa?', 'tekanan darah saya 160, bahaya?',
+    'I am pregnant, can I take this?', 'pregnancy test positive, what now?']) {
+    assert.deepEqual(answer(t, q), { kind: 'handover', text: HANDOVER, lines: [] }, q);
+  }
+});
