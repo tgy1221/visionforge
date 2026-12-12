@@ -542,3 +542,14 @@ test('R2-F4: short Malay trade words from the visitor runs (gigi, tampal, gigi b
   // A 10-inch cake the text never names gets no 6- or 8-inch price.
   assert.equal(answer(cakes, 'how much 10 inch chocolate moist?').kind, 'notfound');
 });
+
+test('R2-F3: a price table\'s column header ("Harga (Sedan / MPV / SUV)") heads the rows and is quoted with them', () => {
+  const t = 'CAR WASH CONTOH\nHand wash & detailing\n\nHarga (Sedan / MPV / SUV)\nBasic wash (luar sahaja)\tRM12\tRM15\tRM18\nWash + vacuum\tRM18\tRM22\tRM25\nWash + wax\tRM35\tRM40\tRM45\nCeramic coating (9H)\tfrom RM800\n\nMotosikal wash RM5 je!';
+  for (const [q, row] of [['wash + vacuum sedan brp?', 'Wash + vacuum\tRM18\tRM22\tRM25'], ['basic wash for MPV how much?', 'Basic wash (luar sahaja)\tRM12\tRM15\tRM18']]) {
+    assert.deepEqual(quoted(answer(t, q)), ['Harga (Sedan / MPV / SUV)', row], q);
+  }
+  assert.ok(quoted(answer(t, 'SUV wax how much')).includes('Wash + wax\tRM35\tRM40\tRM45'));
+  assert.deepEqual(quoted(answer(t, 'motor wash berapa?')), ['Motosikal wash RM5 je!']);
+  assert.deepEqual(quoted(answer(t, 'ceramic coating price')), ['Ceramic coating (9H)\tfrom RM800'], 'a one-price row is read without the columns');
+  assert.equal(splitLines(t).find((l) => l.text.startsWith('Harga (')).isHeading, true);
+});

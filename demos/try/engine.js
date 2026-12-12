@@ -128,13 +128,22 @@ function capsLabel(raw, p) {
   return !CAPS_FACT_KEYS.some((k) => keys.has(k));
 }
 
+// A price table's column header: "Harga (Sedan / MPV / SUV)" over rows that each carry two or more amounts.
+const AMOUNTS = /(^|[^a-z])(rm|\$)\s?\d/gi;
+function columnHeader(raw, p) {
+  const t = raw[p].trim();
+  if (/\d/.test(t) || t.split(/[/|]/).length < 3 || !raw[p + 1]?.trim()) return false;
+  return (raw[p + 1].match(AMOUNTS) ?? []).length >= 2;
+}
+
 /** One entry per non-empty line, with the heading it sits under. */
 export function splitLines(text) {
   const raw = String(text ?? '').split(/\r?\n/);
+  const columns = raw.map((l, p) => Boolean(l.trim()) && !LIST.test(l) && l.trim().length <= 40 && columnHeader(raw, p));
   const isHead = raw.map((l, p) => {
     const t = l.trim();
     if (!t || LIST.test(l) || t.length > 40) return false;
-    return t.endsWith(':') || (!/\d/.test(t) && Boolean(raw[p + 1]?.trim()) && LIST.test(raw[p + 1])) || capsLabel(raw, p);
+    return t.endsWith(':') || (!/\d/.test(t) && Boolean(raw[p + 1]?.trim()) && LIST.test(raw[p + 1])) || capsLabel(raw, p) || columns[p];
   });
   const heading = raw.map(() => null);
   raw.forEach((l, p) => {
@@ -143,7 +152,7 @@ export function splitLines(text) {
     const listMode = LIST.test(raw[p + 1] ?? '');
     for (let q = p + 1; q < raw.length && raw[q].trim() && !isHead[q] && (!listMode || LIST.test(raw[q])); q++) heading[q] = name;
   });
-  return raw.flatMap((l, p) => (l.trim() ? [{ text: l.trim(), heading: heading[p], isHeading: isHead[p] }] : []));
+  return raw.flatMap((l, p) => (l.trim() ? [{ text: l.trim(), heading: heading[p], isHeading: isHead[p], ...(columns[p] ? { columns: true } : {}) }] : []));
 }
 
 /** The first 20,000 characters, then the first 400 non-empty lines. */
@@ -253,6 +262,8 @@ export function answer(text, question) {
     if (!l.amount && next && AMOUNT_ONLY.test(next.text)) return { at: i + 1, after: true };
     if (prev && AMOUNT_ONLY.test(l.text) && !prev.amount && !prev.isHeading) return { at: i - 1, after: false };
     if (!l.amount && l.headAt !== null && lines[l.headAt].amount) return { at: l.headAt, after: false };
+    // A row of a price table is read with its column header ("Harga (Sedan / MPV / SUV)").
+    if (l.headAt !== null && lines[l.headAt].columns && (l.text.match(AMOUNTS) ?? []).length >= 2) return { at: l.headAt, after: false };
     return null;
   });
   const priced = (i) => lines[i].amount || Boolean(partner[i] && lines[partner[i].at].amount);
