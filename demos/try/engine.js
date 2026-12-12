@@ -3,6 +3,7 @@
 // engine could replace it.
 import {
   STOP, GREETINGS, DAYS, RANGE_WORDS, EVERY_DAY, GROUPS, MEDICAL_LEGAL, DIAGNOSE, MACHINE, SAFE_WORD, SELAMAT_GREETING, HEALTH_WORD, REFUND, TRAFFIC,
+  NEAR,
 } from './words.js';
 
 export const LIMITS = { chars: 20000, lines: 400 };
@@ -150,7 +151,8 @@ function analyse(text) {
   const lines = splitLines(text).map((l, i) => {
     if (l.isHeading) head = i;
     const lower = norm(l.text);
-    const own = keysOf(tokens(lower));
+    const toks = tokens(lower);
+    const own = keysOf(toks);
     for (const d of rangeDays(lower)) own.add(d);
     const inherited = new Set([...(l.heading ? keysOf(tokens(norm(l.heading))) : [])].filter((k) => !own.has(k)));
     // "Open 9 - 6": the range is the hours, not a price.
@@ -158,6 +160,8 @@ function analyse(text) {
     const address = ADDRESS.test(lower);
     return {
       ...l, own, inherited, address, headAt: l.heading ? head : null,
+      // Says where the business is ("Address:", "Location:"), not only "nearby areas".
+      place: own.has('where') && keysOf(toks.filter((t) => !NEAR.has(t))).has('where'),
       amount: MONEY.test(plain) || trailingAmount(plain, address),
       time: TIME.test(lower) || plain !== l.text || TIME_KEYS.some((k) => own.has(k)),
     };
@@ -219,7 +223,7 @@ export function answer(text, question) {
     const has = items.reduce((s, k) => s + (holds(k) ? weight.get(k) : 0), 0);
     // A line that says "Address:" beats one that only mentions a street; a "1.5 hours each" line is not opening hours.
     const bonus = (price && priced(i) ? 1.5 : 0) + (hours && l.time ? 1 : 0)
-      + (where && (l.address || l.own.has('where')) ? 1.5 + (l.own.has('where') ? 1 : 0) : 0);
+      + (where && (l.address || l.own.has('where')) ? 1.5 + (l.place ? 1 : 0) : 0);
     const ok = !l.isHeading && (items.length ? matched / total >= 0.5 : bonus > 0);
     return { i, l, ok, matched, has, score: matched + bonus };
   }).filter((c) => c.ok).sort((a, b) => b.score - a.score || a.i - b.i);

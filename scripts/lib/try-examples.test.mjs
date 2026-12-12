@@ -127,6 +127,15 @@ test('Where are you? quotes the address line first', () => {
   }
 });
 
+test('M3: the home baker\'s "Where are you?" puts where they are before the delivery line', () => {
+  for (const q of ['Where are you?', 'where are you located?', 'alamat?']) {
+    const said = quoted(answer(byId.baker.text, q));
+    assert.ok(said.length, q);
+    assert.doesNotMatch(said[0], /^Delivery/, q);
+    assert.match(said[0], /Taman Contoh/, q);
+  }
+});
+
 test('the café never answers an iced drink with a hot one\'s price', () => {
   const cafe = EXAMPLES.find((e) => e.id === 'cafe').text;
   for (const q of ['berapa kopi o ais?', 'how much is iced coffee?']) assert.equal(answer(cafe, q).kind, 'notfound', q);

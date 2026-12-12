@@ -80,6 +80,10 @@ export const GROUPS = [
   ...DAYS.map((names, i) => [`d${i}`, names]),
 ];
 
+// "Near" asks where in a question, but on a line it is often about other places ("delivery to nearby areas"), so a line
+// whose only where word is one of these counts as an address line, not one that says where the business is.
+export const NEAR = new Set(['near', 'nearby', 'dekat']);
+
 // Medical and legal questions always go to a person, before the text is searched.
 // They run on the question with every non-letter turned into one space. "Ubat gigi" is toothpaste, "pain au chocolat" a pastry,
 // a "diagnostic scan" a workshop job and a badminton or food court a place, so those stay ordinary questions.

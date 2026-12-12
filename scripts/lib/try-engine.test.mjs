@@ -282,6 +282,12 @@ test('M1: a number after a label word is not a price', () => {
   assert.ok(!quoted(answer(LAUNDRY, 'how much?')).includes('No 12 Jalan Contoh 7'));
 });
 
+test('M3: a "nearby areas" line does not outrank where the business is, and a "near the LRT" line is still found', () => {
+  const t = 'Kedai Contoh\nWe are at Lot 5, Taman Contoh\nDelivery to Taman Contoh and nearby areas: RM 5';
+  assert.equal(first(t, 'where are you?'), 'We are at Lot 5, Taman Contoh');
+  assert.equal(first('Kedai Contoh\nWe are near the LRT station\nCash only', 'where are you?'), 'We are near the LRT station');
+});
+
 test('Malaysian texting words: pls, kt mn, pkl brp, hrg', () => {
   for (const q of ['address pls', 'location pls', 'kt mn?']) assert.equal(first(MENU, q), 'Jalan Contoh 3, Taman Contoh', q);
   assert.ok(quoted(answer(MENU, 'pkl brp buka?')).includes('Open Mon, Wed–Fri 7.30am–6pm'));
