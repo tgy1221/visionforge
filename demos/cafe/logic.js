@@ -85,6 +85,16 @@ const seedOf = (now) => Math.floor(now.getTime() / 1000);
 
 export const orderNumber = (now) => `K-${pad(seedOf(now) % 10000, 4)}`;
 
+/**
+ * What the queue ticket's live region says: once on joining, once when the table is ready, nothing (null) on the
+ * countdown steps in between, so a screen reader does not repeat the ticket every few seconds.
+ */
+export function queueSaid(ahead, joining) {
+  if (ahead <= 0) return 'Your table is ready.';
+  if (!joining) return null;
+  return `You joined the queue: ${ahead} ${ahead === 1 ? 'group' : 'groups'} ahead, about ${ahead * 5} min. We will say when your table is ready.`;
+}
+
 export function queueTicket(now, party) {
   const s = seedOf(now) + party * 7919;
   const ahead = 1 + (s % 4);

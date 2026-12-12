@@ -723,3 +723,27 @@ test('ui.js: after a tray change focus lands on a button, never on the plain lis
   assert.match(tray, /trayFocusAfter\(/);
   assert.match(tray, /\$\('\.close', dialog\)/, 'an empty tray hands focus to Close');
 });
+
+test('queueSaid: the queue ticket speaks on joining and when the table is ready, not on every countdown step', async () => {
+  const { queueSaid } = await import('../../demos/cafe/logic.js');
+  assert.match(queueSaid(3, true), /^You joined the queue: 3 groups ahead, about 15 min\./);
+  assert.match(queueSaid(1, true), /1 group ahead, about 5 min/);
+  assert.equal(queueSaid(2, false), null);
+  assert.equal(queueSaid(1, false), null);
+  assert.equal(queueSaid(0, false), 'Your table is ready.');
+});
+
+test('page + ui.js: the 3-second countdown line is not in the live region; a spoken line changes only through queueSaid', () => {
+  const box = root.querySelector('#queue-ticket');
+  assert.equal(box.getAttribute('role'), 'status');
+  assert.equal(box.querySelector('[data-slot="line"]').getAttribute('aria-hidden'), 'true');
+  assert.ok(box.querySelector('.sr-only[data-slot="said"]'), 'a spoken line for screen readers');
+  const src = ui();
+  const q = src.slice(src.indexOf('// ---- Queue'), src.indexOf('// ---- Gift cards'));
+  const writes = [...q.matchAll(/\[data-slot="said"\][^;]*;/g)].map((m) => m[0]);
+  assert.ok(writes.length >= 1, 'the spoken line is written');
+  for (const w of writes) assert.match(w, /\.textContent = (queueSaid\(ahead, true\)|said);$/, w);
+  assert.match(q, /const said = queueSaid\(ahead, false\);\s*if \(said\)/, 'a silent step writes nothing');
+  assert.match(q, /queueSaid\(ahead, true\)/, 'on joining');
+  assert.match(q, /queueSaid\(ahead, false\)/, 'on each step, which is silent until ready');
+});

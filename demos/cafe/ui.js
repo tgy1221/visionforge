@@ -1,8 +1,8 @@
 // Kopi Contoh (made-up café): makes the static page interactive. No network, no storage of its own.
 import { HOURS, MENU, GIFT_AMOUNTS } from './data.js';
 import {
-  rm, filterMenu, cartAdd, cartTotal, trayFocusAfter, pickupTimes, pickupLabel, pickupOk, orderNumber, queueTicket, giftProblems,
-  giftCode, cateringMailto, isoDayMY, dateOk,
+  rm, filterMenu, cartAdd, cartTotal, trayFocusAfter, pickupTimes, pickupLabel, pickupOk, orderNumber, queueTicket, queueSaid,
+  giftProblems, giftCode, cateringMailto, isoDayMY, dateOk,
 } from './logic.js';
 import { myNow, openStatus } from '../open-now.js';
 import { initTags } from '../tags.js';
@@ -309,10 +309,14 @@ $('#queue-join').addEventListener('click', () => {
   let ahead = t.ahead;
   $('[data-slot="code"]', qTicket).textContent = t.code;
   $('[data-slot="line"]', qTicket).textContent = queueLine(ahead);
+  $('[data-slot="said"]', qTicket).textContent = queueSaid(ahead, true);
   qTicket.hidden = false;
+  // The visible line counts down (aria-hidden); the spoken line changes only when the table is ready.
   const tick = () => {
     ahead -= 1;
     $('[data-slot="line"]', qTicket).textContent = queueLine(ahead);
+    const said = queueSaid(ahead, false);
+    if (said) $('[data-slot="said"]', qTicket).textContent = said;
     if (ahead <= 0) clearInterval(queueTimer);
   };
   queueTimer = setInterval(tick, 3000);
