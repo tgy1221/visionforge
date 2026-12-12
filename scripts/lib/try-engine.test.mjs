@@ -299,6 +299,17 @@ test('M5: "how much is jam?" asks for the priced jam, while "jam berapa" stays a
   assert.equal(first('Kedai Contoh\nHomemade jam, ask us\nOpen 8am to 6pm', 'jam berapa buka?'), 'Open 8am to 6pm');
 });
 
+test('M8: "is whitening safe?" and other treatment safety questions hand over, even when a line says "safe"', () => {
+  const t = 'Klinik Gigi Contoh\nTeeth whitening: safe and gentle\nFillings and braces\nOpen 9am to 6pm\nParking: a safe car park behind the clinic';
+  for (const q of ['is whitening safe?', 'is teeth whitening safe?', 'whitening selamat ke?', 'are fillings safe?', 'are braces safe for kids?',
+    'is the treatment safe?', 'is the massage safe?', 'is the x-ray safe?']) {
+    assert.deepEqual(answer(t, q), { kind: 'handover', text: HANDOVER, lines: [] }, q);
+  }
+  for (const q of ['is parking safe?', 'is it safe to park here?', 'selamat pagi, ada whitening?', 'selamat petang, boleh buat filling?', 'how much is whitening?']) {
+    assert.notEqual(answer(t, q).kind, 'handover', q);
+  }
+});
+
 test('Malaysian texting words: pls, kt mn, pkl brp, hrg', () => {
   for (const q of ['address pls', 'location pls', 'kt mn?']) assert.equal(first(MENU, q), 'Jalan Contoh 3, Taman Contoh', q);
   assert.ok(quoted(answer(MENU, 'pkl brp buka?')).includes('Open Mon, Wed–Fri 7.30am–6pm'));

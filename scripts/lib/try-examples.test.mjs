@@ -155,6 +155,11 @@ test('M4: the workshop never answers an SUV question with the sedan price', () =
   assert.equal(quoted(answer(byId.tuition.text, 'form 4 maths?'))[0], '- Form 4 and 5 (SPM): RM 120');
 });
 
+test('M8: the clinic hands over "is whitening safe?"', () => {
+  assert.deepEqual(answer(byId.clinic.text, 'is whitening safe?'), { kind: 'handover', text: HANDOVER, lines: [] });
+  assert.notEqual(answer(byId.clinic.text, 'is parking safe?').kind, 'handover');
+});
+
 test('the café never answers an iced drink with a hot one\'s price', () => {
   const cafe = EXAMPLES.find((e) => e.id === 'cafe').text;
   for (const q of ['berapa kopi o ais?', 'how much is iced coffee?']) assert.equal(answer(cafe, q).kind, 'notfound', q);

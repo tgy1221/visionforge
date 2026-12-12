@@ -103,7 +103,15 @@ export const MACHINE = /\b(engine|enjin|car|cars|kereta|motor|motorbike|motosika
 // pagi, petang, datang and the like is a greeting.
 export const SAFE_WORD = /^(safe|safely|selamat)$/;
 export const SELAMAT_GREETING = /^(pagi|petang|malam|siang|tengahari|datang|hari|tinggal|jalan|sejahtera|menjamu|pengantin)$/;
-export const HEALTH_WORD = /^(pregnan\w*|hamil|child|children|kids?|baby|babies|bayi|anak|allerg\w*|alahan|eat|eating|drink|drinking|makan|makanan|minum|tooth|teeth|gigi|skin|kulit|health\w*|kesihatan|medical|perubatan)$/;
+// Treatments count as health words too: "is whitening safe?" is for a person to answer.
+export const HEALTH_WORD = new RegExp(`^(${[
+  'pregnan\\w*', 'hamil', 'child', 'children', 'kids?', 'baby', 'babies', 'bayi', 'anak', 'allerg\\w*', 'alahan', 'eat', 'eating', 'drink',
+  'drinking', 'makan', 'makanan', 'minum', 'tooth', 'teeth', 'gigi', 'skin', 'kulit', 'health\\w*', 'kesihatan', 'medical', 'perubatan',
+  'treatments?', 'rawatan', 'procedures?', 'prosedur', 'whitening', 'pemutihan', 'fillings?', 'tampalan', 'braces', 'pendakap', 'scaling',
+  'extractions?', 'cabut', 'implants?', 'crowns?', 'veneers?', 'xrays?', 'ray', 'an(a)?esthe\\w*', 'bius', 'injections?', 'suntik\\w*',
+  'vaccines?', 'vaksin\\w*', 'laser', 'botox', 'fillers?', 'facials?', 'peels?', 'surgery', 'pembedahan', 'therapy', 'terapi', 'massages?',
+  'urut',
+].join('|')})$`);
 
 // Refunds, complaints and emergencies: the text is searched as usual, and a person is told as well.
 export const REFUND = [
