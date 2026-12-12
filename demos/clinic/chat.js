@@ -72,7 +72,10 @@ const SCRIPT = [
     answer: `We're in ${PLACE}.`,
   },
   {
-    keys: ['cancel', 'reschedule', 'change my', 'change the time', 'change time', 'batal', 'lambat', 'am late', 'm late', 'minutes late', 'running late'],
+    keys: [
+      'cancel', 'reschedule', 'change my', 'change the time', 'change time', 'change the date', 'change date', 'move my', 'tukar', 'batal',
+      'lambat', 'am late', 'm late', 'minutes late', 'running late',
+    ],
     answer: `${POLICIES[1]} ${POLICIES[2]} You can change or cancel on the Book page.`,
   },
   {

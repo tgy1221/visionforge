@@ -781,3 +781,10 @@ test('tags toggle: the label changes, so no aria-pressed', () => {
   assert.match(js, /Show tags/);
   assert.match(js, /vf-demo-tags/);
 });
+
+test('chat: changing the date or moving a visit is a change too, in English or Malay', () => {
+  for (const q of ['can I change the time?', 'can I change the date?', 'can I move my appointment?', 'boleh tukar masa?', 'nak tukar tarikh']) {
+    assert.match(reply(q), /change or cancel on the Book page/, q);
+    assert.doesNotMatch(reply(q), /Monday to Saturday/, q);
+  }
+});
