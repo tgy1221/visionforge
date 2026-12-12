@@ -18,9 +18,9 @@ export const noPrice = (line) => `Your text mentions “${line}” but I can't f
 const INTENTS = new Set(['price', 'hours', 'where']);
 const TIME_KEYS = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'holiday'];
 const DAY_KEYS = TIME_KEYS.slice(0, 7);
-// Money: "RM 5", "$5", "3.50" (not "7.30am"), "5 ringgit", "50%". A bare number ending a line is checked in trailingAmount.
-// Every pattern here runs in time linear in the line, so a 20,000-character line with no breaks stays quick.
-const MONEY = /(^|[^a-z])(rm|\$)\s?\d|\b\d+\.\d{2}\b(?!\s?(am|pm|pagi|petang|malam|pg|ptg|mlm))|\d\s?(ringgit|sen)\b|\d\s?%/i;
+// Money: "RM 5", "$5", "3.50" (not "7.30am"), "5 ringgit", "50%", "12/=" and "12/-". A bare number ending a line is checked in
+// trailingAmount. Every pattern here runs in time linear in the line, so a 20,000-character line with no breaks stays quick.
+const MONEY = /(^|[^a-z])(rm|\$)\s?\d|\b\d+\.\d{2}\b(?!\s?(am|pm|pagi|petang|malam|pg|ptg|mlm))|\d\s?(ringgit|sen)\b|\d\s?%|\d\/[=-]/i;
 // A number after one of these is a level, a size or a place, not a price ("Form 5", "size 2", "Lot 7").
 const LABEL = /(^|[^\p{L}])(form|year|years|tahun|darjah|standard|level|grade|age|umur|room|bilik|no|lot|jalan|jln|unit|size|saiz|blok|block|tingkat|floor|stall|gerai|table|meja)\.?$/iu;
 // A bare "4.00" is a price, not a time: am/pm (pg/ptg/mlm in Malay), "7:30" and noon words count, and so do number ranges

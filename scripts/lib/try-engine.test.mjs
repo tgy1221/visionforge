@@ -342,3 +342,13 @@ test('Malaysian texting words: pls, kt mn, pkl brp, hrg', () => {
   assert.ok(quoted(answer(MENU, 'pkl brp buka?')).includes('Open Mon, Wed–Fri 7.30am–6pm'));
   assert.equal(first(MENU, 'hrg kopi o?'), '- Kopi O RM3.50');
 });
+
+// ---- Round 2 (2026-12-12): real owner text from the stress test and the visitor runs ----
+test('R2-F6: "12/=" and "15/-" are prices, as owners write them', () => {
+  const t = 'Farmasi Contoh\nMask 3ply 50pcs 12/=\nHand sanitizer 500ml 15/-\nJalan Contoh 1/2, Taman Contoh';
+  for (const [q, want] of [['mask brp?', 'Mask 3ply 50pcs 12/='], ['hand sanitizer how much?', 'Hand sanitizer 500ml 15/-']]) {
+    const r = answer(t, q);
+    assert.equal(r.text, `${FROM}\n“${want}”`, q);
+  }
+  assert.ok(!quoted(answer(t, 'how much?')).includes('Jalan Contoh 1/2, Taman Contoh'), 'a "1/2" street number is not a price');
+});
