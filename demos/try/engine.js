@@ -42,6 +42,8 @@ const COUNT_Q = / (berapa|brp) (lama|hari|orang|org|ramai|jam|minit|kali|pax|bil
 const DURATION_Q = / how long | (berapa|brp) (lama|hari|minggu) | bila (siap|ready|boleh ambil) | ambil masa /;
 // "2 pcs", "100 keping": a count of pieces on a price question, not a size or a model.
 const QTY = /(\d+)\s?(pcs|pc|piece|pieces|helai|keping|biji|unit|units|kotak|box|boxes|pax|orang|org|person|people|kali|set|sets|pack|packs|botol|bottles?)\b/g;
+// "4 year old", "6 months", "2 hari": an age or a span, which a line may give as a range ("from 3 years old"), not a size.
+const AGE_SPAN = /(\d+)\s?(years?|yrs?|tahun|thn|umur|age|bulan|months?|minggu|weeks?|hari|days?|jam|hours?|hrs|minit|mins?|minutes?)\b/g;
 const SPAN = /\b\d+(\s?-\s?\d+)?\s?(min|mins|minit|minute|minutes|jam|hour|hours|hrs|hari|day|days|minggu|week|weeks|bulan|month|months)\b/i;
 
 /** Light English folding: plurals, -able, -ing, -ed and a final e, so "closed", "closes" and "close" meet, and "refundable" meets "refund". */
@@ -283,6 +285,10 @@ export function answer(text, question) {
   const none = () => (refund ? reply('handover', HANDOVER) : reply('notfound', NOT_FOUND));
   // A size, model or amount the text never names ("3kg", "s23", "beli 4") means that kind has no price here: never another kind's.
   if (price && items.some((k) => /^\d+([.,]\d+)?$/.test(k) && !df(k))) return none();
+  // And whatever is asked, a size in the question must be on the line quoted: "cake 6 inch how many pax?" is not the 4 inch bento.
+  const ages = new Set([...flat.matchAll(AGE_SPAN)].map((m) => m[1]));
+  const sizes = items.filter((k) => /^\d+([.,]\d+)?$/.test(k) && !ages.has(k));
+  if (sizes.length) found = found.filter((c) => sizes.every((k) => c.l.own.has(k) || c.l.inherited.has(k)));
   const held = items.filter((k) => df(k)).reduce((s, k) => s + weight.get(k), 0);
   const covers = (c) => c.has >= 0.75 * held;
   if (!price && items.length && found.length && found.some((c) => c.score >= 0.8 * found[0].score && priced(c.i))) {

@@ -511,3 +511,12 @@ test('R2-F8: a "how long" question is never answered by a line that gives no tim
   assert.deepEqual(quoted(answer('Q: How long does delivery take?\nA: Usually 45 minutes.\nDelivery RM 5', 'how long for delivery?')).slice(0, 2),
     ['Q: How long does delivery take?', 'A: Usually 45 minutes.']);
 });
+
+test('R2: an asked size must be on the line quoted ("cake 6 inch" never gets the 4 inch bento)', () => {
+  const t = 'Kek Contoh\nBento cake 4 inch - RM35 (2-3 pax)\nChocolate moist 6 inch - RM65\nChocolate moist 8 inch - RM95';
+  for (const q of ['cake 6 inch how many pax?', 'cake 10 inch how many pax?']) assert.deepEqual(answer(t, q), { kind: 'notfound', text: NOT_FOUND, lines: [] }, q);
+  assert.equal(first(t, 'bento cake how many pax?'), 'Bento cake 4 inch - RM35 (2-3 pax)');
+  assert.equal(first(t, 'how much is the 6 inch?'), 'Chocolate moist 6 inch - RM65');
+  // Ages and counts are not sizes.
+  assert.equal(first('Klinik Contoh\nKids from 3 years old welcome\nOpen 9am to 6pm', 'kids 4 years old ok?'), 'Kids from 3 years old welcome');
+});
