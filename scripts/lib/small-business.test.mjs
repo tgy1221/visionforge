@@ -49,7 +49,7 @@ test('price range starts at RM 600', () => {
 
 test('free listing check: 3 free fixes and an email button on the starter strip', () => {
   const strip = parse(page).querySelector('article[data-tier1]');
-  assert.match(strip.text.replace(/\s+/g, ' '), /Not sure\? Email us your shop's name and we'll reply with 3 free fixes for your listing\./);
+  assert.match(strip.text.replace(/\s+/g, ' '), /Not sure\? Email us your business name and we'll reply with 3 free fixes for your listing\./);
   const link = strip.querySelectorAll('a[href^="mailto:"]').map((a) => new URL(a.getAttribute('href')))
     .find((u) => /free listing check/i.test(u.searchParams.get('subject')));
   assert.ok(link, 'no free-check mailto');
@@ -128,4 +128,21 @@ test('café demo never lists a day as both open and closed', () => {
   const closed = rows.filter((r) => r.includes('closed')).flatMap(daysIn);
   const open = rows.filter((r) => !r.includes('closed')).flatMap(daysIn);
   assert.deepEqual(closed.filter((d) => open.includes(d)), []);
+});
+
+test('the listing check fits every business (clinics too), not only shops', () => {
+  for (const p of ['small-business.html', 'clinics.html', 'index.html']) {
+    const t = visibleText(read(p));
+    assert.doesNotMatch(t, /your shop's name/, p);
+    assert.ok(t.includes("Email us your business name and we'll reply with 3 free fixes for your listing."), p);
+  }
+});
+
+test('package cards on other pages are word-for-word copies of the small-business cards', () => {
+  const sq = (s) => s.replace(/\s+/g, ' ').trim();
+  const cards = (html) => parse(html).querySelectorAll('article[data-tier1]').map((a) => [sq(a.querySelector('h3, h4').text), sq(a.text)]);
+  const source = new Map(cards(page));
+  for (const p of ['clinics.html', 'sellers.html']) {
+    for (const [name, t] of cards(read(p))) assert.equal(t, source.get(name), `${p}: ${name}`);
+  }
 });
