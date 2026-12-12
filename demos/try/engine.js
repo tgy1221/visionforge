@@ -40,6 +40,8 @@ const LIST = /^\s*([-•*·–—>]|\d+[.)])|^(\s{2,}|\t)\S/;
 const COUNT_Q = / (berapa|brp) (lama|hari|orang|org|ramai|jam|minit|kali|pax|bilik|minggu|bulan|tahun|umur|inci|inch|saiz|size)\b| (size|saiz|ukuran) (berapa|brp) /;
 // "How long", "berapa lama", "bila siap": the answer is a line that gives a time span ("Siap dalam 24 jam", "Warranty 30 hari").
 const DURATION_Q = / how long | (berapa|brp) (lama|hari|minggu) | bila (siap|ready|boleh ambil) | ambil masa /;
+// "2 pcs", "100 keping": a count of pieces on a price question, not a size or a model.
+const QTY = /(\d+)\s?(pcs|pc|piece|pieces|helai|keping|biji|unit|units|kotak|box|boxes|pax|orang|org|person|people|kali|set|sets|pack|packs|botol|bottles?)\b/g;
 const SPAN = /\b\d+(\s?-\s?\d+)?\s?(min|mins|minit|minute|minutes|jam|hour|hours|hrs|hari|day|days|minggu|week|weeks|bulan|month|months)\b/i;
 
 /** Light English folding: plurals, -able, -ing, -ed and a final e, so "closed", "closes" and "close" meet, and "refundable" meets "refund". */
@@ -231,7 +233,11 @@ export function answer(text, question) {
   // Chinese pairs that no line holds are question words ("多少", "少钱"), not things asked about.
   // Not things asked about: Chinese pairs no line holds ("多少", "少钱"), "long" in "how long", the shop itself on a where or hours
   // question ("where is the salon?") and a clock number on an hours question ("jumaat pukul 1 buka?" is not about "1 bulan").
+  const qty = price ? [...flat.matchAll(QTY)] : [];
+  const qtyNums = new Set(qty.map((m) => m[1]));
+  const qtyWords = keysOf(tokens(qty.map((m) => m[2]).join(' ')));
   const items = [...asked].filter((k) => !INTENTS.has(k) && !(/\p{Script=Han}/u.test(k) && !df(k)) && !(duration && (k === 'long' || k === 'lama'))
+    && !qtyNums.has(k) && !(qtyWords.has(k) && !df(k))
     && !((where || hours) && PLACE_NOUNS.has(k)) && !(hours && /^\d{1,2}([.:]\d{2})?$/.test(k)));
   const weight = new Map(items.map((k) => [k, Math.log(1 + lines.length / Math.max(df(k), 1))]));
   const total = items.reduce((s, k) => s + weight.get(k), 0);
@@ -271,6 +277,8 @@ export function answer(text, question) {
 
   const finish = (kind, body, cited) => (refund ? reply('handover', `${body}\n${ALSO_HANDOVER}`, cited) : reply(kind, body, cited));
   const none = () => (refund ? reply('handover', HANDOVER) : reply('notfound', NOT_FOUND));
+  // A size, model or amount the text never names ("3kg", "s23", "beli 4") means that kind has no price here: never another kind's.
+  if (price && items.some((k) => /^\d+([.,]\d+)?$/.test(k) && !df(k))) return none();
   const held = items.filter((k) => df(k)).reduce((s, k) => s + weight.get(k), 0);
   const covers = (c) => c.has >= 0.75 * held;
   if (!price && items.length && found.length && found.some((c) => c.score >= 0.8 * found[0].score && priced(c.i))) {

@@ -459,3 +459,14 @@ test('R2-F1: an hours question prefers the opening-hours line over rate lines an
   assert.ok(!quoted(fri).includes('Waranti kerja 1 bulan'), fri.text);
   assert.ok(!quoted(answer(shop, 'open at 1pm on saturday?')).includes('Waranti kerja 1 bulan'));
 });
+
+test('R2: a price question for a size or model the text never names gets no other size\'s price', () => {
+  const cakes = 'Kek Contoh\nChocolate cake 1kg RM 80\nChocolate cake 2kg RM 150\nPromo: Beli 3 RM 79';
+  for (const q of ['how much is a 3kg chocolate cake?', 'chocolate cake 5kg berapa?', 'beli 4 berapa?']) {
+    assert.deepEqual(answer(cakes, q), { kind: 'notfound', text: NOT_FOUND, lines: [] }, q);
+  }
+  assert.equal(first(cakes, 'chocolate cake 2kg berapa?'), 'Chocolate cake 2kg RM 150');
+  assert.equal(first(cakes, 'beli 3 berapa?'), 'Promo: Beli 3 RM 79');
+  // A count of pieces is not a size: "2 pcs" still finds the price per piece.
+  assert.equal(first('Tudung Contoh\nHarga: RM 29 sehelai\nPos dalam 1-2 hari', 'how much for 2 pcs'), 'Harga: RM 29 sehelai');
+});
