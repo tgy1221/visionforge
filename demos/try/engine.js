@@ -272,8 +272,12 @@ export function answer(text, question) {
     const ok = !l.isHeading && (items.length ? matched / total >= 0.5 || (span > 0 && matched > 0) || placed || timed : bonus + span > 0);
     return { i, l, ok, matched, has, span, score: matched + bonus + span };
   }).filter((c) => c.ok).sort((a, b) => b.score - a.score || a.i - b.i);
-  // "How long for interior detailing?" is answered by the line that says how long, not by the detailing price.
-  if (duration && found.some((c) => c.span)) found = found.filter((c) => c.span);
+  // "How long for interior detailing?" is answered by the line that says how long (or a FAQ answer that does), not by the
+  // detailing price; with no such line it is not answered at all.
+  if (duration) {
+    const says = (c) => c.span || Boolean(partner[c.i]?.answers && SPAN.test(lines[partner[c.i].at].text));
+    found = found.filter(says);
+  }
 
   const finish = (kind, body, cited) => (refund ? reply('handover', `${body}\n${ALSO_HANDOVER}`, cited) : reply(kind, body, cited));
   const none = () => (refund ? reply('handover', HANDOVER) : reply('notfound', NOT_FOUND));

@@ -503,3 +503,11 @@ test('R2-F4: Malaysian service nouns meet across English and Malay (one pinned q
   // A price still comes only from the asked kind: men's price never answers a women's question first.
   assert.notEqual(first(salon, 'ladies cut price?'), '• Gunting rambut lelaki (Men\'s cut) - RM15');
 });
+
+test('R2-F8: a "how long" question is never answered by a line that gives no time span', () => {
+  const t = 'Dobi Contoh\nBaju biasa: RM6/kg (min 3kg)\nDry clean baju kurung: RM15/pasang\nSiap dalam 24 jam. Express 6 jam +50%.';
+  assert.deepEqual(answer(t, 'how long to get my clothes back?'), { kind: 'notfound', text: NOT_FOUND, lines: [] });
+  assert.equal(first(t, 'berapa lama siap?'), 'Siap dalam 24 jam. Express 6 jam +50%.');
+  assert.deepEqual(quoted(answer('Q: How long does delivery take?\nA: Usually 45 minutes.\nDelivery RM 5', 'how long for delivery?')).slice(0, 2),
+    ['Q: How long does delivery take?', 'A: Usually 45 minutes.']);
+});
