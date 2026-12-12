@@ -447,7 +447,7 @@ function init() {
       childField,
       el('div', { class: 'field' }, el('label', { for: 'f-email', text: 'Email' }), mailIn),
       el('div', { class: 'field' }, el('label', { for: 'f-note', text: 'Note for the dentist (optional)' }), noteIn,
-        el('p', { class: 'hint', id: 'f-note-hint', text: 'Nervous about the visit? Say so here and the dentist will go slowly.' })),
+        el('p', { class: 'hint', id: 'f-note-hint', text: 'Nervous about the visit? Say so here so the dentist knows.' })),
       err,
       el('div', { class: 'actions' }, el('button', { type: 'submit', class: 'btn', text: 'Review booking' }), backButton()));
     form.addEventListener('submit', (e) => {

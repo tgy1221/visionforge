@@ -814,3 +814,18 @@ test('booking for my child: the child\'s name is asked, kept and shown on the fr
   assert.match(src, /childField\.hidden = v !== 'child'/, 'shown only for a child visit');
   assert.match(src, /rows\.push\(\["Child's name", b\.child\]\)/, 'the summary shows it');
 });
+
+test('pages: plain facts, no testimonial-like lines or soft promises about how a visit will feel', () => {
+  const SOFT = [
+    /take their time/i, /feels? like a game/i, /most people start/i, /many people are/i, /at (their|your) pace/i,
+    /will go slowly/i, /feel at home/i, /friendly check/i, /good for a first visit/i,
+  ];
+  for (const p of PAGES) {
+    const t = squash(readPage(p).root.querySelector('main').text);
+    for (const re of SOFT) assert.doesNotMatch(t, re, `${p}: ${re}`);
+  }
+  const src = readFileSync(new URL('../../demos/clinic/book.js', import.meta.url), 'utf8');
+  for (const re of SOFT) assert.doesNotMatch(src, re, `book.js: ${re}`);
+  assert.ok(squash(readPage('dentists.html').root.text).includes('She shows your child each tool before she uses it.'));
+  assert.ok(squash(readPage('index.html').root.querySelector('section#why').text).includes("A children's corner in the waiting room."));
+});
