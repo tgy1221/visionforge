@@ -319,6 +319,16 @@ test('M10: "PH" and "P.H." are public holidays, in questions and in hours lines'
   for (const q of ['open PH?', 'buka P.H.?', 'PH open or not?']) assert.equal(first(words, q), 'Closed on Sundays and public holidays', q);
 });
 
+test('"pain relief massage" is a service name; pain itself still hands over', () => {
+  const t = 'Spa Contoh\nPain relief massage (60 min) RM 90\nFoot massage RM 50\nOpen 10am to 8pm';
+  for (const q of ['how much for pain relief massage?', 'pain relief massage berapa?', 'do you have pain relief massage?']) {
+    assert.equal(first(t, q), 'Pain relief massage (60 min) RM 90', q);
+  }
+  for (const q of ['I have back pain, what should I do?', 'what pain relief can I take?', 'back pain, can a pain relief massage help?']) {
+    assert.deepEqual(answer(t, q), { kind: 'handover', text: HANDOVER, lines: [] }, q);
+  }
+});
+
 test('Malaysian texting words: pls, kt mn, pkl brp, hrg', () => {
   for (const q of ['address pls', 'location pls', 'kt mn?']) assert.equal(first(MENU, q), 'Jalan Contoh 3, Taman Contoh', q);
   assert.ok(quoted(answer(MENU, 'pkl brp buka?')).includes('Open Mon, Wed–Fri 7.30am–6pm'));

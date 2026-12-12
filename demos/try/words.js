@@ -89,10 +89,11 @@ export const NEAR = new Set(['near', 'nearby', 'dekat']);
 
 // Medical and legal questions always go to a person, before the text is searched.
 // They run on the question with every non-letter turned into one space. "Ubat gigi" is toothpaste, "pain au chocolat" a pastry,
-// a "diagnostic scan" a workshop job and a badminton or food court a place, so those stay ordinary questions.
+// a "pain relief massage" a service on a price list, a "diagnostic scan" a workshop job and a badminton or food court a place,
+// so those stay ordinary questions.
 export const MEDICAL_LEGAL = [
   /\bmedicine/, /\bmedication/, /\bubat\b(?! gigi\b)/, /\bpainkiller/, /\bantibiotic/, /\bsymptom/, /\bhurt/,
-  /\bpains?\b(?! au\b)/, /\bpainful\b/, /\bsakit\b/, /\bngilu\b/, /\bbleed/, /\bberdarah\b/, /\bswollen\b/, /\bswell/, /\bbengkak\b/,
+  /\bpains?\b(?! au\b| relief massages?\b)/, /\bpainful\b/, /\bsakit\b/, /\bngilu\b/, /\bbleed/, /\bberdarah\b/, /\bswollen\b/, /\bswell/, /\bbengkak\b/,
   /\ballerg/, /\balahan\b/, /\bpregnan/, /\bhamil\b/, /\bmengandung\b/, /\bdose\b/, /\bdos\b/, /\bprescri/, /\binfect/, /\bfever\b/,
   /\bdemam\b/, /\bsick\b/, /\bsue\b/, /\bsuing\b/, /\bsaman\b/, /\blawyer/, /\bpeguam\b/, /\blegal\b/, /\b(to|in) court\b(?! \d)/,
   /\bcourt (case|order|action|summons)\b/, /\bmahkamah\b/,
