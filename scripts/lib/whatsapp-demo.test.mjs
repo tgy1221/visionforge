@@ -588,6 +588,18 @@ test('clinic: "what do you charge" / "murah tak" get the price answer (no RM, of
   }
 });
 
+// Review: keys match the start of a word, so "fee" caught "feel" and symptoms with a price word skipped the hand-over.
+test('clinic: "feel", "kosong" and "charger" are not price words; symptoms with a price word go to a person', () => {
+  for (const q of ['I feel scared of the dentist', 'my gums feel itchy', 'kosong ke slot petang?', 'left my phone charger there']) {
+    assert.notEqual(matchIntent(clinic, q), 'price', q);
+  }
+  for (const q of ['cost of extraction, I have a fever and swelling', 'how much is root canal? my tooth is cracked', 'my tooth broke, how much to fix',
+    'my teeth are sensitive to cold, how much to fix', 'my tooth feels loose', 'gigi goyang, berapa?', 'gusi ada nanah, kos berapa', 'demam dan gigi ngilu']) {
+    assert.equal(step(clinic, start(clinic, MON_9AM), { text: q }, MON_9AM).chat.person, true, q);
+  }
+  for (const q of ['fee?', 'fees for a check-up', 'any charges?', 'what do you charge', 'kos berapa']) assert.equal(matchIntent(clinic, q), 'price', q);
+});
+
 test('clinic: safety and medicine questions go to a person, like the clinic page chat', () => {
   for (const q of ['is whitening safe?', 'any side effects from scaling?', 'is it suitable for my teeth', 'can I take panadol after a filling?', 'ubat apa untuk gusi bengkak?']) {
     const { chat, said } = step(clinic, start(clinic, MON_9AM), { text: q }, MON_9AM);

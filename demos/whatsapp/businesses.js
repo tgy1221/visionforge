@@ -252,7 +252,9 @@ const clinic = {
     // It only fires when nobody says it is theirs (my, I'm, I have, hurting...), and its search stops at a comma,
     // so "can you help, my tooth hurts" is still pain.
     { id: 'clinical', keys: [], re: CLINICAL_RE },
-    { id: 'pain', keys: ['pain', 'toothache', 'sakit', 'emergency', 'urgent', 'bleed', 'berdarah', 'swollen', 'bengkak', 'hurt'] },
+    // Symptoms a price word must not pull away from a person: "my tooth is cracked, how much?" is pain.
+    { id: 'pain', keys: ['pain', 'toothache', 'sakit', 'emergency', 'urgent', 'bleed', 'berdarah', 'swollen', 'swell', 'bengkak', 'hurt',
+      'fever', 'demam', 'crack', 'broke', 'patah', 'loose', 'goyang', 'sensitive', 'ngilu', 'abscess', 'nanah', 'itch'] },
     // After pain: "my gum is bleeding, is it safe?" is pain.
     { id: 'clinical', keys: [], re: SAFETY_RE },
     { id: 'person', keys: PERSON_KEYS },
@@ -264,7 +266,9 @@ const clinic = {
     // After pain and clinical, so "my tooth hurts, how much?" still goes to a person.
     {
       id: 'price',
-      keys: ['price', 'cost', 'how much', 'berapa', 'harga', 'fee', 'charge', 'rate', 'quote', 'kos', 'murah', 'mahal', 'expensive', 'cheap'],
+      // Whole words where a prefix would catch other words: "feel", "charger", "kosong".
+      keys: ['price', 'cost', 'how much', 'berapa', 'harga', '=fee', '=fees', '=charge', 'charges', 'rate', 'quote', '=kos', 'murah', 'mahal',
+        'expensive', 'cheap'],
     },
     {
       id: 'services',
