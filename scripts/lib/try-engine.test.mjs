@@ -470,3 +470,36 @@ test('R2: a price question for a size or model the text never names gets no othe
   // A count of pieces is not a size: "2 pcs" still finds the price per piece.
   assert.equal(first('Tudung Contoh\nHarga: RM 29 sehelai\nPos dalam 1-2 hari', 'how much for 2 pcs'), 'Harga: RM 29 sehelai');
 });
+
+test('R2-F4: Malaysian service nouns meet across English and Malay (one pinned question per group)', () => {
+  const wash = 'Car Wash Contoh\nBasic wash RM12\nEngine wash RM30\nMotosikal wash RM5 je!\nPolish & wax RM150';
+  const salon = 'Salun Contoh\nHarga / Price List:\n• Gunting rambut lelaki (Men\'s cut) - RM15\n• Gunting rambut wanita (Ladies\' cut) - RM25\n• Kids cut (bawah 12 thn) - RM12\n• Colouring - from RM80 (ikut panjang rambut)\n• Hair spa - RM60';
+  const school = 'Pusat Tuisyen Contoh\nDaftar 3 subjek ke atas dapat diskaun RM10 setiap subjek.\nYuran pendaftaran RM50 (sekali sahaja)\nKelas percubaan percuma 1 kali.\nTerima bayi dari umur 2 bulan';
+  const shop = 'Kedai Contoh\nTukar skrin Samsung A series RM150\nFon terpakai dari RM300\nBasikal lipat (folding) dari RM699\nBalloon + bouquet combo: +RM35\nBayar: cash / ansuran 0% dengan kad kredit\nPencuci & pelembut disediakan\nBaju biasa: RM6/kg\nKad ucapan, tulis mesej masa order\nPakej C – RM18/pax: Nasi beriani kambing, ayam goreng\nMinimum 50 orang';
+  const cases = [
+    [wash, 'basuh motor berapa?', 'Motosikal wash RM5 je!'],
+    [wash, 'cuci enjin brp', 'Engine wash RM30'],
+    [salon, 'brp gunting rambut perempuan', '• Gunting rambut wanita (Ladies\' cut) - RM25'],
+    [salon, 'men haircut how much?', '• Gunting rambut lelaki (Men\'s cut) - RM15'],
+    [salon, 'kids haircut how much', '• Kids cut (bawah 12 thn) - RM12'],
+    [salon, 'warna rambut berapa?', '• Colouring - from RM80 (ikut panjang rambut)'],
+    [school, 'registration fee berapa?', 'Yuran pendaftaran RM50 (sekali sahaja)'],
+    [school, 'registration fee', 'Yuran pendaftaran RM50 (sekali sahaja)'],
+    [school, '3 subjects got discount?', 'Daftar 3 subjek ke atas dapat diskaun RM10 setiap subjek.'],
+    [school, 'free trial?', 'Kelas percubaan percuma 1 kali.'],
+    [school, 'baby boleh?', 'Terima bayi dari umur 2 bulan'],
+    [shop, 'samsung screen price?', 'Tukar skrin Samsung A series RM150'],
+    [shop, 'phone berapa?', 'Fon terpakai dari RM300'],
+    [shop, 'folding bike price', 'Basikal lipat (folding) dari RM699'],
+    [shop, 'boleh tambah belon?', 'Balloon + bouquet combo: +RM35'],
+    [shop, 'installment ada?', 'Bayar: cash / ansuran 0% dengan kad kredit'],
+    [shop, 'detergent ada?', 'Pencuci & pelembut disediakan'],
+    [shop, 'clothes per kg how much?', 'Baju biasa: RM6/kg'],
+    [shop, 'can write card message?', 'Kad ucapan, tulis mesej masa order'],
+    [shop, 'nasi briyani package how much', 'Pakej C – RM18/pax: Nasi beriani kambing, ayam goreng'],
+    [shop, 'minimum how many people?', 'Minimum 50 orang'],
+  ];
+  for (const [t, q, want] of cases) assert.equal(first(t, q), want, q);
+  // A price still comes only from the asked kind: men's price never answers a women's question first.
+  assert.notEqual(first(salon, 'ladies cut price?'), '• Gunting rambut lelaki (Men\'s cut) - RM15');
+});
