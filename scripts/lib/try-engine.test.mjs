@@ -329,6 +329,14 @@ test('"pain relief massage" is a service name; pain itself still hands over', ()
   }
 });
 
+test('"tax?", "ada SST?" and "include tax?" find the tax line', () => {
+  const t = 'Kopi Contoh\nKopi O RM 3.50\nTeh tarik RM 4.00\nPrices include SST 8%\nOpen 8am to 6pm';
+  for (const q of ['tax?', 'ada SST?', 'include tax?', 'any tax?', 'got service tax?', 'cukai?', 'is GST included?']) {
+    assert.equal(first(t, q), 'Prices include SST 8%', q);
+  }
+  assert.equal(first('Kopi Contoh\nKopi O RM 3.50\nAll prices include 6% service tax', 'ada SST?'), 'All prices include 6% service tax');
+});
+
 test('Malaysian texting words: pls, kt mn, pkl brp, hrg', () => {
   for (const q of ['address pls', 'location pls', 'kt mn?']) assert.equal(first(MENU, q), 'Jalan Contoh 3, Taman Contoh', q);
   assert.ok(quoted(answer(MENU, 'pkl brp buka?')).includes('Open Mon, Wed–Fri 7.30am–6pm'));

@@ -63,6 +63,7 @@ export const GROUPS = [
   [['d5', 'd6'], ['weekend', 'weekends', 'hujung minggu']],
   [ALL_DAYS, ['daily', 'everyday', 'every day', 'setiap hari', 'tiap hari']],
   [['d0', 'd1', 'd2', 'd3', 'd4'], ['weekday', 'weekdays', 'hari bekerja', 'hari kerja']],
+  ['tax', ['tax', 'taxes', 'sst', 'gst', 'cukai', 'service tax', 'sales tax']],
   ['month', ['month', 'months', 'monthly', 'a month', 'per month', 'sebulan', 'bulan', 'bulanan']],
   ['tyre', ['tyre', 'tyres', 'tire', 'tires', 'tayar']],
   ['change', ['change', 'changes', 'tukar', 'replace', 'ganti']],
