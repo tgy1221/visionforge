@@ -230,11 +230,23 @@ export function answer(text, question) {
 
   const finish = (kind, body, cited) => (refund ? reply('handover', `${body}\n${ALSO_HANDOVER}`, cited) : reply(kind, body, cited));
   const none = () => (refund ? reply('handover', HANDOVER) : reply('notfound', NOT_FOUND));
+  const held = items.filter((k) => df(k)).reduce((s, k) => s + weight.get(k), 0);
+  const covers = (c) => c.has >= 0.75 * held;
+  if (!price && items.length && found.length && found.some((c) => c.score >= 0.8 * found[0].score && priced(c.i))) {
+    // Not asked as a price, but a quoted line would still show its amount. If an asked word the lines found leave out sits on
+    // a line about prices ("SUVs and MPVs a little more", "Kopi Ais RM 4.20"), that amount may be for another kind:
+    // "minor service for SUV?" must not get the sedan price. A word held only on an unpriced line ("Subjects: Maths") does not
+    // change the price.
+    const holds = (l, k) => l.own.has(k) || l.inherited.has(k);
+    const sum = (ks) => ks.reduce((s, k) => s + weight.get(k), 0);
+    const missing = items.filter((k) => df(k) && !found.some((c) => holds(c.l, k)));
+    const tied = missing.filter((k) => lines.some((l, i) => holds(l, k) && (priced(i) || holds(l, 'price'))));
+    const together = held - sum(missing);
+    if (tied.length && together < 0.75 * (together + sum(tied))) return none();
+  }
   if (price && items.length && found.length) {
     // A price comes only from a line that holds the asked words the text holds ("dry clothes" finds "Dry 15 min RM 2"; "iced
     // coffee" takes neither "Kopi O" nor "Iced lemon tea"), and never from a line that matches worse than one without a price.
-    const held = items.filter((k) => df(k)).reduce((s, k) => s + weight.get(k), 0);
-    const covers = (c) => c.has >= 0.75 * held;
     const best = Math.max(...found.map((c) => c.matched));
     const withPrice = found.filter((c) => covers(c) && c.matched >= best - 1e-9 && priced(c.i));
     if (!withPrice.length) {

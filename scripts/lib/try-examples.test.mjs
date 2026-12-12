@@ -136,6 +136,25 @@ test('M3: the home baker\'s "Where are you?" puts where they are before the deli
   }
 });
 
+test('M4: the workshop never answers an SUV question with the sedan price', () => {
+  const t = byId.workshop.text;
+  for (const q of ['minor service for SUV?', 'how much for SUV minor service?', 'berapa servis minor SUV?', 'how much to service my SUV?',
+    'major service for an SUV']) {
+    const r = answer(t, q);
+    const at = `"${q}" → ${r.kind}: ${r.text}`;
+    assert.ok(r.kind === 'notfound' || r.text.startsWith('Your text mentions'), at);
+    assert.ok(!quoted(r).some((l) => /RM/.test(l)), at);
+  }
+  // With an SUV price in the text, that line is the one quoted.
+  const suv = t.replace('- Major service', '- Minor service (SUV/MPV): RM 190 to 240\n- Major service');
+  for (const q of ['minor service for SUV?', 'how much for SUV minor service?', 'berapa servis minor SUV?']) {
+    assert.equal(quoted(answer(suv, q))[0], '- Minor service (SUV/MPV): RM 190 to 240', q);
+  }
+  assert.equal(quoted(answer(t, 'minor service?'))[0], '- Minor service: RM 170 to 210');
+  // A word the text holds only in a list with no price ("Subjects: Maths, …") does not change the price.
+  assert.equal(quoted(answer(byId.tuition.text, 'form 4 maths?'))[0], '- Form 4 and 5 (SPM): RM 120');
+});
+
 test('the café never answers an iced drink with a hot one\'s price', () => {
   const cafe = EXAMPLES.find((e) => e.id === 'cafe').text;
   for (const q of ['berapa kopi o ais?', 'how much is iced coffee?']) assert.equal(answer(cafe, q).kind, 'notfound', q);
