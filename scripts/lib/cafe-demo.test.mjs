@@ -697,3 +697,13 @@ test('small screens: map labels are page text with a 10 px floor, not SVG text t
   assert.match(rule('.map-draw'), /container-type:\s*inline-size/);
   assert.match(rule('.map-draw'), /position:\s*relative/);
 });
+
+test('small screens: under 400 px a tray line puts the price under the dish name, so the name gets the width', () => {
+  const m = css.match(/@media \(max-width: 399\.98px\)\s*\{([\s\S]*?)\n    \}/);
+  assert.ok(m, 'a max-width 399.98px block');
+  const block = m[1];
+  const r = (sel) => block.match(new RegExp(`${escapeRe(sel)}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+  assert.match(r('.tray li'), /grid-template-columns:\s*minmax\(0, 1fr\) auto;/);
+  assert.match(r('.tray .qty'), /grid-column:\s*2;[^}]*grid-row:\s*1 \/ span 2/);
+  assert.match(r('.tray .t-price'), /grid-column:\s*1;[^}]*grid-row:\s*2;[^}]*text-align:\s*left/);
+});

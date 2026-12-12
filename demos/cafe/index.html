@@ -242,6 +242,11 @@
     .tray .qty button { width: 32px; height: 32px; border: 1.5px solid var(--bean); border-radius: 50%; background: transparent; font-weight: 700;
       cursor: pointer; }
     .tray .t-price { min-width: 72px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+    @media (max-width: 399.98px) {
+      .tray li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
+      .tray .qty { grid-column: 2; grid-row: 1 / span 2; }
+      .tray .t-price { grid-column: 1; grid-row: 2; min-width: 0; text-align: left; }
+    }
     .total { display: flex; align-items: baseline; justify-content: space-between; font-size: 17px; }
     .total b { font-family: Fraunces, serif; font-size: 28px; color: var(--bean); font-variant-numeric: tabular-nums; }
     .field { display: grid; gap: 6px; }
