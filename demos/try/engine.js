@@ -190,6 +190,13 @@ export function answer(text, question) {
   const refund = REFUND.some((r) => r.test(flat));
 
   const asked = keysOf(toks);
+  if (asked.has('jam')) {
+    // "Jam" is the hour ("jam berapa buka?", "jam berapa?") unless the question asks a price, has no other hours word and the
+    // text prices a jam ("how much is jam?").
+    const food = asked.has('price') && !/ jam (berapa|brp) /.test(flat) && !keysOf(toks.filter((t) => t !== 'jam')).has('hours')
+      && lines.some((l) => l.own.has('jam') && l.amount);
+    asked.delete(food ? 'hours' : 'jam');
+  }
   const hoursWord = asked.has('hours');
   const price = asked.has('price') && !hoursWord;
   const hours = hoursWord || TIME_KEYS.some((k) => asked.has(k));

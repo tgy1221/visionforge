@@ -45,8 +45,10 @@ export const GROUPS = [
     'charges', 'caj', 'yuran', 'rate', 'rates', 'kos', 'ringgit']],
   // "Today" and "tomorrow" ask about opening hours, not about a thing: "open today?" gets the hours lines.
   ['hours', ['open', 'opens', 'opening', 'buka', 'bukak', 'dibuka', 'close', 'closes', 'closed', 'closing', 'tutup', 'ditutup', 'hours',
-    'hour', 'jam', 'waktu', 'pukul', 'pkl', 'time', 'what time', 'operating', 'operation', 'today', 'hari ini', 'tonight', 'malam ini',
+    'hour', 'waktu', 'pukul', 'pkl', 'time', 'what time', 'operating', 'operation', 'today', 'hari ini', 'tonight', 'malam ini',
     'tomorrow', 'esok', 'besok']],
+  // "Jam" is Malay for hour, and also the food: it holds both keys, and the engine drops one for each question.
+  [['hours', 'jam'], ['jam']],
   ['where', ['where', 'mana', 'mn', 'address', 'alamat', 'location', 'located', 'lokasi', 'near', 'nearby', 'dekat', 'direction', 'directions',
     'map', 'find you', 'landmark']],
   ['parking', ['park', 'parking', 'car park', 'letak kereta', 'tempat letak kereta', 'parkir']],

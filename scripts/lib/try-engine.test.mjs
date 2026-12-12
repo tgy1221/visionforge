@@ -288,6 +288,17 @@ test('M3: a "nearby areas" line does not outrank where the business is, and a "n
   assert.equal(first('Kedai Contoh\nWe are near the LRT station\nCash only', 'where are you?'), 'We are near the LRT station');
 });
 
+test('M5: "how much is jam?" asks for the priced jam, while "jam berapa" stays an hours question', () => {
+  const t = 'Kedai Contoh\nStrawberry jam RM 12\nKaya RM 8\nOpen 8am to 6pm';
+  for (const q of ['how much is jam?', 'jam how much?', 'harga jam?', 'jam price?']) assert.equal(first(t, q), 'Strawberry jam RM 12', q);
+  for (const q of ['jam berapa buka?', 'pukul berapa buka?', 'jam berapa?', 'buka jam berapa?', 'what time do you open?']) {
+    assert.equal(first(t, q), 'Open 8am to 6pm', q);
+  }
+  // With no priced jam in the text, "jam" stays the hour.
+  assert.equal(first('Kedai Contoh\nKaya RM 8\nOpen 8am to 6pm', 'jam berapa buka?'), 'Open 8am to 6pm');
+  assert.equal(first('Kedai Contoh\nHomemade jam, ask us\nOpen 8am to 6pm', 'jam berapa buka?'), 'Open 8am to 6pm');
+});
+
 test('Malaysian texting words: pls, kt mn, pkl brp, hrg', () => {
   for (const q of ['address pls', 'location pls', 'kt mn?']) assert.equal(first(MENU, q), 'Jalan Contoh 3, Taman Contoh', q);
   assert.ok(quoted(answer(MENU, 'pkl brp buka?')).includes('Open Mon, Wed–Fri 7.30am–6pm'));
