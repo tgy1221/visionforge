@@ -382,3 +382,11 @@ test('R2: a pregnancy test kit or a blood pressure monitor is a product; a blood
     assert.deepEqual(answer(t, q), { kind: 'handover', text: HANDOVER, lines: [] }, q);
   }
 });
+
+test('R2-F2s: Malay and English filler words do not sink a question', () => {
+  const t = 'Kedai Fon Contoh\nKena air (water damage): check dulu RM30, kalau repair potong dari harga repair\nTukar skrin RM120\nBuku ikut cikgu, tak perlu beli\nLokasi: Lot 5, Jalan Contoh 2\nGear adjust RM15';
+  assert.equal(first(t, 'phone masuk air boleh repair?'), 'Kena air (water damage): check dulu RM30, kalau repair potong dari harga repair');
+  assert.equal(first(t, 'buku kena beli ke?'), 'Buku ikut cikgu, tak perlu beli');
+  assert.equal(first(t, 'where exactly?'), 'Lokasi: Lot 5, Jalan Contoh 2');
+  assert.equal(first(t, 'gear problem fix price'), 'Gear adjust RM15');
+});

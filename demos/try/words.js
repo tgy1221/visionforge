@@ -14,6 +14,9 @@ export const STOP = new Set([
   'juga', 'pun', 'balik', 'tolong', 'sila', 'leh', 'ah', 'ya', 'kat',
   // Texting: "address pls", "buka x?" ("open or not?"), "kt" for kat.
   'pls', 'plz', 'bro', 'sis', 'kak', 'bang', 'x', 'kt',
+  // Filler that customers type and owners rarely do: "kalau lambat kena caj?", "where exactly?", "gear problem fix price".
+  'kena', 'kalau', 'kalo', 'klu', 'dulu', 'dlu', 'masuk', 'sorang', 'seorang', 'per', 'exactly', 'problem', 'issue', 'lagi', 'sikit',
+  'camne', 'macamana', 'mcm',
 ]);
 
 // A question made only of these (and stop words) is small talk: it gets the prompt.
