@@ -146,3 +146,12 @@ test('package cards on other pages are word-for-word copies of the small-busines
     for (const [name, t] of cards(read(p))) assert.equal(t, source.get(name), `${p}: ${name}`);
   }
 });
+
+test('the written-out address sits right under the first email button, for visitors without a mail app', () => {
+  const first = parse(page).querySelector('main a[href^="mailto:"]');
+  const row = first.parentNode;
+  const next = row.nextElementSibling;
+  assert.ok(next, 'a line after the first email button row');
+  assert.equal(next.text.replace(/\s+/g, ' ').trim(), 'No mail app? Write to tguanyuan@gmail.com');
+  assert.ok(next.querySelector('.select-all'), 'the address is easy to select and copy');
+});
