@@ -360,3 +360,14 @@ test('R2-F13: "refundable" meets "refund"', () => {
   assert.ok(quoted(r).includes('Deposit RM100 (refundable lepas check out)'), r.text);
   assert.ok(r.text.endsWith(ALSO_HANDOVER));
 });
+
+test('R2-F12: damage claims and complaints in Malay go to a person; a breakdown or an insurance claim does not', () => {
+  const wash = 'Car Wash Contoh\nBasic wash RM12\nWash + wax RM35\nTunda 24 jam ada\nWe accept company panel and insurance claims';
+  for (const q of ['my car paint got scratch after wash, want claim', 'nak claim, cermin pecah lepas cuci', 'tak puas hati dengan servis',
+    'aircond rosak balik lepas servis', 'nak buat ganti rugi']) {
+    assert.equal(answer(wash, q).kind, 'handover', q);
+  }
+  for (const q of ['kereta rosak kat highway, ada tunda?', 'boleh claim insurance?', 'basic wash berapa?']) {
+    assert.notEqual(answer(wash, q).kind, 'handover', q);
+  }
+});

@@ -3,7 +3,7 @@
 // engine could replace it.
 import {
   STOP, GREETINGS, DAYS, RANGE_WORDS, EVERY_DAY, GROUPS, MEDICAL_LEGAL, DIAGNOSE, MACHINE, SAFE_WORD, SELAMAT_GREETING, HEALTH_WORD, REFUND, TRAFFIC,
-  NEAR,
+  NEAR, CLAIM, DAMAGE,
 } from './words.js';
 
 export const LIMITS = { chars: 20000, lines: 400 };
@@ -188,7 +188,7 @@ export function answer(text, question) {
   const lines = analyse(clip(text).text);
   if (!lines.length) return reply('empty', EMPTY);
   if (MEDICAL_LEGAL.some((r) => r.test(flat)) || (DIAGNOSE.test(flat) && !MACHINE.test(flat)) || unsafe(flat)) return reply('handover', HANDOVER);
-  const refund = REFUND.some((r) => r.test(flat));
+  const refund = REFUND.some((r) => r.test(flat)) || (CLAIM.test(flat) && DAMAGE.test(flat));
 
   const asked = keysOf(toks);
   if (asked.has('jam')) {

@@ -119,8 +119,11 @@ export const HEALTH_WORD = new RegExp(`^(${[
 // Refunds, complaints and emergencies: the text is searched as usual, and a person is told as well.
 export const REFUND = [
   /\brefund/, /\bmoney back\b/, /\bdeposit back\b/, /\b(wang|duit) (balik|semula)\b/, /\bpulang(kan)? (wang|duit)\b/, /\bbayar balik\b/,
-  /\bcomplain/, /\baduan\b/, /\bemergenc/, /\bkecemasan\b/,
+  /\bcomplain/, /\baduan\b/, /\bemergenc/, /\bkecemasan\b/, /\b(tak|tidak) puas hati\b/, /\bganti rugi\b/, /\brosak (balik|semula)\b/,
 ];
+// "Want claim" is a complaint when the question names damage ("scratch after wash, want claim"); "boleh claim insurance?" is not.
+export const CLAIM = /\bclaim\b/;
+export const DAMAGE = /\b(scratch\w*|calar|rosak|damage\w*|pecah|broke|broken|hilang|lost|kemek|dent\w*)\b/;
 
 // "Jam" is "o'clock" unless the question is about traffic.
 export const TRAFFIC = /\b(traffic|stuck|sesak|jem)\b/;
