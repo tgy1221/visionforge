@@ -66,7 +66,7 @@ test('home why: every link lands', () => {
   const hrefs = s.querySelectorAll('a[href]').map((a) => a.getAttribute('href'));
   assert.deepEqual(
     [...new Set(hrefs)].sort(),
-    ['small-business.html#demos', 'small-business.html#packages', 'ai-ads.html', 'demos/growth/', 'about.html'].sort(),
+    ['small-business.html#demos', 'small-business.html#packages', 'ai-ads.html', 'demos/growth/', 'demos/try/', 'about.html'].sort(),
   );
   for (const href of hrefs) {
     const [path, frag] = href.split('#');
@@ -76,6 +76,19 @@ test('home why: every link lands', () => {
     assert.ok(site.publish.includes(file) || site.publish.includes(top), `${href}: published`);
     if (frag) assert.ok(page(file).querySelector(`#${frag}`), `${href}: #${frag} exists in ${file}`);
   }
+});
+
+// A chatbot guide tells buyers to test with their own question; the try-it demo lets them.
+test('home why: "try a working version" points at trying a chatbot on your own text', () => {
+  const s = why();
+  assert.ok(s, 'section#why');
+  const dd = s.querySelectorAll('dl dd')[QUESTIONS.indexOf('Can I try a working version first?')];
+  const a = dd.querySelector('a[href="demos/try/"]');
+  assert.ok(a, 'link to demos/try/');
+  assert.equal(text(a), 'try one on your own menu or price list ↗');
+  assert.equal(a.getAttribute('target'), '_blank');
+  assert.equal(a.getAttribute('rel'), 'noopener noreferrer');
+  assert.match(a.getAttribute('aria-label'), /\(opens in a new tab\)$/);
 });
 
 test('home why: no overclaims', () => {
