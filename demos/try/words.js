@@ -92,6 +92,15 @@ export const GROUPS = [
 // whose only where word is one of these counts as an address line, not one that says where the business is.
 export const NEAR = new Set(['near', 'nearby', 'dekat']);
 
+// On a where or hours question these name the business itself ("where is the salon?", "kedai buka tak?"), not a thing to find,
+// so they are not matched: the shop's name line must not beat its address. Folded forms included ("centre" → "centr").
+export const PLACE_NOUNS = new Set([
+  'kedai', 'shop', 'stor', 'store', 'outlet', 'premis', 'restoran', 'restaurant', 'salon', 'salun', 'klinik', 'clinic', 'farmasi',
+  'pharmacy', 'dobi', 'laundry', 'taska', 'tadika', 'pusat', 'centr', 'centre', 'center', 'caf', 'cafe', 'kaf', 'kafe', 'sini', 'situ',
+  'plac', 'place', 'tempat', 'bengkel', 'workshop', 'spa', 'studio', 'butik', 'boutique', 'gym', 'court', 'gelanggang', 'homestay',
+  'hotel', 'office', 'pejabat', 'premise', 'bakery',
+]);
+
 // Medical and legal questions always go to a person, before the text is searched.
 // They run on the question with every non-letter turned into one space. "Ubat gigi" is toothpaste, "pain au chocolat" a pastry,
 // a "pain relief massage" a service on a price list, a "pregnancy test kit" or a "blood pressure monitor" a product, a

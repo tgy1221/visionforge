@@ -438,3 +438,24 @@ test('R2-F8: "how long" and "berapa lama" look for a line that gives a time span
   assert.equal(first(wash, 'how long for interior detailing?'), 'Tak perlu booking untuk wash. Detailing & coating kena book dulu (ambil masa 1 hari).');
   assert.equal(first(wash, 'interior detailing how much?'), 'Interior detailing RM250');
 });
+
+test('R2-F1: "where is the salon?" and "kat mana bengkel?" reach the address line, not the shop name', () => {
+  const salon = '✂️ Salun Rambut Contoh | Unisex Hair Salon\nGunting rambut lelaki RM15\nSalon tutup hari Isnin\nLokasi: 1F, Lot 12, Plaza Contoh, Jalan Contoh 8, Seremban\nParking: depan kedai';
+  for (const q of ['where is the salon?', 'salon kat mana?', 'kt mn kedai ni?', 'where is your shop located?']) {
+    assert.equal(first(salon, q), 'Lokasi: 1F, Lot 12, Plaza Contoh, Jalan Contoh 8, Seremban', q);
+  }
+  const shop = 'BENGKEL CONTOH AUTO - Menglembu, Ipoh\nServis & repair semua jenis kereta\nLokasi : Lot 15, Jalan Contoh Menglembu';
+  assert.equal(first(shop, 'kat mana bengkel?'), 'Lokasi : Lot 15, Jalan Contoh Menglembu');
+});
+
+test('R2-F1: an hours question prefers the opening-hours line over rate lines and never matches a clock number', () => {
+  const court = 'Gelanggang Contoh\nSewa gelanggang (sejam):\nIsnin-Jumaat sebelum 6ptg: RM15\nIsnin-Jumaat lepas 6ptg: RM25\nBuka setiap hari 8am - 12am\nBatal 24 jam sebelum: tiada caj.\nShower percuma';
+  const r = answer(court, 'buka sampai pukul brp?');
+  assert.deepEqual(quoted(r), ['Buka setiap hari 8am - 12am'], 'no rate line, and "24 jam" notice is not opening hours');
+  const shop = 'Bengkel Contoh\nWaktu operasi\nIsnin - Sabtu 9pg - 6.30ptg\nJumaat rehat 12.15 - 2.45ptg\nAhad tutup\nAda tunda 24 jam (caj ikut jarak)\nWaranti kerja 1 bulan';
+  assert.ok(!quoted(answer(shop, 'pukul berapa tutup')).includes('Ada tunda 24 jam (caj ikut jarak)'));
+  const fri = answer(shop, 'jumaat pukul 1 buka x?');
+  assert.ok(quoted(fri).includes('Jumaat rehat 12.15 - 2.45ptg'), fri.text);
+  assert.ok(!quoted(fri).includes('Waranti kerja 1 bulan'), fri.text);
+  assert.ok(!quoted(answer(shop, 'open at 1pm on saturday?')).includes('Waranti kerja 1 bulan'));
+});

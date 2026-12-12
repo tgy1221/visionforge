@@ -3,7 +3,7 @@
 // engine could replace it.
 import {
   STOP, GREETINGS, DAYS, RANGE_WORDS, EVERY_DAY, GROUPS, MEDICAL_LEGAL, DIAGNOSE, MACHINE, SAFE_WORD, SELAMAT_GREETING, HEALTH_WORD, REFUND, TRAFFIC,
-  NEAR, CLAIM, DAMAGE,
+  NEAR, CLAIM, DAMAGE, PLACE_NOUNS,
 } from './words.js';
 
 export const LIMITS = { chars: 20000, lines: 400 };
@@ -25,7 +25,10 @@ const MONEY = /(^|[^a-z])(rm|\$)\s?\d|\b\d+\.\d{2}\b(?!\s?(am|pm|pagi|petang|mal
 const LABEL = /(^|[^\p{L}])(form|year|years|tahun|darjah|standard|level|grade|age|umur|room|bilik|no|lot|jalan|jln|unit|size|saiz|blok|block|tingkat|floor|stall|gerai|table|meja)\.?$/iu;
 // A bare "4.00" is a price, not a time: am/pm (pg/ptg/mlm in Malay), "7:30" and noon words count, and so do number ranges
 // ("9 - 6", "9.00 - 18.00", "0900-1800") on a line that also says open, hours or a day.
-const TIME = /\b\d{1,2}([.:]\d{2})?\s?(am|pm|pagi|petang|malam|pg|ptg|mlm|tgh|a\.m|p\.m)\b|\b\d{1,2}:\d{2}\b|\b(noon|midnight|tengah hari|tengah malam)\b|\b24\s?(hours?|hrs|jam)\b/i;
+const TIME = /\b\d{1,2}([.:]\d{2})?\s?(am|pm|pagi|petang|malam|pg|ptg|mlm|tgh|a\.m|p\.m)\b|\b\d{1,2}:\d{2}\b|\b(noon|midnight|tengah hari|tengah malam)\b/i;
+// "Open 24 hours", "Buka 24 jam": opening hours only beside an opening word; "Batal 24 jam sebelum" and "Ada tunda 24 jam" are not.
+const ALL_DAY = /\b24\s?(hours?|hrs|jam)\b/i;
+const OPEN_WORD = /\b(open\w*|buka\w*|dibuka|operat\w*|beroperasi|waktu)\b/i;
 const HOUR_RANGE = /\b\d{1,2}(?:[.:]\d{2})?\s*(?:-|–|—|to|until|till|hingga|sampai|ke)\s*\d{1,2}(?:[.:]\d{2})?\b|\b\d{4}\s*[-–—]\s*\d{4}\b/gi;
 // A price alone on its line, as food-app menus put it under the dish.
 const AMOUNT_ONLY = /^(rm|\$)?\s?\d{1,5}(?:[.,]\d{1,2})?\s*(rm|ringgit)?$/i;
@@ -181,7 +184,7 @@ function analyse(text) {
       // Says where the business is ("Address:", "Location:"), not only "nearby areas".
       place: own.has('where') && keysOf(toks.filter((t) => !NEAR.has(t))).has('where'),
       amount: MONEY.test(plain) || trailingAmount(plain, address),
-      time: TIME.test(lower) || plain !== l.text || TIME_KEYS.some((k) => own.has(k)),
+      time: TIME.test(lower) || plain !== l.text || TIME_KEYS.some((k) => own.has(k)) || (ALL_DAY.test(lower) && (OPEN_WORD.test(lower) || EVERY_DAY.test(lower))),
     };
   });
   memo = { text, lines };
@@ -226,7 +229,10 @@ export function answer(text, question) {
     return dfs.get(k);
   };
   // Chinese pairs that no line holds are question words ("多少", "少钱"), not things asked about.
-  const items = [...asked].filter((k) => !INTENTS.has(k) && !(/\p{Script=Han}/u.test(k) && !df(k)) && !(duration && (k === 'long' || k === 'lama')));
+  // Not things asked about: Chinese pairs no line holds ("多少", "少钱"), "long" in "how long", the shop itself on a where or hours
+  // question ("where is the salon?") and a clock number on an hours question ("jumaat pukul 1 buka?" is not about "1 bulan").
+  const items = [...asked].filter((k) => !INTENTS.has(k) && !(/\p{Script=Han}/u.test(k) && !df(k)) && !(duration && (k === 'long' || k === 'lama'))
+    && !((where || hours) && PLACE_NOUNS.has(k)) && !(hours && /^\d{1,2}([.:]\d{2})?$/.test(k)));
   const weight = new Map(items.map((k) => [k, Math.log(1 + lines.length / Math.max(df(k), 1))]));
   const total = items.reduce((s, k) => s + weight.get(k), 0);
 
@@ -249,12 +255,15 @@ export function answer(text, question) {
     // price question: under "Harga semalam:" the nightly rates answer "berapa semalam?", not "Extra tilam RM20 semalam".
     const matched = items.reduce((s, k) => s + (l.own.has(k) ? weight.get(k) : l.inherited.has(k) ? weight.get(k) / (price ? 1 : 2) : 0), 0);
     const has = items.reduce((s, k) => s + (holds(k) ? weight.get(k) : 0), 0);
-    // A line that says "Address:" beats one that only mentions a street; a "1.5 hours each" line is not opening hours.
-    const bonus = (price && priced(i) ? 1.5 : 0) + (hours && l.time ? 1 : 0)
-      + (where && (l.address || l.own.has('where')) ? 1.5 + (l.place ? 1 : 0) : 0);
+    // A line that says "Address:" beats one that only mentions a street; a "1.5 hours each" line is not opening hours, and on an
+    // hours question a rate line ("Isnin-Jumaat lepas 6ptg: RM25") counts less than the opening hours.
+    const placed = where && (l.address || l.own.has('where'));
+    const timed = hours && !price && l.time;
+    const bonus = (price && priced(i) ? 1.5 : 0) + (hours && l.time ? (l.amount ? 0.5 : 1) : 0) + (placed ? 1.5 + (l.place ? 1 : 0) : 0);
     // On a "how long" question a line giving a time span qualifies with any asked word ("warranty berapa lama?").
     const span = duration && SPAN.test(l.text) ? 1.5 : 0;
-    const ok = !l.isHeading && (items.length ? matched / total >= 0.5 || (span > 0 && matched > 0) : bonus + span > 0);
+    // Where and hours questions also reach the address and hours lines when they name something the lines leave out.
+    const ok = !l.isHeading && (items.length ? matched / total >= 0.5 || (span > 0 && matched > 0) || placed || timed : bonus + span > 0);
     return { i, l, ok, matched, has, span, score: matched + bonus + span };
   }).filter((c) => c.ok).sort((a, b) => b.score - a.score || a.i - b.i);
   // "How long for interior detailing?" is answered by the line that says how long, not by the detailing price.
