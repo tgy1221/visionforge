@@ -74,11 +74,15 @@ const SCRIPT = [
   { keys: ['pay', 'cash', 'visa', 'wallet', 'ewallet'], answer: faq('payment') },
   { keys: ['reserv', 'queue', 'table', 'booking', '=book', 'waiting', 'tempah', 'meja'], answer: faq('reserve') },
   { keys: ['event', 'party', 'office'], answer: faq('catering') },
-  // A Malay day name with no other topic word ("isnin?", "hari Ahad macam mana") asks about the hours.
-  { keys: ['=isnin', '=selasa', '=rabu', '=khamis', '=jumaat', '=sabtu', '=ahad'], answer: hoursText },
+  // A message that is only a Malay day ("isnin?", "hari Ahad macam mana", "sabtu ni buka?") asks about the hours;
+  // a day inside another question ("sabtu ada durian?") does not.
+  { when: (raw) => DAY_ONLY.test(raw), answer: hoursText },
   // Greetings last, so "Hi, are you open on Tuesday?" answers the question.
   { keys: ['=hi', '=hello', '=hey', 'salam', 'good morning'], answer: 'Hi! Ask me about opening hours, the menu, ordering ahead or parking.' },
 ];
+
+const DAY_ONLY =
+  /^\s*(hari\s+)?(isnin|selasa|rabu|khamis|jumaat|sabtu|ahad)(\s+(ni|ini))?(\s+(buka|bukak|open|macam mana|camne|mcm mana))?\s*\??\s*$/i;
 
 export const PROMPT = 'Ask me about opening hours, the menu, ordering ahead or parking.';
 const FALLBACK = "I'm a demo bot with a short script, so I don't know that one. Please email hello@example.com and the café will reply.";

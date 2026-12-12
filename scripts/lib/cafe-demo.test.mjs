@@ -756,4 +756,7 @@ test('chat: a Malay day name on its own reaches the hours; with another topic wo
   assert.match(reply('kopi o hari ahad'), /^Kopi O: RM 3\.50/, 'a dish');
   assert.match(reply('ahad ada wifi?'), new RegExp(escapeRe(FAQ.find((f) => f.id === 'wifi').a.slice(0, 20))), 'wifi');
   assert.doesNotMatch(reply('rabun'), /We're open/, 'whole words only');
+  // Review: a day name inside another question is not an hours question.
+  for (const q of ['jumaat ni ada kek?', 'sabtu ada durian?', 'isnin ada promo?']) assert.doesNotMatch(reply(q), /^We're open Monday/, q);
+  for (const q of ['sabtu ni?', 'hari ahad buka?', 'Jumaat ni macam mana']) assert.match(reply(q), /^We're open Monday/, q);
 });
