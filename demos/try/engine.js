@@ -104,13 +104,13 @@ function rangeDays(lower) {
   return days;
 }
 
-// An ALL-CAPS label ("YURAN BULANAN", "MINUMAN") heads the lines under it, but a caps statement ("TUTUP HARI AHAD",
-// "NO PORK NO LARD") is something the owner says, so it stays a line that can be quoted.
+// An ALL-CAPS label over a priced line ("YURAN BULANAN", "MINUMAN") heads the lines under it, but a caps statement
+// ("TUTUP HARI AHAD", "NO PORK NO LARD", "WALK IN WELCOME") is something the owner says, so it stays a line that can be quoted.
 const CAPS_STATEMENT = /\b(no|not|non|tak|tidak|tiada|bukan|only|sahaja|closed|tutup|free|percuma)\b/i;
 const CAPS_FACT_KEYS = ['hours', 'where', 'holiday', 'd0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'];
 function capsLabel(raw, p) {
   const t = raw[p].trim();
-  if (!p || raw[p - 1].trim() || !raw[p + 1]?.trim() || t.length > 30) return false;
+  if (!p || raw[p - 1].trim() || !raw[p + 1]?.trim() || t.length > 30 || !MONEY.test(raw[p + 1])) return false;
   if (!/\p{Lu}/u.test(t) || /[\p{Ll}\d\p{Script=Han}]/u.test(t) || CAPS_STATEMENT.test(t)) return false;
   const keys = keysOf(tokens(norm(t)));
   return !CAPS_FACT_KEYS.some((k) => keys.has(k));
