@@ -402,3 +402,10 @@ test('door pages: no unexplained "Tier 1" / "Tier 2" in what a visitor reads', (
   assert.ok(about.includes('Small-business packages: 3 days–6 weeks · Factory projects: 4–10 weeks'), 'build-time readout in plain words');
   assert.ok(about.includes('Every small-business package has a fixed public price. Every factory project has written acceptance criteria.'));
 });
+
+test('home footer: one way to write to us, no extra "Contact" link', () => {
+  const footer = page('index.html').querySelector('footer');
+  assert.deepEqual(footer.querySelectorAll('a').filter((a) => /^contact$/i.test(text(a)) || a.getAttribute('href') === '#contact').map(text), []);
+  assert.equal(footer.querySelectorAll('a[href^="mailto:tguanyuan@gmail.com"]').length, 1, 'the email stays');
+  assert.deepEqual(footer.querySelectorAll('ul').at(-1).querySelectorAll('a').map(text), ['About', 'Blog']);
+});
