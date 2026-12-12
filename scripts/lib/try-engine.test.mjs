@@ -352,3 +352,11 @@ test('R2-F6: "12/=" and "15/-" are prices, as owners write them', () => {
   }
   assert.ok(!quoted(answer(t, 'how much?')).includes('Jalan Contoh 1/2, Taman Contoh'), 'a "1/2" street number is not a price');
 });
+
+test('R2-F13: "refundable" meets "refund"', () => {
+  const t = 'Homestay Contoh\nCancel 7 hari sebelum: refund penuh. Kurang 7 hari: deposit tak dikembalikan.\nDeposit RM100 (refundable lepas check out)\nCheck in 3pm';
+  const r = answer(t, 'deposit refund ke?');
+  assert.equal(r.kind, 'handover');
+  assert.ok(quoted(r).includes('Deposit RM100 (refundable lepas check out)'), r.text);
+  assert.ok(r.text.endsWith(ALSO_HANDOVER));
+});

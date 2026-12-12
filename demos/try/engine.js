@@ -34,14 +34,15 @@ const QUESTION = /\?\s*$|^(q\d*|soalan)\s*[:.)]/i;
 const ADDRESS = /\b(jalan|jln|taman|lot|no\.?\s?\d+|lorong|persiaran|lebuh|kampung|kg|bandar|seksyen|section|blok|block|tingkat|floor|unit|street|road|mall|plaza|medan)\b/i;
 const LIST = /^\s*([-•*·–—>]|\d+[.)])|^(\s{2,}|\t)\S/;
 
-/** Light English folding: plurals, -ing, -ed and a final e, so "closed", "closes" and "close" meet. */
+/** Light English folding: plurals, -able, -ing, -ed and a final e, so "closed", "closes" and "close" meet, and "refundable" meets "refund". */
 function fold(w) {
   if (!/^[a-z]+$/.test(w) || w.length < 4) return w;
   let s = w;
   if (s.endsWith('ies')) s = `${s.slice(0, -3)}y`;
   else if (/(s|x|z|ch|sh)es$/.test(s)) s = s.slice(0, -2);
   else if (s.endsWith('s') && !/(ss|us|is)$/.test(s)) s = s.slice(0, -1);
-  if (s.endsWith('ing') && s.length >= 6) s = s.slice(0, -3);
+  if (s.endsWith('able') && s.length >= 8) s = s.slice(0, -4);
+  else if (s.endsWith('ing') && s.length >= 6) s = s.slice(0, -3);
   else if (s.endsWith('ed') && s.length >= 5) s = s.slice(0, -2);
   if (s.endsWith('e') && s.length > 3) s = s.slice(0, -1);
   return s;
