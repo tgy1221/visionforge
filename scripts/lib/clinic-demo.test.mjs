@@ -789,6 +789,16 @@ test('chat: changing the date or moving a visit is a change too, in English or M
   }
 });
 
+// Review: bare "move my" and "tukar" caught a stiff jaw, a new filling, dentures and another dentist.
+test('chat: moving a jaw or replacing a filling is not a change of booking', () => {
+  for (const q of ["I can't move my jaw", 'it clicks when I move my jaw', 'tukar tampalan lama, boleh?', 'nak tukar gigi palsu', 'boleh tukar dentist?']) {
+    assert.doesNotMatch(reply(q), /change or cancel on the Book page/, q);
+  }
+  for (const q of ['can I move my booking?', 'move my visit to Friday', 'nak tukar temujanji', 'tukar appointment boleh?']) {
+    assert.match(reply(q), /change or cancel on the Book page/, q);
+  }
+});
+
 test('booking for my child: the child\'s name is asked, kept and shown on the front desk', async () => {
   const { patientName } = await import('../../demos/clinic/booking.js');
   const { detailsProblem } = await import('../../demos/clinic/book.js');

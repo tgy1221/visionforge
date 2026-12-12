@@ -73,8 +73,10 @@ const SCRIPT = [
   },
   {
     keys: [
-      'cancel', 'reschedule', 'change my', 'change the time', 'change time', 'change the date', 'change date', 'move my', 'tukar', 'batal',
-      'lambat', 'am late', 'm late', 'minutes late', 'running late',
+      // Only a booking moves: "move my jaw" and "tukar gigi palsu" are not changes.
+      'cancel', 'reschedule', 'change my', 'change the time', 'change time', 'change the date', 'change date', 'move my appointment',
+      'move my booking', 'move my visit', 'tukar masa', 'tukar tarikh', 'tukar temujanji', 'tukar appointment', 'batal', 'lambat', 'am late',
+      'm late', 'minutes late', 'running late',
     ],
     answer: `${POLICIES[1]} ${POLICIES[2]} You can change or cancel on the Book page.`,
   },
