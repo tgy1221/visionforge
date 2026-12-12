@@ -28,6 +28,16 @@ export const cartTotal = (cart, menu) =>
   Object.entries(cart).reduce((sum, [id, qty]) => sum + (menu.find((m) => m.id === id)?.price ?? 0) * qty, 0);
 
 /**
+ * After a tray change, the line whose button takes focus: the same line, else the one that moved up into its place,
+ * else the one above (it was the last line); null when the tray is empty. `before`/`after` are the cart ids in order.
+ */
+export function trayFocusAfter(before, after, id) {
+  if (after.includes(id)) return id;
+  if (!after.length) return null;
+  return after[Math.min(Math.max(0, before.indexOf(id)), after.length - 1)];
+}
+
+/**
  * Pick-up times (minutes after midnight, every 15 min) from 20 min after now until 30 min before closing.
  * If nothing is left today, the next open day from its opening. `now` is read with local getters.
  */

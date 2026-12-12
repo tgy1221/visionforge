@@ -707,3 +707,19 @@ test('small screens: under 400 px a tray line puts the price under the dish name
   assert.match(r('.tray .qty'), /grid-column:\s*2;[^}]*grid-row:\s*1 \/ span 2/);
   assert.match(r('.tray .t-price'), /grid-column:\s*1;[^}]*grid-row:\s*2;[^}]*text-align:\s*left/);
 });
+
+test('trayFocusAfter: a removed line hands focus to the line that took its place, else the one above, else nothing', async () => {
+  const { trayFocusAfter } = await import('../../demos/cafe/logic.js');
+  assert.equal(trayFocusAfter(['a', 'b', 'c'], ['a', 'b', 'c'], 'b'), 'b', 'line still there');
+  assert.equal(trayFocusAfter(['a', 'b', 'c'], ['a', 'c'], 'b'), 'c', 'next line moves up');
+  assert.equal(trayFocusAfter(['a', 'b', 'c'], ['a', 'b'], 'c'), 'b', 'last line: the one above');
+  assert.equal(trayFocusAfter(['a'], [], 'a'), null, 'tray empty');
+});
+
+test('ui.js: after a tray change focus lands on a button, never on the plain list', () => {
+  const src = ui();
+  const tray = src.slice(src.indexOf('function renderTray'), src.indexOf('pickup.addEventListener'));
+  assert.doesNotMatch(tray, /:\s*tray\)\.focus/, 'the <ul> cannot take focus');
+  assert.match(tray, /trayFocusAfter\(/);
+  assert.match(tray, /\$\('\.close', dialog\)/, 'an empty tray hands focus to Close');
+});

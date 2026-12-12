@@ -1,8 +1,8 @@
 // Kopi Contoh (made-up café): makes the static page interactive. No network, no storage of its own.
 import { HOURS, MENU, GIFT_AMOUNTS } from './data.js';
 import {
-  rm, filterMenu, cartAdd, cartTotal, pickupTimes, pickupLabel, pickupOk, orderNumber, queueTicket, giftProblems, giftCode,
-  cateringMailto, isoDayMY, dateOk,
+  rm, filterMenu, cartAdd, cartTotal, trayFocusAfter, pickupTimes, pickupLabel, pickupOk, orderNumber, queueTicket, giftProblems,
+  giftCode, cateringMailto, isoDayMY, dateOk,
 } from './logic.js';
 import { myNow, openStatus } from '../open-now.js';
 import { initTags } from '../tags.js';
@@ -161,10 +161,13 @@ function renderTray() {
       b.textContent = text;
       b.setAttribute('aria-label', `${label} ${dish.name}`);
       b.addEventListener('click', () => {
+        const before = Object.keys(cart);
         cart = cartAdd(cart, id, delta);
         renderTray();
-        const again = $$('li', tray).find((l) => l.dataset.id === id);
-        (again ? $$('button', again)[delta > 0 ? 1 : 0] : placeBtn.disabled ? $('.close', dialog) : tray).focus?.();
+        // A removed line hands focus to the line now in its place (or above); an empty tray hands it to Close.
+        const to = trayFocusAfter(before, Object.keys(cart), id);
+        const line = to && $$('li', tray).find((l) => l.dataset.id === to);
+        (line ? $$('button', line)[delta > 0 ? 1 : 0] : $('.close', dialog)).focus();
       });
       return b;
     };
