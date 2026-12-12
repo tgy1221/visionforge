@@ -58,7 +58,8 @@ export const GROUPS = [
     'janji temu', 'slot']],
   ['pay', ['pay', 'paying', 'payment', 'payments', 'bayar', 'bayaran', 'pembayaran', 'card', 'cards', 'kad', 'cash', 'tunai', 'e wallet',
     'ewallet', 'duitnow', 'transfer', 'online banking', 'qr', 'tng', 'touch n go']],
-  ['holiday', ['holiday', 'holidays', 'public holiday', 'public holidays', 'cuti', 'cuti umum']],
+  // "PH" is how owners write public holiday ("Sunday & PH: Closed"); "P.H." reaches the engine as "p h".
+  ['holiday', ['holiday', 'holidays', 'public holiday', 'public holidays', 'cuti', 'cuti umum', 'ph', 'p h']],
   [['d5', 'd6'], ['weekend', 'weekends', 'hujung minggu']],
   [ALL_DAYS, ['daily', 'everyday', 'every day', 'setiap hari', 'tiap hari']],
   [['d0', 'd1', 'd2', 'd3', 'd4'], ['weekday', 'weekdays', 'hari bekerja', 'hari kerja']],

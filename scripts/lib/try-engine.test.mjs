@@ -310,6 +310,15 @@ test('M8: "is whitening safe?" and other treatment safety questions hand over, e
   }
 });
 
+test('M10: "PH" and "P.H." are public holidays, in questions and in hours lines', () => {
+  const ph = 'Kedai Contoh\nMon - Sat 9am to 6pm\nSunday & PH: Closed';
+  for (const q of ['open on public holiday?', 'buka cuti umum?', 'open PH?', 'open on P.H.?']) assert.equal(first(ph, q), 'Sunday & PH: Closed', q);
+  const dots = 'Kedai Contoh\nOpen daily 9am to 6pm\nClosed on P.H.';
+  for (const q of ['open on public holiday?', 'open PH?', 'cuti umum buka?']) assert.ok(quoted(answer(dots, q)).includes('Closed on P.H.'), q);
+  const words = 'Kedai Contoh\nOpen Monday to Saturday, 9am to 6pm\nClosed on Sundays and public holidays';
+  for (const q of ['open PH?', 'buka P.H.?', 'PH open or not?']) assert.equal(first(words, q), 'Closed on Sundays and public holidays', q);
+});
+
 test('Malaysian texting words: pls, kt mn, pkl brp, hrg', () => {
   for (const q of ['address pls', 'location pls', 'kt mn?']) assert.equal(first(MENU, q), 'Jalan Contoh 3, Taman Contoh', q);
   assert.ok(quoted(answer(MENU, 'pkl brp buka?')).includes('Open Mon, Wed–Fri 7.30am–6pm'));
