@@ -33,6 +33,11 @@ const AMOUNT_ONLY = /^(rm|\$)?\s?\d{1,5}(?:[.,]\d{1,2})?\s*(rm|ringgit)?$/i;
 const QUESTION = /\?\s*$|^(q\d*|soalan)\s*[:.)]/i;
 const ADDRESS = /\b(jalan|jln|taman|lot|no\.?\s?\d+|lorong|persiaran|lebuh|kampung|kg|bandar|seksyen|section|blok|block|tingkat|floor|unit|street|road|mall|plaza|medan)\b/i;
 const LIST = /^\s*([-•*·–—>]|\d+[.)])|^(\s{2,}|\t)\S/;
+// "Berapa orang / hari / lama", "size berapa": a count, a span or a size, not a price.
+const COUNT_Q = / (berapa|brp) (lama|hari|orang|org|ramai|jam|minit|kali|pax|bilik|minggu|bulan|tahun|umur|inci|inch|saiz|size)\b| (size|saiz|ukuran) (berapa|brp) /;
+// "How long", "berapa lama", "bila siap": the answer is a line that gives a time span ("Siap dalam 24 jam", "Warranty 30 hari").
+const DURATION_Q = / how long | (berapa|brp) (lama|hari|minggu) | bila (siap|ready|boleh ambil) | ambil masa /;
+const SPAN = /\b\d+(\s?-\s?\d+)?\s?(min|mins|minit|minute|minutes|jam|hour|hours|hrs|hari|day|days|minggu|week|weeks|bulan|month|months)\b/i;
 
 /** Light English folding: plurals, -able, -ing, -ed and a final e, so "closed", "closes" and "close" meet, and "refundable" meets "refund". */
 function fold(w) {
@@ -211,7 +216,8 @@ export function answer(text, question) {
     asked.delete(food ? 'hours' : 'jam');
   }
   const hoursWord = asked.has('hours');
-  const price = asked.has('price') && !hoursWord;
+  const price = asked.has('price') && !hoursWord && !COUNT_Q.test(flat);
+  const duration = DURATION_Q.test(flat);
   const hours = hoursWord || TIME_KEYS.some((k) => asked.has(k));
   const where = asked.has('where');
   const dfs = new Map();
@@ -220,7 +226,7 @@ export function answer(text, question) {
     return dfs.get(k);
   };
   // Chinese pairs that no line holds are question words ("多少", "少钱"), not things asked about.
-  const items = [...asked].filter((k) => !INTENTS.has(k) && !(/\p{Script=Han}/u.test(k) && !df(k)));
+  const items = [...asked].filter((k) => !INTENTS.has(k) && !(/\p{Script=Han}/u.test(k) && !df(k)) && !(duration && (k === 'long' || k === 'lama')));
   const weight = new Map(items.map((k) => [k, Math.log(1 + lines.length / Math.max(df(k), 1))]));
   const total = items.reduce((s, k) => s + weight.get(k), 0);
 
@@ -246,9 +252,13 @@ export function answer(text, question) {
     // A line that says "Address:" beats one that only mentions a street; a "1.5 hours each" line is not opening hours.
     const bonus = (price && priced(i) ? 1.5 : 0) + (hours && l.time ? 1 : 0)
       + (where && (l.address || l.own.has('where')) ? 1.5 + (l.place ? 1 : 0) : 0);
-    const ok = !l.isHeading && (items.length ? matched / total >= 0.5 : bonus > 0);
-    return { i, l, ok, matched, has, score: matched + bonus };
+    // On a "how long" question a line giving a time span qualifies with any asked word ("warranty berapa lama?").
+    const span = duration && SPAN.test(l.text) ? 1.5 : 0;
+    const ok = !l.isHeading && (items.length ? matched / total >= 0.5 || (span > 0 && matched > 0) : bonus + span > 0);
+    return { i, l, ok, matched, has, span, score: matched + bonus + span };
   }).filter((c) => c.ok).sort((a, b) => b.score - a.score || a.i - b.i);
+  // "How long for interior detailing?" is answered by the line that says how long, not by the detailing price.
+  if (duration && found.some((c) => c.span)) found = found.filter((c) => c.span);
 
   const finish = (kind, body, cited) => (refund ? reply('handover', `${body}\n${ALSO_HANDOVER}`, cited) : reply(kind, body, cited));
   const none = () => (refund ? reply('handover', HANDOVER) : reply('notfound', NOT_FOUND));

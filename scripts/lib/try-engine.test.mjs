@@ -416,3 +416,25 @@ test('R2-F10: on a price question a heading\'s words count in full for the lines
   assert.equal(first(t, 'berapa semalam?'), '- Weekdays (Ahad-Khamis): RM250');
   assert.equal(first(t, 'extra tilam berapa?'), 'Extra tilam RM20 semalam');
 });
+
+test('R2-F9: "berapa orang / hari / lama" and "size berapa" are not price questions', () => {
+  const t = 'Homestay Contoh\n3 bilik, 2 bilik air, muat 10 orang.\nServis siap 1-2 hari. Tiub boleh tunggu.\nSize: 45" x 45" (bidang 45)\nHarga: RM 29 sehelai';
+  for (const [q, want] of [['boleh muat berapa orang?', '3 bilik, 2 bilik air, muat 10 orang.'], ['servis berapa hari siap?', 'Servis siap 1-2 hari. Tiub boleh tunggu.'],
+    ['size berapa?', 'Size: 45" x 45" (bidang 45)']]) {
+    const r = answer(t, q);
+    assert.ok(r.text.startsWith(FROM), `${q}: ${r.text}`);
+    assert.equal(quoted(r)[0], want, q);
+  }
+  assert.equal(first(t, 'harga berapa?'), 'Harga: RM 29 sehelai');
+});
+
+test('R2-F8: "how long" and "berapa lama" look for a line that gives a time span', () => {
+  const t = 'Dobi Contoh\nWash 10kg RM5\nSiap dalam 24 jam. Express 6 jam +50%.\nWarranty servis 30 hari. Gas check percuma.\nLokasi: Jalan Contoh 7';
+  assert.equal(first(t, 'berapa lama siap?'), 'Siap dalam 24 jam. Express 6 jam +50%.');
+  assert.equal(first(t, 'warranty berapa lama?'), 'Warranty servis 30 hari. Gas check percuma.');
+  assert.ok(answer(t, 'warranty berapa lama?').text.startsWith(FROM));
+  assert.equal(first(t, 'how long is the warranty?'), 'Warranty servis 30 hari. Gas check percuma.');
+  const wash = 'Car Wash Contoh\nBasic wash RM12\nWash + vacuum RM18\nWash + wax RM35\nEngine wash RM30\nInterior detailing RM250\nCoating RM800\nTak perlu booking untuk wash. Detailing & coating kena book dulu (ambil masa 1 hari).';
+  assert.equal(first(wash, 'how long for interior detailing?'), 'Tak perlu booking untuk wash. Detailing & coating kena book dulu (ambil masa 1 hari).');
+  assert.equal(first(wash, 'interior detailing how much?'), 'Interior detailing RM250');
+});
