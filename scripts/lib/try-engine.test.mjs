@@ -398,3 +398,14 @@ test('R2-F5: Chinese price, hours and where words', () => {
   assert.equal(first(t, '奶茶价钱?'), '奶茶 RM 4.00');
   assert.ok(quoted(answer(t, '多少钱?')).every((l) => /RM/.test(l)), 'a bare price question quotes priced lines');
 });
+
+test('R2-F7: an ALL-CAPS label after a blank line heads the lines under it; a caps statement stays a line', () => {
+  const t = 'Taska Contoh\nAlamat: No 5, Jalan Contoh 2, Kajang\n\nYURAN BULANAN\nTaska (2 - 4 thn): RM500\nTadika (4 - 6 thn): RM380\n\nTUTUP HARI AHAD\nBuka Isnin - Sabtu 7am - 6.30pm\n\nNO PORK NO LARD\nMakanan dimasak sendiri';
+  assert.equal(first(t, 'yuran taska sebulan brp?'), 'Taska (2 - 4 thn): RM500');
+  assert.ok(quoted(answer(t, 'buka hari ahad?')).includes('TUTUP HARI AHAD'));
+  assert.equal(first(t, 'ada pork?'), 'NO PORK NO LARD');
+  const lines = splitLines(t);
+  assert.equal(lines.find((l) => l.text === 'YURAN BULANAN').isHeading, true);
+  assert.equal(lines.find((l) => l.text === 'TUTUP HARI AHAD').isHeading, false);
+  assert.equal(lines.find((l) => l.text === 'Taska Contoh').isHeading, false);
+});
