@@ -74,6 +74,8 @@ const SCRIPT = [
   { keys: ['pay', 'cash', 'visa', 'wallet', 'ewallet'], answer: faq('payment') },
   { keys: ['reserv', 'queue', 'table', 'booking', '=book', 'waiting', 'tempah', 'meja'], answer: faq('reserve') },
   { keys: ['event', 'party', 'office'], answer: faq('catering') },
+  // A Malay day name with no other topic word ("isnin?", "hari Ahad macam mana") asks about the hours.
+  { keys: ['=isnin', '=selasa', '=rabu', '=khamis', '=jumaat', '=sabtu', '=ahad'], answer: hoursText },
   // Greetings last, so "Hi, are you open on Tuesday?" answers the question.
   { keys: ['=hi', '=hello', '=hey', 'salam', 'good morning'], answer: 'Hi! Ask me about opening hours, the menu, ordering ahead or parking.' },
 ];

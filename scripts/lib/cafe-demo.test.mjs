@@ -747,3 +747,13 @@ test('page + ui.js: the 3-second countdown line is not in the live region; a spo
   assert.match(q, /queueSaid\(ahead, true\)/, 'on joining');
   assert.match(q, /queueSaid\(ahead, false\)/, 'on each step, which is silent until ready');
 });
+
+test('chat: a Malay day name on its own reaches the hours; with another topic word, that topic still wins', () => {
+  for (const d of ['isnin', 'selasa', 'rabu', 'khamis', 'jumaat', 'sabtu', 'ahad']) {
+    for (const q of [d, `${d}?`, `hari ${d.toUpperCase()} macam mana`]) assert.match(reply(q), /^We're open Monday/, q);
+  }
+  assert.match(reply('boleh tempah meja hari sabtu?'), /queue/, 'tables');
+  assert.match(reply('kopi o hari ahad'), /^Kopi O: RM 3\.50/, 'a dish');
+  assert.match(reply('ahad ada wifi?'), new RegExp(escapeRe(FAQ.find((f) => f.id === 'wifi').a.slice(0, 20))), 'wifi');
+  assert.doesNotMatch(reply('rabun'), /We're open/, 'whole words only');
+});
