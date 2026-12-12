@@ -424,6 +424,7 @@ function init() {
     noteIn.value = state.note;
     const childField = el('div', { class: 'field' }, el('label', { for: 'f-child', text: "Child's name" }), childIn);
     childField.hidden = state.who !== 'child';
+    childIn.required = state.who === 'child';
     const err = el('p', { class: 'error', id: 'f-error', hidden: true });
     const clear = (input) => {
       input.removeAttribute('aria-invalid');
@@ -439,6 +440,7 @@ function init() {
       radios('who', 'Who is the visit for?', [['me', 'Me'], ['child', 'My child']], state.who, (v) => {
         state.who = v;
         childField.hidden = v !== 'child';
+        childIn.required = v === 'child';
         if (childField.hidden) clear(childIn);
       }),
       radios('returning', 'Have you visited us before?', [['new', 'No, I am new'], ['returning', 'Yes, I am returning']],

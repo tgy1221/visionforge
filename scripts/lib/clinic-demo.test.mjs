@@ -822,6 +822,9 @@ test('booking for my child: the child\'s name is asked, kept and shown on the fr
   const src = readFileSync(new URL('../../demos/clinic/book.js', import.meta.url), 'utf8');
   assert.match(src, /el\('label', \{ for: 'f-child', text: "Child's name" \}\)/, 'a labelled child name field');
   assert.match(src, /childField\.hidden = v !== 'child'/, 'shown only for a child visit');
+  // Review: screen readers announce "required" only from the attribute, so it follows the field in and out.
+  assert.match(src, /childIn\.required = state\.who === 'child'/, 'required when the page opens on a child visit');
+  assert.match(src, /childIn\.required = v === 'child'/, 'required follows the switch');
   assert.match(src, /rows\.push\(\["Child's name", b\.child\]\)/, 'the summary shows it');
 });
 
