@@ -93,7 +93,7 @@ export const GROUPS = [
   ['phone', ['phone', 'fon', 'handphone', 'hp', 'telefon', 'smartphone']],
   ['bicycle', ['bike', 'bikes', 'bicycle', 'bicycles', 'basikal']],
   ['free', ['free', 'percuma', 'foc', 'free of charge']],
-  ['trial', ['trial', 'percubaan']],
+  ['trial', ['trial', 'percubaan', 'cuba']],
   // Nouns only: "daftar 3 subjek dapat diskaun" is about enrolling, and must not answer "registration fee?" before the fee line.
   ['register', ['registration', 'pendaftaran', 'enrolment', 'enrollment']],
   ['discount', ['discount', 'discounts', 'diskaun', 'potongan']],
@@ -112,6 +112,21 @@ export const GROUPS = [
   ['message', ['message', 'messages', 'mesej']],
   ['people', ['people', 'person', 'pax', 'orang', 'org']],
   ['haircut', ['haircut', 'haircuts', 'gunting rambut', 'potong rambut', 'cut']],
+  ['hair', ['hair', 'rambut']],
+  // Clinic, bakery, seller and workshop words from the visitor runs.
+  ['tooth', ['tooth', 'teeth', 'gigi']],
+  ['filling', ['filling', 'fillings', 'tampal', 'tampalan']],
+  ['extraction', ['extraction', 'extractions', 'cabut', 'cabutan']],
+  ['wisdom', ['wisdom', 'wisdom tooth', 'wisdom teeth', 'gigi bongsu', 'cabut gigi bongsu']],
+  ['size', ['size', 'sizes', 'saiz', 'ukuran']],
+  ['inch', ['inch', 'inches', 'inci']],
+  ['chocolate', ['chocolate', 'choc', 'coklat', 'cokelat']],
+  ['pregnancy', ['pregnancy', 'kehamilan']],
+  ['test', ['test', 'tests', 'ujian']],
+  ['car', ['car', 'cars', 'kereta']],
+  ['tow', ['tow', 'towing', 'tunda']],
+  ['warranty', ['warranty', 'waranti', 'jaminan']],
+  ['aircond', ['aircond', 'aircon', 'air cond', 'air con', 'air conditioner', 'penghawa dingin']],
   ...DAYS.map((names, i) => [`d${i}`, names]),
 ];
 

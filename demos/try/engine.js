@@ -79,9 +79,9 @@ const RANGE = new RegExp(`\\b(${DAY_ALT})\\b\\.?\\s*(?:${RANGE_WORDS.map((w) => 
 
 const norm = (s) => String(s ?? '').normalize('NFKC').toLowerCase();
 
-/** Words, numbers and pairs of Chinese characters, with phrases swapped for their tokens. */
+/** Words, numbers and pairs of Chinese characters, with phrases swapped for their tokens. A size written 8" reads as "8 inch". */
 function tokens(lower) {
-  const spaced = lower.replace(/(\p{Script=Han}+)/gu, ' $1 ');
+  const spaced = lower.replace(/(\d)\s?["“”″]/g, '$1 inch ').replace(/(\p{Script=Han}+)/gu, ' $1 ');
   const out = [];
   for (const m of spaced.matchAll(/(\p{Script=Han}+)|([\p{L}\p{M}]+)|(\d+(?:[.,]\d+)?)/gu)) {
     if (m[1]) {

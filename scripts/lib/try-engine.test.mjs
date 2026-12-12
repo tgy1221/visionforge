@@ -520,3 +520,25 @@ test('R2: an asked size must be on the line quoted ("cake 6 inch" never gets the
   // Ages and counts are not sizes.
   assert.equal(first('Klinik Contoh\nKids from 3 years old welcome\nOpen 9am to 6pm', 'kids 4 years old ok?'), 'Kids from 3 years old welcome');
 });
+
+test('R2-F4: short Malay trade words from the visitor runs (gigi, tampal, gigi bongsu, saiz, inci, choc, tunda, waranti, cuba …)', () => {
+  const dental = 'Klinik Pergigian Contoh\nTooth coloured filling from RM 100\nExtraction (simple) RM 80 - RM 150\nWisdom tooth surgery from RM 600\nRoot canal treatment from RM 800 (front tooth)';
+  const cakes = 'Dapur Contoh homemade cakes\n6" Chocolate Moist - RM65\n8" Chocolate Moist - RM95\n6" Pandan Gula Melaka - RM70\nBento cake 4" - RM35\nAll cakes no pork no lard.\nSize: 45" x 45" (bidang 45)';
+  const shop = 'Bengkel Contoh\nGas aircond top up : RM 70\nCuci kereta RM15\nAda tunda 24 jam (caj ikut jarak)\nWaranti kerja 1 bulan\n- Ujian kehamilan (beli kit) dari RM6.90\nFree 1 trial class for new students';
+  const cases = [
+    [dental, 'tampal gigi berapa', 'Tooth coloured filling from RM 100'],
+    [dental, 'berapa harga cabut gigi bongsu?', 'Wisdom tooth surgery from RM 600'],
+    [cakes, 'price 8 inch choc moist?', '8" Chocolate Moist - RM95'],
+    [cakes, 'berapa harga kek pandan 6 inci', '6" Pandan Gula Melaka - RM70'],
+    [cakes, 'saiz berapa inci?', 'Size: 45" x 45" (bidang 45)'],
+    [shop, 'aircon gas top up brp?', 'Gas aircond top up : RM 70'],
+    [shop, 'car wash berapa?', 'Cuci kereta RM15'],
+    [shop, 'towing ada?', 'Ada tunda 24 jam (caj ikut jarak)'],
+    [shop, 'ada warranty?', 'Waranti kerja 1 bulan'],
+    [shop, 'pregnancy test kit brp?', '- Ujian kehamilan (beli kit) dari RM6.90'],
+    [shop, 'boleh cuba kelas dulu?', 'Free 1 trial class for new students'],
+  ];
+  for (const [t, q, want] of cases) assert.equal(first(t, q), want, q);
+  // A 10-inch cake the text never names gets no 6- or 8-inch price.
+  assert.equal(answer(cakes, 'how much 10 inch chocolate moist?').kind, 'notfound');
+});
