@@ -410,3 +410,9 @@ test('R2-F7: an ALL-CAPS label after a blank line heads the lines under it; a ca
   assert.equal(lines.find((l) => l.text === 'TUTUP HARI AHAD').isHeading, false);
   assert.equal(lines.find((l) => l.text === 'Taska Contoh').isHeading, false);
 });
+
+test('R2-F10: on a price question a heading\'s words count in full for the lines under it', () => {
+  const t = 'Homestay Contoh\nHarga semalam:\n- Weekdays (Ahad-Khamis): RM250\n- Weekend (Jumaat-Sabtu): RM300\nExtra tilam RM20 semalam\nCheck in 3pm';
+  assert.equal(first(t, 'berapa semalam?'), '- Weekdays (Ahad-Khamis): RM250');
+  assert.equal(first(t, 'extra tilam berapa?'), 'Extra tilam RM20 semalam');
+});

@@ -239,7 +239,9 @@ export function answer(text, question) {
 
   let found = lines.map((l, i) => {
     const holds = (k) => l.own.has(k) || l.inherited.has(k);
-    const matched = items.reduce((s, k) => s + (l.own.has(k) ? weight.get(k) : l.inherited.has(k) ? weight.get(k) / 2 : 0), 0);
+    // A heading's words count half for the lines under it ("Drinks:" should not outrank a line naming the drink), but in full on a
+    // price question: under "Harga semalam:" the nightly rates answer "berapa semalam?", not "Extra tilam RM20 semalam".
+    const matched = items.reduce((s, k) => s + (l.own.has(k) ? weight.get(k) : l.inherited.has(k) ? weight.get(k) / (price ? 1 : 2) : 0), 0);
     const has = items.reduce((s, k) => s + (holds(k) ? weight.get(k) : 0), 0);
     // A line that says "Address:" beats one that only mentions a street; a "1.5 hours each" line is not opening hours.
     const bonus = (price && priced(i) ? 1.5 : 0) + (hours && l.time ? 1 : 0)
