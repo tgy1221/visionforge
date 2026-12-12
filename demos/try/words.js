@@ -41,19 +41,20 @@ export const EVERY_DAY = /\b(daily|everyday|every day|setiap hari|tiap hari|7 da
 
 const ALL_DAYS = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'];
 
-// Synonym groups: each word or phrase maps to one key, or to several ("weekend" is Saturday and Sunday).
+// Synonym groups: each word or phrase maps to one key, or to several ("weekend" is Saturday and Sunday). Chinese entries are
+// character pairs, as the engine reads Chinese ("几点开" holds 几点 and 点开).
 // "halal" is its own word: pork-free is a different claim, so it is never grouped with it.
 export const GROUPS = [
   ['price', ['price', 'prices', 'pricing', 'cost', 'costs', 'how much', 'berapa', 'brp', 'harga', 'hrg', 'rm', 'fee', 'fees', 'charge',
-    'charges', 'caj', 'yuran', 'rate', 'rates', 'kos', 'ringgit']],
+    'charges', 'caj', 'yuran', 'rate', 'rates', 'kos', 'ringgit', '多少', '价钱', '价格', '几钱', '收费', '费用']],
   // "Today" and "tomorrow" ask about opening hours, not about a thing: "open today?" gets the hours lines.
   ['hours', ['open', 'opens', 'opening', 'buka', 'bukak', 'dibuka', 'close', 'closes', 'closed', 'closing', 'tutup', 'ditutup', 'hours',
     'hour', 'waktu', 'pukul', 'pkl', 'time', 'what time', 'operating', 'operation', 'today', 'hari ini', 'tonight', 'malam ini',
-    'tomorrow', 'esok', 'besok']],
+    'tomorrow', 'esok', 'besok', '几点', '营业', '开门', '关门', '时间']],
   // "Jam" is Malay for hour, and also the food: it holds both keys, and the engine drops one for each question.
   [['hours', 'jam'], ['jam']],
   ['where', ['where', 'mana', 'mn', 'address', 'alamat', 'location', 'located', 'lokasi', 'near', 'nearby', 'dekat', 'direction', 'directions',
-    'map', 'find you', 'landmark']],
+    'map', 'find you', 'landmark', '地址', '在哪', '哪里', '位置']],
   ['parking', ['park', 'parking', 'car park', 'letak kereta', 'tempat letak kereta', 'parkir']],
   ['delivery', ['deliver', 'delivers', 'delivery', 'deliveries', 'hantar', 'penghantaran', 'shipping', 'ship', 'postage', 'courier',
     'kurier', 'pos']],

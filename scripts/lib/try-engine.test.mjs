@@ -390,3 +390,11 @@ test('R2-F2s: Malay and English filler words do not sink a question', () => {
   assert.equal(first(t, 'where exactly?'), 'Lokasi: Lot 5, Jalan Contoh 2');
   assert.equal(first(t, 'gear problem fix price'), 'Gear adjust RM15');
 });
+
+test('R2-F5: Chinese price, hours and where words', () => {
+  const t = 'Kedai Kopi Contoh 咖啡店\n咖啡 RM 3.50\n奶茶 RM 4.00\nBuka 7am - 6pm, Rabu tutup\nAlamat: Jalan Contoh 3, Taman Contoh';
+  for (const q of ['几点开', '几点开门?', '营业时间?']) assert.equal(first(t, q), 'Buka 7am - 6pm, Rabu tutup', q);
+  for (const q of ['地址在哪里?', '你们在哪?']) assert.equal(first(t, q), 'Alamat: Jalan Contoh 3, Taman Contoh', q);
+  assert.equal(first(t, '奶茶价钱?'), '奶茶 RM 4.00');
+  assert.ok(quoted(answer(t, '多少钱?')).every((l) => /RM/.test(l)), 'a bare price question quotes priced lines');
+});
