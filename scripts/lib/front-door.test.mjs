@@ -392,3 +392,13 @@ test('sellers: links to the AI ads questions', () => {
   assert.ok(text(a).includes('What you send us and how many revisions: see the AI ads questions'));
   assert.ok(page('ai-ads.html').querySelector('#questions'), 'target id exists');
 });
+
+test('door pages: no unexplained "Tier 1" / "Tier 2" in what a visitor reads', () => {
+  for (const p of ['index.html', 'small-business.html', 'clinics.html', 'sellers.html', 'factories.html', 'about.html']) {
+    const seen = visibleText(page(p).querySelector('body')).match(/[^.]*\bTier [12]\b[^.]*/g) ?? [];
+    assert.deepEqual(seen, [], p);
+  }
+  const about = visibleText(page('about.html').querySelector('body'));
+  assert.ok(about.includes('Small-business packages: 3 days–6 weeks · Factory projects: 4–10 weeks'), 'build-time readout in plain words');
+  assert.ok(about.includes('Every small-business package has a fixed public price. Every factory project has written acceptance criteria.'));
+});
