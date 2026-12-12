@@ -289,8 +289,23 @@
     .getting b { color: var(--kaya); }
     .addr { margin-top: 26px; font-size: 14px; color: #c7bcb1; }
     .map { overflow: hidden; border-radius: 24px; background: var(--paper); color: var(--ink); }
-    .map svg { width: 100%; height: auto; }
-    .map text { font-family: 'DM Sans', system-ui, sans-serif; }
+    .map svg { display: block; width: 100%; height: auto; }
+    /* Map labels are page text over the drawing, so they keep 10 px on a phone instead of shrinking with it.
+       --x/--y: where the label sits on the 520 x 360 drawing; --u: its size there (the size on a wide screen). */
+    .map-draw { position: relative; container-type: inline-size; }
+    .ml { position: absolute; left: calc(var(--x) / 520 * 100%); top: calc(var(--y) / 360 * 100%); transform: translate(-50%, -50%);
+      font-family: 'DM Sans', system-ui, sans-serif; font-weight: 700; line-height: 1; color: #241710; white-space: nowrap;
+      pointer-events: none; font-size: calc(var(--u) * 1px); font-size: max(10px, calc(var(--u) * 100cqi / 520)); }
+    .ml.start { transform: translate(0, -50%); }
+    .ml.end { transform: translate(-100%, -50%); }
+    .ml-street { --x: 24; --y: 180; --u: 14; }
+    .ml-p { --x: 268; --y: 57; --u: 16; color: #ffffff; }
+    .ml-park { --x: 290; --y: 57; --u: 13; font-weight: 500; }
+    .ml-shop { --x: 317; --y: 125; --u: 11.5; padding: 0.2em 0.3em; border-radius: 3px; background: #3b2418; color: #f6efe4; }
+    .ml-walk { --x: 362; --y: 213; --u: 12; font-style: italic; font-weight: 400; color: #6d5a4e; }
+    .ml-lrt { --x: 450; --y: 239; --u: 14; color: #f6efe4; }
+    .ml-station { --x: 516; --y: 276; --u: 12.5; padding: 0.3em 0.7em; border-radius: 999px; background: #fbf7f0; font-weight: 500; }
+    .ml-north { --x: 46; --y: 292; --u: 9; color: #3b2418; }
     .map figcaption { padding: 10px 18px 14px; font-size: 13px; color: var(--mute); }
 
     /* Gift cards */
@@ -319,10 +334,10 @@
       column-gap: 12px; padding: 20px; padding: 6.5cqi; }
     .gc-brand { grid-column: 1; font-family: Fraunces, serif; font-weight: 700; font-size: 20px; font-size: 6.4cqi; line-height: 1.1; }
     .gc-brand i { font-weight: 500; }
-    .gc-label { grid-column: 1; grid-row: 2; font-size: 11px; font-size: 3.3cqi; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
+    .gc-label { grid-column: 1; grid-row: 2; font-size: 12px; font-size: max(12px, 3.3cqi); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
     .gc-msg { grid-column: 1 / -1; grid-row: 3; align-self: end; max-width: 66%; margin-bottom: 8px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical; font-family: Fraunces, serif; font-style: italic; font-weight: 500; font-size: 14px; font-size: 4.4cqi; line-height: 1.3; }
-    .gc-names { grid-column: 1; grid-row: 4; align-self: end; display: grid; font-size: 11px; font-size: 3.4cqi; line-height: 1.4; }
+      -webkit-box-orient: vertical; font-family: Fraunces, serif; font-style: italic; font-weight: 500; font-size: 14px; font-size: max(12px, 4.4cqi); line-height: 1.3; }
+    .gc-names { grid-column: 1; grid-row: 4; align-self: end; display: grid; font-size: 12px; font-size: max(12px, 3.4cqi); line-height: 1.4; }
     .gc-amount { grid-column: 2; grid-row: 4; align-self: end; font-family: Fraunces, serif; font-weight: 700; font-size: 34px; font-size: 11cqi;
       line-height: 0.9; color: var(--kaya-lt); }
     .giftcard[data-design="kopi"] .gc-amount { color: var(--kaya); }
@@ -736,6 +751,7 @@
             <p class="addr">Jalan Contoh 3, Taman Contoh, Selangor. A made-up place for this demo; in a real build this is your address with a live map.</p>
           </div>
           <figure class="map">
+            <div class="map-draw">
             <svg viewBox="0 0 520 360" role="img" aria-labelledby="map-title map-desc">
               <title id="map-title">Map of Jalan Contoh 3, a made-up street</title>
               <desc id="map-desc">Kopi Contoh is on Jalan Contoh 3, with a car park behind it. LRT Taman Contoh is a short walk east along the street.</desc>
@@ -754,29 +770,29 @@
               <path d="M192 0V360" stroke="#fbf7f0" stroke-width="34" />
               <path d="M0 157H520M0 203H520" stroke="#d6c4a6" stroke-width="1.5" />
               <path d="M0 180H172M212 180H520" stroke="#d6c4a6" stroke-width="1.5" stroke-dasharray="10 10" />
-              <text x="24" y="185" font-size="14" font-weight="700" fill="#241710">Jalan Contoh 3</text>
               <path d="M450 0V360" stroke="#6d5a4e" stroke-width="3" />
               <path d="M450 0V360" stroke="#6d5a4e" stroke-width="14" stroke-dasharray="2 9" />
               <rect x="222" y="16" width="190" height="132" rx="12" fill="#e2d2b8" />
               <rect x="244" y="30" width="146" height="54" rx="8" fill="#f6efe4" stroke="#b9a789" stroke-dasharray="4 4" />
               <rect x="256" y="45" width="24" height="24" rx="6" fill="#44613a" />
-              <text x="268" y="63" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">P</text>
-              <text x="290" y="62" font-size="13" font-weight="500" fill="#241710">Car park</text>
               <rect x="275" y="96" width="84" height="10" rx="3" fill="#d9a441" />
               <rect x="279" y="104" width="76" height="42" rx="5" fill="#3b2418" />
-              <text x="317" y="130" font-size="11.5" font-weight="700" fill="#f6efe4" text-anchor="middle">Kopi Contoh</text>
               <path d="M441 222V196H317V150" fill="none" stroke="#8a5a12" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.5 8" />
-              <text x="372" y="217" font-size="12" font-style="italic" fill="#6d5a4e" text-anchor="middle">short walk</text>
               <rect x="418" y="222" width="64" height="34" rx="9" fill="#3b2418" />
-              <text x="450" y="244" font-size="14" font-weight="700" fill="#f6efe4" text-anchor="middle">LRT</text>
-              <rect x="384" y="264" width="132" height="24" rx="12" fill="#fbf7f0" />
-              <text x="450" y="281" font-size="12.5" font-weight="500" fill="#241710" text-anchor="middle">LRT Taman Contoh</text>
               <g transform="translate(46 318)">
                 <circle r="16" fill="#fbf7f0" />
                 <path d="M0 -10L5 4L0 1L-5 4Z" fill="#3b2418" />
-                <text y="13" font-size="9" font-weight="700" fill="#3b2418" text-anchor="middle">N</text>
               </g>
             </svg>
+            <span class="ml ml-street start" aria-hidden="true">Jalan Contoh 3</span>
+            <span class="ml ml-p" aria-hidden="true">P</span>
+            <span class="ml ml-park start" aria-hidden="true">Car park</span>
+            <span class="ml ml-shop" aria-hidden="true">Kopi Contoh</span>
+            <span class="ml ml-walk" aria-hidden="true">short walk</span>
+            <span class="ml ml-lrt" aria-hidden="true">LRT</span>
+            <span class="ml ml-station end" aria-hidden="true">LRT Taman Contoh</span>
+            <span class="ml ml-north" aria-hidden="true">N</span>
+            </div>
             <figcaption>A drawn map of a made-up street. A real build shows your street and a link to directions.</figcaption>
           </figure>
         </div>

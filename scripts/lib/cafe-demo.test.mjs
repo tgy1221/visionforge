@@ -382,7 +382,7 @@ test('page: visit keeps the hours, draws the made-up street and says how to get 
   assert.equal(root.querySelectorAll('.hours').length, 1);
   const map = v.querySelector('svg[role="img"]');
   assert.ok(map, 'a drawn map');
-  const mapText = squash(map.querySelectorAll('text, title, desc').map((x) => x.text).join(' '));
+  const mapText = squash([...map.querySelectorAll('title, desc'), ...v.querySelectorAll('figure.map .ml')].map((x) => x.text).join(' '));
   for (const w of [STREET, 'LRT', 'Car park']) assert.ok(mapText.includes(w), w);
   const t = squash(v.text);
   assert.ok(t.includes(`${STREET}, ${PLACE}`));
@@ -671,4 +671,29 @@ test('catering form: min date from myNow and a past date is rejected on the date
   assert.match(cater, /elements\.date\.min\s*=\s*isoDayMY\(myNow\(\)\)/);
   assert.match(cater, /Choose today or a later date\./);
   assert.match(cater, /dateOk\(f\.date, myNow\(\)\)/);
+});
+
+// ---- small screens: no text under 10 px (map) or 12 px (gift card) ----
+const rule = (sel) => css.match(new RegExp(`(?:^|[\\s}])${escapeRe(sel)}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+const sizes = (sel) => [...rule(sel).matchAll(/font-size:\s*([^;]+);?/g)].map((m) => m[1].trim());
+
+test('small screens: gift card words keep at least 12 px however small the card gets', () => {
+  for (const sel of ['.gc-label', '.gc-msg', '.gc-names']) {
+    const all = sizes(sel);
+    assert.ok(all.length >= 1, `${sel} has a font size`);
+    const last = all.at(-1);
+    assert.match(last, /^max\(12px,\s*[\d.]+cqi\)$/, `${sel}: ${last}`);
+    for (const f of all.slice(0, -1)) assert.ok(parseFloat(f) >= 12, `${sel} fallback ${f}`);
+  }
+});
+
+test('small screens: map labels are page text with a 10 px floor, not SVG text that shrinks with the drawing', () => {
+  const fig = root.querySelector('section#visit figure.map');
+  assert.equal(fig.querySelectorAll('svg text').length, 0, 'no <text> inside the map drawing');
+  const labels = fig.querySelectorAll('.ml').map((x) => squash(x.text));
+  assert.deepEqual(labels.sort(), [STREET, 'P', 'Car park', 'Kopi Contoh', 'short walk', 'LRT', 'LRT Taman Contoh', 'N'].sort());
+  for (const l of fig.querySelectorAll('.ml')) assert.equal(l.getAttribute('aria-hidden'), 'true', 'the drawing\'s title and description already say it');
+  assert.match(sizes('.ml').at(-1), /^max\(10px,/);
+  assert.match(rule('.map-draw'), /container-type:\s*inline-size/);
+  assert.match(rule('.map-draw'), /position:\s*relative/);
 });
