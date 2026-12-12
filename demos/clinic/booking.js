@@ -108,7 +108,7 @@ export function bookDays(now, treatmentId, dentistId, bookings = [], n = 6) {
 
 /** A booking record. `fields.dentist` is a real dentist id (resolve "any" from freeStarts first). */
 export function makeBooking(fields, now) {
-  const { treatment: tr, dentist, day, min, name, email, who = 'me', returning = false, note = '' } = fields;
+  const { treatment: tr, dentist, day, min, name, email, who = 'me', child = '', returning = false, note = '' } = fields;
   return {
     id: `kgc-${now.getTime().toString(36)}-${min}`,
     treatment: tr,
@@ -118,11 +118,15 @@ export function makeBooking(fields, now) {
     name,
     email,
     who,
+    child: who === 'child' ? String(child).trim() : '',
     returning,
     note,
     arrived: false,
   };
 }
+
+/** Who sits in the chair: the child for a visit booked "for my child", else the person who booked. */
+export const patientName = (b) => (b.who === 'child' && b.child ? b.child : b.name);
 
 /** A calendar file (CRLF lines) made in the browser; nothing is sent anywhere. */
 export function icsFor(b) {
@@ -184,7 +188,7 @@ export function dayBoard(day, bookings = []) {
     for (const b of bookings) {
       if (b.day !== iso || b.dentist !== d.id) continue;
       const t = treatment(b.treatment);
-      rows.push({ min: b.min, minutes: t?.minutes ?? STEP, label: `${b.name} · ${t?.name ?? 'Visit'}`, mine: true, arrived: !!b.arrived, id: b.id });
+      rows.push({ min: b.min, minutes: t?.minutes ?? STEP, label: `${patientName(b)} · ${t?.name ?? 'Visit'}`, mine: true, arrived: !!b.arrived, id: b.id });
     }
     rows.sort((a, b) => a.min - b.min);
     return { dentist: d.id, rows };

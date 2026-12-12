@@ -788,3 +788,29 @@ test('chat: changing the date or moving a visit is a change too, in English or M
     assert.doesNotMatch(reply(q), /Monday to Saturday/, q);
   }
 });
+
+test('booking for my child: the child\'s name is asked, kept and shown on the front desk', async () => {
+  const { patientName } = await import('../../demos/clinic/booking.js');
+  const { detailsProblem } = await import('../../demos/clinic/book.js');
+  const base = { treatment: 'child', dentist: 'weiling', day: '2026-12-09', min: 600, name: 'Nurul Contoh', email: 'nurul@example.com' };
+  const kid = makeBooking({ ...base, who: 'child', child: '  Adam Contoh ' }, wed());
+  assert.equal(kid.child, 'Adam Contoh');
+  assert.equal(patientName(kid), 'Adam Contoh');
+  const mine = makeBooking({ ...base, who: 'me', child: 'Adam Contoh' }, wed());
+  assert.equal(mine.child, '', 'no child name when the visit is for me');
+  assert.equal(patientName(mine), 'Nurul Contoh');
+  const row = dayBoard(wed(), [kid]).find((c) => c.dentist === 'weiling').rows.find((r) => r.mine);
+  assert.match(row.label, /^Adam Contoh · /);
+
+  const ok = { who: 'child', name: 'Nurul Contoh', child: 'Adam Contoh', email: 'nurul@example.com' };
+  assert.equal(detailsProblem(ok), null);
+  assert.deepEqual(detailsProblem({ ...ok, child: '' }), ['child', "Please type your child's name."]);
+  assert.equal(detailsProblem({ ...ok, who: 'me', child: '' }), null);
+  assert.deepEqual(detailsProblem({ ...ok, name: '' }), ['name', 'Please type your name.']);
+  assert.deepEqual(detailsProblem({ ...ok, email: 'x' }), ['email', 'Please type an email address like nurul@example.com.']);
+
+  const src = readFileSync(new URL('../../demos/clinic/book.js', import.meta.url), 'utf8');
+  assert.match(src, /el\('label', \{ for: 'f-child', text: "Child's name" \}\)/, 'a labelled child name field');
+  assert.match(src, /childField\.hidden = v !== 'child'/, 'shown only for a child visit');
+  assert.match(src, /rows\.push\(\["Child's name", b\.child\]\)/, 'the summary shows it');
+});

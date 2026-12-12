@@ -73,6 +73,14 @@ export const replaceBooking = (list, b, oldId) => [...list.filter((x) => x.id !=
 export const removeBooking = (list, id) => list.filter((x) => x.id !== id);
 export const toggleArrived = (list, id) => list.map((b) => (b.id === id ? { ...b, arrived: !b.arrived } : b));
 
+/** The first missing detail on the details form as [field, message], or null. A visit for a child needs the child's name. */
+export function detailsProblem({ who, name, child, email }) {
+  if (!name?.trim()) return ['name', 'Please type your name.'];
+  if (who === 'child' && !child?.trim()) return ['child', "Please type your child's name."];
+  if (!/^\S+@\S+\.\S+$/.test(email?.trim() ?? '')) return ['email', 'Please type an email address like nurul@example.com.'];
+  return null;
+}
+
 /** The next open days (no Sundays or holidays), today included. */
 export function openDays(now, n = 6) {
   const out = [];
@@ -181,7 +189,7 @@ function init() {
   const params = parseParams(window.location.search);
   const state = {
     step: 'reason', history: [], reason: null, dentist: null, day: null, min: null, pickedDentist: null,
-    name: 'Nurul Contoh', email: 'nurul@example.com', note: '', who: 'me', returning: false,
+    name: 'Nurul Contoh', email: 'nurul@example.com', note: '', who: 'me', child: '', returning: false,
     booking: null, editing: null, confirmingCancel: false, mismatch: null, deskDay: null,
   };
   let presetDentist = params.dentist; // from ?dentist=; used once, by the first reason that is chosen
@@ -381,7 +389,9 @@ function init() {
     ];
     if (b.name) rows.push(['Name', b.name]);
     if (b.email) rows.push(['Email', b.email]);
-    rows.push(['For', WHO[b.who] ?? 'Me'], ['Patient', b.returning ? 'Returning' : 'New']);
+    rows.push(['For', WHO[b.who] ?? 'Me']);
+    if (b.who === 'child' && b.child) rows.push(["Child's name", b.child]);
+    rows.push(['Patient', b.returning ? 'Returning' : 'New']);
     if (b.note) rows.push(['Note', b.note]);
     const dl = el('dl', { class: 'summary' });
     for (const [k, v] of rows) dl.append(el('dt', { text: k }), el('dd', { text: v }));
@@ -405,11 +415,15 @@ function init() {
     const who = state.dentist === 'any' ? `${dentistOf(state.pickedDentist).name} (first free)` : dentistOf(state.dentist).name;
     const form = el('form', { class: 'details', novalidate: true });
     const nameIn = el('input', { id: 'f-name', type: 'text', autocomplete: 'off', required: true });
+    const childIn = el('input', { id: 'f-child', type: 'text', autocomplete: 'off', maxlength: '60' });
     const mailIn = el('input', { id: 'f-email', type: 'email', autocomplete: 'off', required: true });
     const noteIn = el('textarea', { id: 'f-note', rows: '3', maxlength: '300' });
     nameIn.value = state.name;
+    childIn.value = state.child;
     mailIn.value = state.email;
     noteIn.value = state.note;
+    const childField = el('div', { class: 'field' }, el('label', { for: 'f-child', text: "Child's name" }), childIn);
+    childField.hidden = state.who !== 'child';
     const err = el('p', { class: 'error', id: 'f-error', hidden: true });
     const clear = (input) => {
       input.removeAttribute('aria-invalid');
@@ -417,14 +431,20 @@ function init() {
       if (!form.querySelector('[aria-invalid]')) err.hidden = true;
     };
     nameIn.addEventListener('input', () => { state.name = nameIn.value; clear(nameIn); });
+    childIn.addEventListener('input', () => { state.child = childIn.value; clear(childIn); });
     mailIn.addEventListener('input', () => { state.email = mailIn.value; clear(mailIn); });
     noteIn.addEventListener('input', () => { state.note = noteIn.value; });
     noteIn.setAttribute('aria-describedby', 'f-note-hint');
     form.append(
-      radios('who', 'Who is the visit for?', [['me', 'Me'], ['child', 'My child']], state.who, (v) => { state.who = v; }),
+      radios('who', 'Who is the visit for?', [['me', 'Me'], ['child', 'My child']], state.who, (v) => {
+        state.who = v;
+        childField.hidden = v !== 'child';
+        if (childField.hidden) clear(childIn);
+      }),
       radios('returning', 'Have you visited us before?', [['new', 'No, I am new'], ['returning', 'Yes, I am returning']],
         state.returning ? 'returning' : 'new', (v) => { state.returning = v === 'returning'; }),
       el('div', { class: 'field' }, el('label', { for: 'f-name', text: 'Your name' }), nameIn),
+      childField,
       el('div', { class: 'field' }, el('label', { for: 'f-email', text: 'Email' }), mailIn),
       el('div', { class: 'field' }, el('label', { for: 'f-note', text: 'Note for the dentist (optional)' }), noteIn,
         el('p', { class: 'hint', id: 'f-note-hint', text: 'Nervous about the visit? Say so here and the dentist will go slowly.' })),
@@ -433,9 +453,11 @@ function init() {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       state.name = nameIn.value.trim();
+      state.child = childIn.value.trim();
       state.email = mailIn.value.trim();
       state.note = noteIn.value.trim();
-      const bad = !state.name ? [nameIn, 'Please type your name.'] : !/^\S+@\S+\.\S+$/.test(state.email) ? [mailIn, 'Please type an email address like nurul@example.com.'] : null;
+      const problem = detailsProblem(state);
+      const bad = problem && [{ name: nameIn, child: childIn, email: mailIn }[problem[0]], problem[1]];
       if (bad) {
         err.textContent = bad[1];
         err.hidden = false;
@@ -457,7 +479,7 @@ function init() {
     return {
       treatment: state.reason, dentist: state.pickedDentist, day: state.day, min: state.min,
       name: old?.name ?? state.name, email: old?.email ?? state.email, who: old?.who ?? state.who,
-      returning: old?.returning ?? state.returning, note: old?.note ?? state.note,
+      child: old ? old.child ?? '' : state.child, returning: old?.returning ?? state.returning, note: old?.note ?? state.note,
     };
   }
 
