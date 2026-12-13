@@ -67,6 +67,17 @@ test('package lines and conditions match small-business', () => {
   assert.equal(root.querySelectorAll('[data-tier1]').length, 0, 'no package cards on this page');
 });
 
+test('the next step says the real assistant keeps the same rules, and why that beats a general chatbot or an auto-reply', () => {
+  const rules = root.querySelector('#next [data-same-rules]');
+  const why = root.querySelector('#next [data-why-rules]');
+  assert.ok(rules && why, 'two short lines in the next-step box');
+  assert.equal(squash(rules.text), 'Same rules as this page: it answers only from your own information, and passes medical, allergy and refund questions to you.');
+  assert.equal(squash(why.text), 'Unlike a general chatbot, it is told not to make up a price or a promise; unlike a fixed auto-reply, it answers the question asked.');
+  // Short, and no promise that the AI is never wrong.
+  for (const p of [rules, why]) assert.ok(squash(p.text).split(' ').length <= 25, squash(p.text));
+  assert.doesNotMatch(squash(root.querySelector('#next').text), /\b(never wrong|always right|guarantee\w*|100%)\b/i);
+});
+
 test('the real email only in the next-step mailto; the call link is the site one', () => {
   const real = address(href(sb.querySelector('a[href^="mailto:"]')));
   const mail = root.querySelector('#mail');
