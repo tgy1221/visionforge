@@ -726,3 +726,13 @@ test('R2-R1: an asked size or model never matches a price amount ("tayar 15" is 
   assert.ok(!quoted(answer(dobi, 'dryer 8 kg berapa?')).includes('Dryer 20 min $8'));
   assert.equal(first(phone, 'iphone 14 screen berapa?'), 'iPhone 14 screen RM350');
 });
+
+test('R2-R2: a blood pressure reading goes to a person; a BP check price question does not', () => {
+  const t = 'Urut Contoh\nUrut badan 60 min RM70\nBekam RM50\nBP check RM5\nFree blood pressure check before every session';
+  for (const q of ['my BP 160/100 can massage?', 'blood pressure check result 160 ok to massage?', 'bp 150 boleh urut?', '血压160可以按摩吗']) {
+    assert.deepEqual(answer(t, q), { kind: 'handover', text: HANDOVER, lines: [] }, q);
+  }
+  for (const q of ['BP check RM5 berapa?', 'bp check berapa?', 'blood pressure check free?', 'urut badan 60 min berapa?']) assert.notEqual(answer(t, q).kind, 'handover', q);
+  // A tyre size is not a reading.
+  assert.notEqual(answer('Tayar Contoh\n165/65 R14 RM150', 'tayar 165/65 R14 ada?').kind, 'handover');
+});

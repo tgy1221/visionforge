@@ -3,7 +3,7 @@
 // engine could replace it.
 import {
   STOP, GREETINGS, DAYS, RANGE_WORDS, EVERY_DAY, GROUPS, MEDICAL_LEGAL, DIAGNOSE, MACHINE, SAFE_WORD, SELAMAT_GREETING, HEALTH_WORD, REFUND, TRAFFIC,
-  NEAR, CLAIM, DAMAGE, PLACE_NOUNS, QUESTION_FILLER,
+  NEAR, CLAIM, DAMAGE, PLACE_NOUNS, QUESTION_FILLER, BP_WORD,
 } from './words.js';
 
 export const LIMITS = { chars: 20000, lines: 400 };
@@ -259,6 +259,11 @@ function unsafe(flat) {
     && w.slice(Math.max(0, i - 4), i + 5).some((u) => HEALTH_WORD.test(u)));
 }
 
+/** "My BP 160/100", "blood pressure check result 160": a reading in the question, not a price ("BP check RM5"). */
+function bpReading(q, flat) {
+  return BP_WORD.test(flat) && [...q.replace(AMOUNT_NUM, ' ').matchAll(/\d+/g)].some((m) => Number(m[0]) >= 60 && Number(m[0]) < 300);
+}
+
 const reply = (kind, text, lines = []) => ({ kind, text, lines });
 
 export function answer(text, question) {
@@ -268,7 +273,7 @@ export function answer(text, question) {
   const toks = tokens(q.replace(QUESTION_FILLER, ' ')).filter((t) => !(t === 'jam' && TRAFFIC.test(flat)));
   const lines = analyse(clip(text).text);
   if (!lines.length) return reply('empty', EMPTY);
-  if (MEDICAL_LEGAL.some((r) => r.test(flat)) || (DIAGNOSE.test(flat) && !MACHINE.test(flat)) || unsafe(flat)) return reply('handover', HANDOVER);
+  if (MEDICAL_LEGAL.some((r) => r.test(flat)) || (DIAGNOSE.test(flat) && !MACHINE.test(flat)) || unsafe(flat) || bpReading(q, flat)) return reply('handover', HANDOVER);
   const refund = REFUND.some((r) => r.test(flat)) || (CLAIM.test(flat) && DAMAGE.test(flat));
 
   const asked = keysOf(toks);

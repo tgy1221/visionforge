@@ -161,6 +161,9 @@ export const MEDICAL_LEGAL = [
   /(?<!\b(check|cek|semak|ukur|periksa|free)( my)? )\bblood (pressure|sugar)\b(?! (monitors?|machines?|meters?|sets?|checks?|tests?)\b)/,
   /(?<!\b(mesin|alat|meter|cek|check|semak|ukur|periksa) )\btekanan darah\b/, /\bdarah tinggi\b/,
 ];
+// A blood pressure word with a reading in the question ("my BP 160/100", "blood pressure check result 160") goes to a person; the
+// engine checks the number (60–299, not an amount such as "BP check RM5").
+export const BP_WORD = /\b(bp|blood pressure|tekanan darah)\b|血压/;
 // "Diagnose" is medical unless the question is about a machine ("can you diagnose my engine?").
 export const DIAGNOSE = /\bdiagnos(e|ed|es|is|ing)\b/;
 export const MACHINE = /\b(engine|enjin|car|cars|kereta|motor|motorbike|motosikal|aircond|aircon|gearbox|brakes?|computer|laptop|phone|telefon|machine|mesin|printer|tv)\b/;
