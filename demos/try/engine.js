@@ -32,9 +32,11 @@ const YEAR = /^20[2-3]\d$/;
 // A bare "4.00" is a price, not a time: am/pm (pg/ptg/mlm in Malay), "7:30" and noon words count, and so do number ranges
 // ("9 - 6", "9.00 - 18.00", "0900-1800") on a line that also says open, hours or a day.
 const TIME = /\b\d{1,2}([.:]\d{2})?\s?(am|pm|pagi|petang|malam|pg|ptg|mlm|tgh|a\.m|p\.m)\b|\b\d{1,2}:\d{2}\b|\b(noon|midnight|tengah hari|tengah malam)\b/i;
-// "Open 24 hours", "Buka 24 jam": opening hours only beside an opening word; "Batal 24 jam sebelum" and "Ada tunda 24 jam" are not.
+// "Open 24 hours", "Buka 24 jam", "Restoran Contoh 24 Jam" are opening hours; "Batal 24 jam sebelum", "Ada tunda 24 jam" and "Siap
+// dalam 24 jam" are not, unless the line also says open.
 const ALL_DAY = /\b24\s?(hours?|hrs|jam)\b/i;
 const OPEN_WORD = /\b(open\w*|buka\w*|dibuka|operat\w*|beroperasi|waktu)\b/i;
+const NOT_OPEN = /\b(batal|cancel\w*|sebelum|before|notice|advance|awal|tunda|tow\w*|siap|dalam|within|hotline|reply|balas)\b/i;
 const HOUR_RANGE = /\b\d{1,2}(?:[.:]\d{2})?\s*(?:-|–|—|to|until|till|hingga|sampai|ke)\s*\d{1,2}(?:[.:]\d{2})?\b|\b\d{4}\s*[-–—]\s*\d{4}\b/gi;
 // A heading that names more than one thing: "Kek & Tart", "Nasi / Mee", "Cuci dan Wax".
 const MANY = /[&/,+|]|\b(dan|and|n)\b/i;
@@ -232,7 +234,7 @@ function analyse(text) {
       // Says where the business is ("Address:", "Location:"), not only "nearby areas".
       place: own.has('where') && keysOf(toks.filter((t) => !NEAR.has(t))).has('where'),
       amount: MONEY.test(plain) || trailingAmount(plain, address) || FREE.test(plain.replace(NOT_FREE, ' ')),
-      time: TIME.test(lower) || plain !== l.text || TIME_KEYS.some((k) => own.has(k)) || (ALL_DAY.test(lower) && (OPEN_WORD.test(lower) || EVERY_DAY.test(lower))),
+      time: TIME.test(lower) || plain !== l.text || TIME_KEYS.some((k) => own.has(k)) || (ALL_DAY.test(lower) && (OPEN_WORD.test(lower) || EVERY_DAY.test(lower) || !NOT_OPEN.test(lower))),
     };
   });
   memo = { text, lines };

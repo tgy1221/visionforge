@@ -663,3 +663,11 @@ test('R2-I2: "Bilik Standard 2 orang" is a room for two, not school Std 2', () =
   assert.equal(first(t, 'std 5 berapa?'), 'Standard 4-6 : RM 70 per subject');
   assert.deepEqual(quoted(answer(t, 'standard 2 yuran?')), ['Standard 1-3 : RM 60 per subject']);
 });
+
+test('R2-I3: "24 Jam" in a shop name is its opening hours; a notice, a towing or a turnaround "24 jam" is not', () => {
+  const mamak = 'Restoran Mamak Contoh 24 Jam\nRoti canai RM1.50\nTeh tarik RM2.20\nMaggi goreng RM6\nNo 5, Jalan Contoh, Klang';
+  for (const q of ['buka pukul berapa?', 'open 24 hours?', 'buka tak malam ni?']) assert.equal(first(mamak, q), 'Restoran Mamak Contoh 24 Jam', q);
+  const t = 'Kedai Contoh\nBuka 9am - 6pm\nBatal 24 jam sebelum: tiada caj.\nCancel 24 hours before\nAda tunda 24 jam\nSiap dalam 24 jam\nDelivery within 24 hours\nHotline 24 jam ada';
+  assert.deepEqual(quoted(answer(t, 'buka pukul berapa?')), ['Buka 9am - 6pm']);
+  assert.deepEqual(quoted(answer(t, 'open 24 hours?')), ['Buka 9am - 6pm']);
+});
