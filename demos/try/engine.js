@@ -48,8 +48,10 @@ const LIST = /^\s*([-•*·–—>]|\d+[.)])|^(\s{2,}|\t)\S/;
 const COUNT_Q = / (berapa|brp) (lama|hari|orang|org|ramai|jam|minit|kali|pax|bilik|minggu|bulan|tahun|umur|inci|inch|saiz|size)\b| (size|saiz|ukuran) (berapa|brp) /;
 // "How long", "berapa lama", "bila siap": the answer is a line that gives a time span ("Siap dalam 24 jam", "Warranty 30 hari").
 const DURATION_Q = / how long | (berapa|brp) (lama|hari|minggu) | bila (siap|ready|boleh ambil) | ambil masa /;
-// "2 pcs", "100 keping": a count of pieces on a price question, not a size or a model.
-const QTY = /(\d+)\s?(pcs|pc|piece|pieces|helai|keping|biji|unit|units|kotak|box|boxes|pax|orang|org|person|people|kali|set|sets|pack|packs|botol|bottles?)\b/g;
+// "2 pcs", "100 bungkus", "20 orang": a count, not a size or a model.
+const QTY = /(\d+)\s?(pcs|pc|piece|pieces|helai|keping|biji|unit|units|kotak|box|boxes|pax|orang|org|person|people|adults?|dewasa|kali|set|sets|pack|packs|botol|bottles?|bungkus|cawan|gelas|malam|nights?)\b/g;
+// "3pm", "4:30pm", "5km": a clock time or a distance, not a size either.
+const CLOCK_KM = /(\d+(?:[.,]\d+)?)(?::(\d{2}))?\s?(am|pm|a\.m|p\.m|pg|ptg|pagi|petang|mlm|tgh|km|kilometers?|kilometres?)\b/g;
 // "4 year old", "6 months", "2 hari": an age or a span, which a line may give as a range ("from 3 years old"), not a size.
 const AGE_SPAN = /(\d+)\s?(years?|yrs?|tahun|thn|umur|age|bulan|months?|minggu|weeks?|hari|days?|jam|hours?|hrs|minit|mins?|minutes?)\b/g;
 const SPAN = /\b\d+(\s?-\s?\d+)?\s?(min|mins|minit|minute|minutes|jam|hour|hours|hrs|hari|day|days|minggu|week|weeks|bulan|month|months)\b/i;
@@ -275,8 +277,8 @@ export function answer(text, question) {
   // Chinese pairs that no line holds are question words ("多少", "少钱"), not things asked about.
   // Not things asked about: Chinese pairs no line holds ("多少", "少钱"), "long" in "how long", the shop itself on a where or hours
   // question ("where is the salon?") and a clock number on an hours question ("jumaat pukul 1 buka?" is not about "1 bulan").
-  const qty = price ? [...flat.matchAll(QTY)] : [];
-  const qtyNums = new Set(qty.map((m) => m[1]));
+  const qty = [...flat.matchAll(QTY)];
+  const qtyNums = new Set([...qty.map((m) => m[1]), ...[...q.matchAll(CLOCK_KM)].flatMap((m) => [m[1], m[2]]).filter(Boolean)]);
   const qtyWords = keysOf(tokens(qty.map((m) => m[2]).join(' ')));
   const items = [...asked].filter((k) => !INTENTS.has(k) && !(/\p{Script=Han}/u.test(k) && !df(k)) && !(duration && (k === 'long' || k === 'lama'))
     && !qtyNums.has(k) && !(qtyWords.has(k) && !df(k))

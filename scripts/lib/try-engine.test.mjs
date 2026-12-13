@@ -633,3 +633,21 @@ test('R2-C2: a slash tagline over a line with two prices is not a column header,
   assert.deepEqual(quoted(answer(kopi, 'roti bakar berapa?')), ['Roti bakar kaya RM3.50']);
   for (const t of [kopi, tyre, makan]) assert.ok(splitLines(t).every((l) => !l.columns && !l.heading), t);
 });
+
+test('R2-I1: a count, a clock time or a distance in a question is not a size the quoted line must hold', () => {
+  const kopi = 'Kopi Contoh\nBilik VIP muat 30 orang, min spend RM300\nTempahan untuk majlis / kenduri min 50 bungkus, order 3 hari awal\nParking 2 kereta depan kedai\nNasi lemak RM3\nBuka 7am - 10pm';
+  assert.equal(first(kopi, 'bilik vip muat 20 orang?'), 'Bilik VIP muat 30 orang, min spend RM300');
+  assert.equal(first(kopi, 'kenduri 100 bungkus boleh?'), 'Tempahan untuk majlis / kenduri min 50 bungkus, order 3 hari awal');
+  const kek = 'Kek Contoh (home baker, Kajang)\nChocolate moist 6 inch RM65 (8-10 pax)\nSelf pickup 10am - 6pm, Taman Contoh Kajang\nOrder at least 3 days before\nDelivery within 10km RM10';
+  assert.equal(first(kek, 'deliver within 5km?'), 'Delivery within 10km RM10');
+  for (const q of ['can I pickup at 3pm?', 'can I pickup at 3.30pm?', 'pickup 4:30pm boleh?']) {
+    assert.equal(first(kek, q), 'Self pickup 10am - 6pm, Taman Contoh Kajang', q);
+    assert.ok(!quoted(answer(kek, q)).includes('Order at least 3 days before'), q);
+  }
+  // Counts of cups, glasses and packs on a price question are dropped too; an asked size is still required.
+  const kedai = 'Kedai Contoh\nTeh tarik RM2.50\nNasi lemak RM3';
+  for (const [q, want] of [['teh tarik 2 cawan brp?', 'Teh tarik RM2.50'], ['teh tarik 3 gelas berapa?', 'Teh tarik RM2.50'], ['nasi lemak 3 bungkus berapa?', 'Nasi lemak RM3']]) {
+    assert.deepEqual(quoted(answer(kedai, q)), [want], q);
+  }
+  assert.deepEqual(answer(kek, 'chocolate 12 inch how many pax?'), { kind: 'notfound', text: NOT_FOUND, lines: [] });
+});
