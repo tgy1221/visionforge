@@ -743,3 +743,13 @@ test('R2-I4: a warranty span answers "how long" only when the question asks abou
   assert.ok(!quoted(answer(t, 'how long to fix tayar?')).includes('Waranti tayar 1 tahun'));
   for (const q of ['waranti tayar berapa lama?', 'tyre warranty how long?']) assert.deepEqual(quoted(answer(t, q)), ['Waranti tayar 1 tahun'], q);
 });
+
+test('R2-R1: an asked size never matches a count on a line ("10 inch" is not "(8-10 pax)")', () => {
+  const kek = 'Kek Contoh (home baker, Kajang)\nChocolate moist 6 inch RM65 (8-10 pax)\nChocolate moist 8 inch RM95 (15-20 pax)\nBento cake 4 inch - RM35 (2-3 pax)\nTart nenas 50 biji RM35';
+  for (const q of ['chocolate 10 inch berapa?', 'chocolate moist 15 inch price?', 'cake 3 inch berapa?', 'cake 10 inch how many pax?']) {
+    const r = answer(kek, q);
+    assert.ok(!r.text.startsWith(FROM), `${q}: ${r.text}`);
+  }
+  assert.equal(first(kek, 'chocolate moist 8 inch berapa?'), 'Chocolate moist 8 inch RM95 (15-20 pax)');
+  assert.equal(first(kek, 'tart nenas 50 biji berapa?'), 'Tart nenas 50 biji RM35');
+});

@@ -52,8 +52,11 @@ const LIST = /^\s*([-•*·–—>]|\d+[.)])|^(\s{2,}|\t)\S/;
 const COUNT_Q = / (berapa|brp) (lama|hari|orang|org|ramai|jam|minit|kali|pax|bilik|minggu|bulan|tahun|umur|inci|inch|saiz|size)\b| (size|saiz|ukuran) (berapa|brp) /;
 // "How long", "berapa lama", "bila siap": the answer is a line that gives a time span ("Siap dalam 24 jam", "Warranty 30 hari").
 const DURATION_Q = / how long | (berapa|brp) (lama|hari|minggu) | bila (siap|ready|boleh ambil) | ambil masa /;
-// "2 pcs", "100 bungkus", "20 orang": a count, not a size or a model.
-const QTY = /(\d+)\s?(pcs|pc|piece|pieces|helai|keping|biji|unit|units|kotak|box|boxes|pax|orang|org|person|people|adults?|dewasa|kali|set|sets|pack|packs|botol|bottles?|bungkus|cawan|gelas|malam|nights?)\b/g;
+// "2 pcs", "100 bungkus", "20 orang": a count, not a size or a model. In a question "3 malam" counts nights too.
+const COUNT_WORDS = 'pcs|pc|piece|pieces|helai|keping|biji|unit|units|kotak|box|boxes|pax|orang|org|person|people|adults?|dewasa|kali|set|sets|pack|packs|botol|bottles?|bungkus|cawan|gelas|nights?';
+const QTY = new RegExp(`(\\d+)\\s?(${COUNT_WORDS}|malam)\\b`, 'g');
+// On a line or in a question a count ("(8-10 pax)", "50 biji") keeps its word but not its number, so "10 inch" never meets "8-10 pax".
+const COUNTED = new RegExp(`\\b\\d+(?:\\s?[-–]\\s?\\d+)?\\s?(${COUNT_WORDS})\\b`, 'g');
 // "3pm", "4:30pm", "5km": a clock time or a distance, not a size either.
 const CLOCK_KM = /(\d+(?:[.,]\d+)?)(?::(\d{2}))?\s?(am|pm|a\.m|p\.m|pg|ptg|pagi|petang|mlm|tgh|km|kilometers?|kilometres?)\b/g;
 // "4 year old", "6 months", "2 hari": an age or a span, which a line may give as a range ("from 3 years old"), not a size.
@@ -111,7 +114,8 @@ const AMOUNT_NUM = /(^|[^\p{L}])(rm|\$)\s?\d+(?:[.,]\d+)?(?:\s?(?:-|–|—|to|h
 /** Words, numbers and pairs of Chinese characters, with phrases swapped for their tokens. A size written 8" reads as "8 inch". */
 function tokens(lower) {
   const out = [];
-  let text = lower.replace(AMOUNT_NUM, (m, pre, cur, unit) => (unit ? ` ${unit} ` : `${pre}${cur} `)).replace(/(\d)\s?["“”″]/g, '$1 inch ').replace(HAN_GRADE, (m, d) => { out.push(`#std${HAN_DIGIT[d]}`); return ' '; });
+  let text = lower.replace(AMOUNT_NUM, (m, pre, cur, unit) => (unit ? ` ${unit} ` : `${pre}${cur} `)).replace(/(\d)\s?["“”″]/g, '$1 inch ')
+    .replace(COUNTED, ' $1 ').replace(HAN_GRADE, (m, d) => { out.push(`#std${HAN_DIGIT[d]}`); return ' '; });
   for (const [kind, re] of LEVELS) {
     text = text.replace(re, (m, word, a, b) => {
       const [from, to] = [Number(a), Number(b ?? a)].sort((x, y) => x - y);
