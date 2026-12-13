@@ -150,8 +150,8 @@ function rangeDays(lower) {
 }
 
 // An ALL-CAPS label over a priced line ("YURAN BULANAN", "MINUMAN") heads the lines under it, but a caps statement
-// ("TUTUP HARI AHAD", "NO PORK NO LARD", "WALK IN WELCOME") is something the owner says, so it stays a line that can be quoted.
-const CAPS_STATEMENT = /\b(no|not|non|tak|tidak|tiada|bukan|only|sahaja|closed|tutup|free|percuma)\b/i;
+// ("TUTUP HARI AHAD", "NO PORK NO LARD", "HALAL", "WALK IN WELCOME") is something the owner says, so it stays a line that can be quoted.
+const CAPS_STATEMENT = /\b(no|not|non|tak|tidak|tiada|bukan|only|sahaja|closed|tutup|free|percuma|halal|muslim)\b/i;
 const CAPS_FACT_KEYS = ['hours', 'where', 'holiday', 'd0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'];
 function capsLabel(raw, p) {
   const t = raw[p].trim();

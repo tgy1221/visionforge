@@ -693,3 +693,11 @@ test('R2-I5: a free line prices what it gives free, never what is bought "with e
   assert.deepEqual(quoted(answer('Kedai Contoh\nFree delivery dalam Kajang\nDelivery luar Kajang RM10', 'delivery berapa?')),
     ['Delivery luar Kajang RM10', 'Free delivery dalam Kajang']);
 });
+
+test('R2-I6: "HALAL" in caps over a menu is something the owner states, so "halal ke?" quotes it', () => {
+  const t = 'Nasi Ayam Contoh\n\nHALAL\nNasi ayam biasa RM7\nNasi ayam madu RM9\n\nPARKING DEPAN KEDAI\nBuka 11am - 9pm';
+  for (const q of ['halal ke?', 'is it halal?']) assert.equal(first(t, q), 'HALAL', q);
+  assert.equal(splitLines(t).find((l) => l.text === 'HALAL').isHeading, false);
+  assert.equal(first('Kedai Contoh\n\nMUSLIM FRIENDLY\nMee goreng RM6', 'muslim friendly?'), 'MUSLIM FRIENDLY');
+  assert.deepEqual(quoted(answer(t, 'nasi ayam madu berapa?')), ['Nasi ayam madu RM9']);
+});
