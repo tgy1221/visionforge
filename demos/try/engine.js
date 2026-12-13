@@ -90,10 +90,12 @@ const RANGE = new RegExp(`\\b(${DAY_ALT})\\b\\.?\\s*(?:${RANGE_WORDS.map((w) => 
 const norm = (s) => String(s ?? '').normalize('NFKC').toLowerCase();
 
 // School levels as owners write them: "Std 4-6", "Year 1 to 6", "darjah 5", "Form 4 and 5", "F1-F3", "tingkatan 4", "五年级".
-// Each becomes one token per level ("#std5", "#form2"), so "Std 4-6" holds Std 5 and the bare numbers are not sizes.
+// Each becomes one token per level ("#std5", "#form2"), so "Std 4-6" holds Std 5 and the bare numbers are not sizes. Not before a
+// count ("Bilik Standard 2 orang" is a room for two), and "standard" stays a word too ("standard room price?").
 const STD_WORD = '(?:std|standard|darjah|tahun|year|yr)';
 const FORM_WORD = '(?:form|tingkatan|ting|f)';
-const levelRange = (word) => new RegExp(`\\b${word}\\s?\\.?\\s?([1-6])\\b(?:\\s?(?:-|–|—|to|hingga|sampai|ke|&|and|dan|/)\\s?(?:${word}\\s?\\.?\\s?)?([1-6])\\b)?`, 'g');
+const NOT_LEVEL = '(?!\\s?(?:orang|org|pax|persons?|people|adults?|dewasa|bilik|rooms?|katil|beds?)\\b)';
+const levelRange = (word) => new RegExp(`\\b(${word})\\s?\\.?\\s?([1-6])\\b(?:\\s?(?:-|–|—|to|hingga|sampai|ke|&|and|dan|/)\\s?(?:${word}\\s?\\.?\\s?)?([1-6])\\b)?${NOT_LEVEL}`, 'g');
 const LEVELS = [['std', levelRange(STD_WORD)], ['form', levelRange(FORM_WORD)]];
 const HAN_GRADE = /([一二三四五六])年级/g;
 const HAN_DIGIT = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6 };
@@ -103,10 +105,10 @@ function tokens(lower) {
   const out = [];
   let text = lower.replace(/(\d)\s?["“”″]/g, '$1 inch ').replace(HAN_GRADE, (m, d) => { out.push(`#std${HAN_DIGIT[d]}`); return ' '; });
   for (const [kind, re] of LEVELS) {
-    text = text.replace(re, (m, a, b) => {
+    text = text.replace(re, (m, word, a, b) => {
       const [from, to] = [Number(a), Number(b ?? a)].sort((x, y) => x - y);
       for (let n = from; n <= to; n++) out.push(`#${kind}${n}`);
-      return ' ';
+      return word === 'standard' ? ' standard ' : ' ';
     });
   }
   const spaced = text.replace(/(\p{Script=Han}+)/gu, ' $1 ');

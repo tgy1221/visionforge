@@ -651,3 +651,15 @@ test('R2-I1: a count, a clock time or a distance in a question is not a size the
   }
   assert.deepEqual(answer(kek, 'chocolate 12 inch how many pax?'), { kind: 'notfound', text: NOT_FOUND, lines: [] });
 });
+
+test('R2-I2: "Bilik Standard 2 orang" is a room for two, not school Std 2', () => {
+  const home = 'Homestay Contoh, Kuala Selangor\nBilik Standard 2 orang RM120 semalam\nBilik Family 4 orang RM180 semalam\nDeposit RM100 (refundable)\nCheck in 3pm, check out 12pm';
+  for (const q of ['bilik standard berapa?', 'standard room price?', 'harga bilik standard 2 orang?']) {
+    assert.deepEqual(quoted(answer(home, q)), ['Bilik Standard 2 orang RM120 semalam'], q);
+  }
+  assert.deepEqual(quoted(answer(home, 'bilik family berapa?')), ['Bilik Family 4 orang RM180 semalam']);
+  // School levels written "Standard N" still read as levels.
+  const t = 'Pusat Tuisyen Contoh\nStandard 1-3 : RM 60 per subject\nStandard 4-6 : RM 70 per subject';
+  assert.equal(first(t, 'std 5 berapa?'), 'Standard 4-6 : RM 70 per subject');
+  assert.deepEqual(quoted(answer(t, 'standard 2 yuran?')), ['Standard 1-3 : RM 60 per subject']);
+});
