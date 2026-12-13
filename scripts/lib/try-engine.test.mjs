@@ -580,3 +580,16 @@ test('R2: "hantar anak" is dropping a child off, not delivery, and "anak saya" n
   // A shop's "hantar" is still delivery.
   assert.equal(first('Kedai Contoh\nPenghantaran: RM10 dalam Kajang\nBuka 9pg - 6ptg', 'boleh hantar ke kajang?'), 'Penghantaran: RM10 dalam Kajang');
 });
+
+test('R2: a year or a numbered town ending a line is not a price ("PRICE LIST 2026", "Seremban 2", "Timetable 2027")', () => {
+  const t = 'DAPUR CONTOH homemade cakes, Seremban 2\nPRICE LIST 2026\n6" Chocolate Moist - RM65\nPickup at Nilai 3 or Seremban 2';
+  assert.deepEqual(quoted(answer(t, 'harga')), ['6" Chocolate Moist - RM65']);
+  assert.equal(answer(t, 'pickup brp?').text, noPrice('Pickup at Nilai 3 or Seremban 2'));
+  const tt = 'Pusat Tuisyen Contoh\nTimetable 2027\nSat | Primary Math & Sci | 9am-12pm\nSun | closed';
+  assert.equal(answer(tt, 'primary math berapa?').text, noPrice('Sat | Primary Math & Sci | 9am-12pm'));
+  // Bare prices ending a line still count.
+  const k = 'Kedai Contoh\nRemove gel 20\nTeh tarik 3\nBuffet 50 pax 2000';
+  for (const [q, want] of [['remove gel brp', 'Remove gel 20'], ['teh tarik brp', 'Teh tarik 3'], ['buffet brp', 'Buffet 50 pax 2000']]) {
+    assert.deepEqual(quoted(answer(k, q)), [want], q);
+  }
+});

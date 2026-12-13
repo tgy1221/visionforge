@@ -21,8 +21,10 @@ const DAY_KEYS = TIME_KEYS.slice(0, 7);
 // Money: "RM 5", "$5", "3.50" (not "7.30am"), "5 ringgit", "50%", "12/=" and "12/-". A bare number ending a line is checked in
 // trailingAmount. Every pattern here runs in time linear in the line, so a 20,000-character line with no breaks stays quick.
 const MONEY = /(^|[^a-z])(rm|\$)\s?\d|\b\d+\.\d{2}\b(?!\s?(am|pm|pagi|petang|malam|pg|ptg|mlm))|\d\s?(ringgit|sen)\b|\d\s?%|\d\/[=-]/i;
-// A number after one of these is a level, a size or a place, not a price ("Form 5", "size 2", "Lot 7").
-const LABEL = /(^|[^\p{L}])(form|year|years|tahun|darjah|standard|level|grade|age|umur|room|bilik|no|lot|jalan|jln|unit|size|saiz|blok|block|tingkat|floor|stall|gerai|table|meja)\.?$/iu;
+// A number after one of these is a level, a size or a place, not a price ("Form 5", "size 2", "Lot 7", "Seremban 2", "Batu 9").
+const LABEL = /(^|[^\p{L}])(form|year|years|tahun|darjah|standard|level|grade|age|umur|room|bilik|no|lot|jalan|jln|unit|size|saiz|blok|block|tingkat|floor|stall|gerai|table|meja|seremban|nilai|presint|precinct|fasa|phase|zon|zone|sektor|seksyen|section|ss|usj|pjs|pju|batu)\.?$/iu;
+// "PRICE LIST 2026", "Yuran 2027": a year ending a line is not a price.
+const YEAR = /^20[2-3]\d$/;
 // A bare "4.00" is a price, not a time: am/pm (pg/ptg/mlm in Malay), "7:30" and noon words count, and so do number ranges
 // ("9 - 6", "9.00 - 18.00", "0900-1800") on a line that also says open, hours or a day.
 const TIME = /\b\d{1,2}([.:]\d{2})?\s?(am|pm|pagi|petang|malam|pg|ptg|mlm|tgh|a\.m|p\.m)\b|\b\d{1,2}:\d{2}\b|\b(noon|midnight|tengah hari|tengah malam)\b/i;
@@ -190,7 +192,7 @@ function trailingAmount(text, address) {
   const t = text.trimEnd();
   const tail = t.slice(-60);
   const m = /(^|\s)(\d{1,4}(?:\.\d{1,2})?)$/.exec(tail);
-  if (!m || address || LABEL.test(tail.slice(0, m.index + m[1].length).trimEnd())) return false;
+  if (!m || address || YEAR.test(m[2]) || LABEL.test(tail.slice(0, m.index + m[1].length).trimEnd())) return false;
   return /\p{L}/u.test(t.slice(0, t.length - m[2].length));
 }
 
