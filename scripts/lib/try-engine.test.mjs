@@ -619,3 +619,17 @@ test('R2-C1: under a heading that names two things ("Kek & Tart:"), the line nam
   const stay = 'Homestay Contoh\nHarga semalam:\n- Weekdays (Ahad-Khamis): RM250\n- Weekend (Jumaat-Sabtu): RM300\nExtra tilam RM20 semalam';
   assert.equal(first(stay, 'berapa semalam?'), '- Weekdays (Ahad-Khamis): RM250');
 });
+
+test('R2-C2: a slash tagline over a line with two prices is not a column header, so no other item\'s price answers', () => {
+  const kopi = 'Kopi Contoh\nKopi / Teh / Milo / Roti Bakar\nKopi RM2, Teh RM2\nRoti bakar kaya RM3.50';
+  const tyre = 'Kedai Tayar Contoh\nTayar / Bateri / Alignment / Servis\nAlignment RM40, Balancing RM10\nBateri dari RM180\n\nBuka 9pg - 6ptg';
+  const makan = 'Kedai Makan Contoh\nNasi Campur / Lauk Pauk / Kuih / Air\nNasi putih RM1.50, nasi lemak RM2\nAyam goreng RM4\nIkan bakar RM8';
+  for (const [t, q] of [[kopi, 'milo berapa?'], [tyre, 'servis berapa?'], [tyre, 'tayar berapa?'], [makan, 'kuih berapa?'], [makan, 'air berapa?']]) {
+    const r = answer(t, q);
+    assert.ok(!r.text.startsWith(FROM), `${q}: ${r.text}`);
+    assert.ok(quoted(r).every((l) => !/RM\s?\d/i.test(l)), `${q}: ${r.text}`);
+  }
+  assert.deepEqual(quoted(answer(tyre, 'bateri berapa?')), ['Bateri dari RM180']);
+  assert.deepEqual(quoted(answer(kopi, 'roti bakar berapa?')), ['Roti bakar kaya RM3.50']);
+  for (const t of [kopi, tyre, makan]) assert.ok(splitLines(t).every((l) => !l.columns && !l.heading), t);
+});
