@@ -776,3 +776,12 @@ test('R2-R1: a count alone ("how much for 2 pcs", "2 helai berapa?") never picks
   const kek = 'Kek Contoh (home baker, Kajang)\nChocolate moist 6 inch RM65 (8-10 pax)\nChocolate moist 8 inch RM95 (15-20 pax)\nOrder at least 3 days before';
   assert.deepEqual(answer(kek, 'cake for 12 people?'), { kind: 'notfound', text: NOT_FOUND, lines: [] });
 });
+
+test('R2: a 20,000-digit line, count ranges and amounts stay quick (every pattern linear in the line)', () => {
+  const t0 = performance.now();
+  for (const t of ['9'.repeat(20000), '1-20 pax '.repeat(2222), 'RM1-'.repeat(5000), '3:30pm '.repeat(2857)]) {
+    for (const q of ['how much', 'cake for 10 pax?', 'can I pickup at 3pm?']) answer(t, q);
+  }
+  const ms = performance.now() - t0;
+  assert.ok(ms < 200, `${Math.round(ms)} ms`);
+});

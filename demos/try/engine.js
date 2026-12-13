@@ -112,7 +112,7 @@ const HAN_DIGIT = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6 };
 
 // An amount ("RM15", "RM 80 - RM 150", "$8", "5 ringgit", "20sen") is a price: its number is never a size or a model to match, so
 // "tayar 15" does not meet "Tampal tayar RM15".
-const AMOUNT_NUM = /(^|[^\p{L}])(rm|\$)\s?\d+(?:[.,]\d+)?(?:\s?(?:-|–|—|to|hingga|sampai)\s?(?:rm|\$)?\s?\d+(?:[.,]\d+)?)?|\d+(?:[.,]\d+)?\s?(ringgit|sen)\b/gu;
+const AMOUNT_NUM = /(^|[^\p{L}])(rm|\$)\s?\d+(?:[.,]\d+)?(?:\s?(?:-|–|—|to|hingga|sampai)\s?(?:rm|\$)?\s?\d+(?:[.,]\d+)?)?|\b\d+(?:[.,]\d+)?\s?(ringgit|sen)\b/gu;
 
 /** Words, numbers and pairs of Chinese characters, with phrases swapped for their tokens. A size written 8" reads as "8 inch". */
 function tokens(lower) {
