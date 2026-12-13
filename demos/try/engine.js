@@ -26,6 +26,8 @@ const LABEL = /(^|[^\p{L}])(form|year|years|tahun|darjah|standard|level|grade|ag
 // "Free delivery", "Pemeriksaan percuma", "tiada caj tambahan": the line gives the price, nothing. Not "sugar-free", "nut free"
 // or "feel free".
 const FREE = /\b(percuma|free|(tiada|tak ada|takde|tanpa|no|no extra|tiada sebarang) (caj|charge|bayaran|fee|kos))\b/i;
+// "Free gift card with every cheesecake", "Percuma air untuk setiap pembelian nasi": what follows is bought, not free.
+const WITH_EVERY = /\b(with (every|each|any)|for (every|each)|untuk setiap|bagi setiap|dengan setiap|setiap pembelian)\b/i;
 const NOT_FREE = /-free\b|\b(sugar|nut|pork|lard|msg|gluten|dairy|egg|alcohol|smoke|cruelty|hands|toll|duty|tax|stress|worry|hassle|scent|fragrance|paraben|caffeine|feel|bebas) free\b/gi;
 // "PRICE LIST 2026", "Yuran 2027": a year ending a line is not a price.
 const YEAR = /^20[2-3]\d$/;
@@ -229,11 +231,16 @@ function analyse(text) {
     // "Open 9 - 6": the range is the hours, not a price.
     const plain = own.has('hours') || DAY_KEYS.some((k) => own.has(k)) ? l.text.replace(HOUR_RANGE, ' ') : l.text;
     const address = ADDRESS.test(lower);
+    const money = MONEY.test(plain) || trailingAmount(plain, address);
+    const free = !money && FREE.test(plain.replace(NOT_FREE, ' '));
+    const cut = free ? WITH_EVERY.exec(lower) : null;
+    const given = cut ? keysOf(tokens(lower.slice(0, cut.index))) : null;
     return {
       ...l, own, inherited, address, headAt: l.heading ? head : null, headMany: Boolean(l.heading && MANY.test(l.heading)),
       // Says where the business is ("Address:", "Location:"), not only "nearby areas".
       place: own.has('where') && keysOf(toks.filter((t) => !NEAR.has(t))).has('where'),
-      amount: MONEY.test(plain) || trailingAmount(plain, address) || FREE.test(plain.replace(NOT_FREE, ' ')),
+      amount: money || free, free,
+      perks: cut ? new Set([...keysOf(tokens(lower.slice(cut.index + cut[0].length)))].filter((k) => !given.has(k))) : new Set(),
       time: TIME.test(lower) || plain !== l.text || TIME_KEYS.some((k) => own.has(k)) || (ALL_DAY.test(lower) && (OPEN_WORD.test(lower) || EVERY_DAY.test(lower) || !NOT_OPEN.test(lower))),
     };
   });
@@ -303,7 +310,9 @@ export function answer(text, question) {
     if (l.headAt !== null && lines[l.headAt].columns && amounts(l.text) >= 2) return { at: l.headAt, after: false };
     return null;
   });
-  const priced = (i) => lines[i].amount || Boolean(partner[i] && lines[partner[i].at].amount);
+  // A free line prices what it gives free: "Free gift card with every cheesecake" gives no price for the cheesecake.
+  const pays = (l) => !l.free || !items.some((k) => l.perks.has(k)) || items.some((k) => l.own.has(k) && !l.perks.has(k));
+  const priced = (i) => (lines[i].amount && pays(lines[i])) || Boolean(partner[i] && lines[partner[i].at].amount);
 
   let found = lines.map((l, i) => {
     const holds = (k) => l.own.has(k) || l.inherited.has(k);
@@ -317,7 +326,8 @@ export function answer(text, question) {
     // hours question a rate line ("Isnin-Jumaat lepas 6ptg: RM25") counts less than the opening hours.
     const placed = where && (l.address || l.own.has('where'));
     const timed = hours && !price && l.time;
-    const bonus = (price && priced(i) ? 1.5 : 0) + (hours && l.time ? (l.amount ? 0.5 : 1) : 0) + (placed ? 1.5 + (l.place ? 1 : 0) : 0);
+    // A line with an amount comes before a free one ("Delivery luar Kajang RM10", then "Free delivery dalam Kajang").
+    const bonus = (price && priced(i) ? (l.free ? 1.4 : 1.5) : 0) + (hours && l.time ? (l.amount ? 0.5 : 1) : 0) + (placed ? 1.5 + (l.place ? 1 : 0) : 0);
     // On a "how long" question a line giving a time span qualifies with any asked word ("warranty berapa lama?").
     const span = duration && SPAN.test(l.text) ? 1.5 : 0;
     // Where and hours questions also reach the address and hours lines when they name something the lines leave out.

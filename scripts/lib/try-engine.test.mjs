@@ -678,3 +678,18 @@ test('R2-I4: a span in years answers "how long" ("Waranti tayar 1 tahun", "Warra
   assert.deepEqual(quoted(answer('Fon Contoh\nScreen RM280\nWarranty 2 years for screen', 'how long warranty?')), ['Warranty 2 years for screen']);
   assert.deepEqual(quoted(answer('Fon Contoh\nScreen RM280\nWaranti 1 thn', 'waranti brp lama')), ['Waranti 1 thn']);
 });
+
+test('R2-I5: a free line prices what it gives free, never what is bought "with every" one, and comes after a line with an amount', () => {
+  const gift = 'Kek Contoh\nFree gift card with every cheesecake\nDelivery Shah Alam area\nOrder 3 days before';
+  for (const q of ['cheesecake berapa?', 'cheesecake price?']) assert.equal(answer(gift, q).text, noPrice('Free gift card with every cheesecake'), q);
+  const cake = 'Kek Contoh\nFree candle & knife with every cake\nChocolate cake 6 inch RM65\nRed velvet 6 inch RM75';
+  assert.deepEqual(quoted(answer(cake, 'cake price?')), ['Chocolate cake 6 inch RM65']);
+  assert.deepEqual(quoted(answer(cake, 'candle berapa?')), ['Free candle & knife with every cake']);
+  const nasi = 'Nasi Lemak Contoh\nPromo: Free air kosong with every nasi lemak\nNasi lemak biasa RM3\nNasi lemak ayam RM8';
+  assert.deepEqual(quoted(answer(nasi, 'nasi lemak berapa?')), ['Nasi lemak biasa RM3', 'Nasi lemak ayam RM8']);
+  assert.deepEqual(quoted(answer(nasi, 'air kosong berapa?')), ['Promo: Free air kosong with every nasi lemak']);
+  assert.deepEqual(quoted(answer('Kedai Contoh\nPercuma air untuk setiap pembelian nasi\nNasi ayam RM7', 'nasi berapa?')), ['Nasi ayam RM7']);
+  // Both lines answer, the one with an amount first.
+  assert.deepEqual(quoted(answer('Kedai Contoh\nFree delivery dalam Kajang\nDelivery luar Kajang RM10', 'delivery berapa?')),
+    ['Delivery luar Kajang RM10', 'Free delivery dalam Kajang']);
+});
