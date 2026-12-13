@@ -570,3 +570,13 @@ test('R2: school levels read as ranges and shorthand ("Std 4-6" holds Std 5, "F1
   // A level the text does not teach gets no other level's fee.
   assert.equal(answer(t, 'form 6 fee?').kind, 'notfound');
 });
+
+test('R2: "hantar anak" is dropping a child off, not delivery, and "anak saya" names no item', () => {
+  const taska = 'Taska Contoh\nYURAN BULANAN\nTaska (2 - 4 thn): RM500\nWaktu operasi: Isnin - Jumaat, 7.00 pagi - 6.30 petang\nCaj lewat ambil anak lepas 6.30ptg: RM10 setiap 15 minit\nPenghantaran makanan tidak dibenarkan';
+  assert.equal(first(taska, 'pukul brp boleh hantar anak?'), 'Waktu operasi: Isnin - Jumaat, 7.00 pagi - 6.30 petang');
+  assert.equal(first(taska, 'kalau lambat ambil anak kena caj?'), 'Caj lewat ambil anak lepas 6.30ptg: RM10 setiap 15 minit');
+  const tuition = 'Pusat Tuisyen Contoh\nStd 1-3 : RM 60 per subject\nStd 4-6 : RM 70 per subject\nThu | BM Std 4-6 | 4.00-5.30pm\nFree 1 trial class for new students';
+  assert.equal(first(tuition, 'anak saya darjah 5, yuran berapa?'), 'Std 4-6 : RM 70 per subject');
+  // A shop's "hantar" is still delivery.
+  assert.equal(first('Kedai Contoh\nPenghantaran: RM10 dalam Kajang\nBuka 9pg - 6ptg', 'boleh hantar ke kajang?'), 'Penghantaran: RM10 dalam Kajang');
+});

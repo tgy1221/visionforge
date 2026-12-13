@@ -3,7 +3,7 @@
 // engine could replace it.
 import {
   STOP, GREETINGS, DAYS, RANGE_WORDS, EVERY_DAY, GROUPS, MEDICAL_LEGAL, DIAGNOSE, MACHINE, SAFE_WORD, SELAMAT_GREETING, HEALTH_WORD, REFUND, TRAFFIC,
-  NEAR, CLAIM, DAMAGE, PLACE_NOUNS,
+  NEAR, CLAIM, DAMAGE, PLACE_NOUNS, QUESTION_FILLER,
 } from './words.js';
 
 export const LIMITS = { chars: 20000, lines: 400 };
@@ -233,8 +233,8 @@ const reply = (kind, text, lines = []) => ({ kind, text, lines });
 export function answer(text, question) {
   const q = norm(question);
   const flat = ` ${q.replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
-  const toks = tokens(q).filter((t) => !(t === 'jam' && TRAFFIC.test(flat)));
-  if (!toks.some((t) => !STOP.has(t) && !GREETINGS.has(t))) return reply('prompt', PROMPT);
+  if (!tokens(q).some((t) => !STOP.has(t) && !GREETINGS.has(t))) return reply('prompt', PROMPT);
+  const toks = tokens(q.replace(QUESTION_FILLER, ' ')).filter((t) => !(t === 'jam' && TRAFFIC.test(flat)));
   const lines = analyse(clip(text).text);
   if (!lines.length) return reply('empty', EMPTY);
   if (MEDICAL_LEGAL.some((r) => r.test(flat)) || (DIAGNOSE.test(flat) && !MACHINE.test(flat)) || unsafe(flat)) return reply('handover', HANDOVER);

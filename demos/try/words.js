@@ -143,6 +143,10 @@ export const PLACE_NOUNS = new Set([
   'hotel', 'office', 'pejabat', 'premise', 'bakery',
 ]);
 
+// Parts of a question that name no item, dropped from the question only: "anak saya darjah 5" asks about Std 5, and
+// "pukul brp boleh hantar anak?" is about dropping a child off (opening hours), not delivery.
+export const QUESTION_FILLER = /\b(?:(?:hantar|drop) (?:anak|budak|kids?|child)(?: (?:saya|aku|i|kami))?|anak (?:saya|aku|i|kami))\b/g;
+
 // Medical and legal questions always go to a person, before the text is searched.
 // They run on the question with every non-letter turned into one space. "Ubat gigi" is toothpaste, "pain au chocolat" a pastry,
 // a "pain relief massage" a service on a price list, a "pregnancy test kit" or a "blood pressure monitor" a product, a
