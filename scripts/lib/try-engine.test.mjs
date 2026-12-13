@@ -709,3 +709,20 @@ test('R2-I7: "alergi" and 过敏 go to a person, as "allergy" does', () => {
   }
   assert.equal(first(t, 'satay berapa?'), 'Satay ayam + kuah kacang RM12 (10 cucuk)');
 });
+
+test('R2-R1: an asked size or model never matches a price amount ("tayar 15" is not "RM15", "3 malam" is not "RM3")', () => {
+  const tyre = 'Tayar Contoh Auto Service\n\nTAYAR (harga sebiji, siap pasang)\n13" RM120\n14" RM150\n15" RM190\n16" RM260\nAlignment RM40\nTampal tayar (puncture) RM15\nWaranti tayar 1 tahun';
+  for (const q of ['tayar 15 berapa?', 'rim 15 tayar berapa', 'tayar saiz 15 harga?']) {
+    assert.ok(!quoted(answer(tyre, q)).includes('Tampal tayar (puncture) RM15'), q);
+  }
+  const stay = 'Homestay Contoh\nWeekday RM250 semalam\nWeekend RM300 semalam\nExtra tilam RM20\n\nNasi lemak RM3\nTeh tarik RM2.50';
+  assert.ok(!quoted(answer(stay, '3 malam berapa?')).includes('Nasi lemak RM3'));
+  const phone = 'Fon Contoh\niPhone 13 screen RM280\niPhone 14 screen RM350\nSamsung screen dari RM150\nTukar battery RM14';
+  assert.ok(!quoted(answer(phone, 'tukar battery iphone 14 berapa?')).includes('Tukar battery RM14'));
+  assert.ok(!quoted(answer(phone, 'samsung 150 screen?')).includes('Samsung screen dari RM150'));
+  // "5 ringgit", "20sen" and "$8" are amounts too; a size still finds its own line.
+  const dobi = 'Dobi Contoh\nMesin 10kg 5 ringgit\nMesin 5kg 3 ringgit\nBeg plastik 20sen\nDryer 20 min $8';
+  assert.deepEqual(quoted(answer(dobi, 'mesin 5kg berapa?')), ['Mesin 5kg 3 ringgit']);
+  assert.ok(!quoted(answer(dobi, 'dryer 8 kg berapa?')).includes('Dryer 20 min $8'));
+  assert.equal(first(phone, 'iphone 14 screen berapa?'), 'iPhone 14 screen RM350');
+});
