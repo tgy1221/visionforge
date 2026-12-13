@@ -604,3 +604,18 @@ test('R2: a line that says it is free answers a price question about that item (
   assert.equal(answer(t, 'brownies berapa?').text, noPrice('Brownies (nut free)'));
   assert.equal(answer(t, 'whatsapp berapa?').text, noPrice('Feel free to WhatsApp us'));
 });
+
+// ---- Fix pass after the round-2 review ----
+test('R2-C1: under a heading that names two things ("Kek & Tart:"), the line naming the asked thing answers a price question', () => {
+  const kuih = 'Kuih Contoh\nKek & Tart:\nKek lapis 1kg RM80\nTart nenas 50 biji RM35\n\nBiskut:\nBiskut mazola RM25';
+  for (const q of ['tart berapa?', 'harga tart?']) assert.deepEqual(quoted(answer(kuih, q)), ['Tart nenas 50 biji RM35'], q);
+  assert.deepEqual(quoted(answer(kuih, 'kek berapa?')), ['Kek lapis 1kg RM80']);
+  const gerai = 'Gerai Contoh\nNasi & Mee:\n- Nasi goreng kampung RM7\n- Mee goreng mamak RM6.50\n- Nasi lemak ayam RM8\nAir:\n- Teh ais RM2.50';
+  assert.deepEqual(quoted(answer(gerai, 'mee goreng brp')), ['- Mee goreng mamak RM6.50']);
+  assert.deepEqual(quoted(answer(gerai, 'mee berapa?')), ['- Mee goreng mamak RM6.50']);
+  const wash = 'Car Wash Contoh\nCuci & Wax:\nCuci luar RM15\nWax + polish RM80\nCuci dalam luar RM25';
+  assert.deepEqual(quoted(answer(wash, 'wax berapa?')), ['Wax + polish RM80']);
+  // A heading that names one thing still counts in full on a price question.
+  const stay = 'Homestay Contoh\nHarga semalam:\n- Weekdays (Ahad-Khamis): RM250\n- Weekend (Jumaat-Sabtu): RM300\nExtra tilam RM20 semalam';
+  assert.equal(first(stay, 'berapa semalam?'), '- Weekdays (Ahad-Khamis): RM250');
+});

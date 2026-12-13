@@ -36,6 +36,8 @@ const TIME = /\b\d{1,2}([.:]\d{2})?\s?(am|pm|pagi|petang|malam|pg|ptg|mlm|tgh|a\
 const ALL_DAY = /\b24\s?(hours?|hrs|jam)\b/i;
 const OPEN_WORD = /\b(open\w*|buka\w*|dibuka|operat\w*|beroperasi|waktu)\b/i;
 const HOUR_RANGE = /\b\d{1,2}(?:[.:]\d{2})?\s*(?:-|–|—|to|until|till|hingga|sampai|ke)\s*\d{1,2}(?:[.:]\d{2})?\b|\b\d{4}\s*[-–—]\s*\d{4}\b/gi;
+// A heading that names more than one thing: "Kek & Tart", "Nasi / Mee", "Cuci dan Wax".
+const MANY = /[&/,+|]|\b(dan|and|n)\b/i;
 // A price alone on its line, as food-app menus put it under the dish.
 const AMOUNT_ONLY = /^(rm|\$)?\s?\d{1,5}(?:[.,]\d{1,2})?\s*(rm|ringgit)?$/i;
 // A pasted FAQ: the line under a question is its answer.
@@ -216,7 +218,7 @@ function analyse(text) {
     const plain = own.has('hours') || DAY_KEYS.some((k) => own.has(k)) ? l.text.replace(HOUR_RANGE, ' ') : l.text;
     const address = ADDRESS.test(lower);
     return {
-      ...l, own, inherited, address, headAt: l.heading ? head : null,
+      ...l, own, inherited, address, headAt: l.heading ? head : null, headMany: Boolean(l.heading && MANY.test(l.heading)),
       // Says where the business is ("Address:", "Location:"), not only "nearby areas".
       place: own.has('where') && keysOf(toks.filter((t) => !NEAR.has(t))).has('where'),
       amount: MONEY.test(plain) || trailingAmount(plain, address) || FREE.test(plain.replace(NOT_FREE, ' ')),
@@ -294,8 +296,10 @@ export function answer(text, question) {
   let found = lines.map((l, i) => {
     const holds = (k) => l.own.has(k) || l.inherited.has(k);
     // A heading's words count half for the lines under it ("Drinks:" should not outrank a line naming the drink), but in full on a
-    // price question: under "Harga semalam:" the nightly rates answer "berapa semalam?", not "Extra tilam RM20 semalam".
-    const matched = items.reduce((s, k) => s + (l.own.has(k) ? weight.get(k) : l.inherited.has(k) ? weight.get(k) / (price ? 1 : 2) : 0), 0);
+    // price question: under "Harga semalam:" the nightly rates answer "berapa semalam?", not "Extra tilam RM20 semalam". A heading
+    // naming two things ("Kek & Tart:") still counts half, so "tart berapa?" gets the tart line, not the kek line above it.
+    const half = price && !l.headMany ? 1 : 2;
+    const matched = items.reduce((s, k) => s + (l.own.has(k) ? weight.get(k) : l.inherited.has(k) ? weight.get(k) / half : 0), 0);
     const has = items.reduce((s, k) => s + (holds(k) ? weight.get(k) : 0), 0);
     // A line that says "Address:" beats one that only mentions a street; a "1.5 hours each" line is not opening hours, and on an
     // hours question a rate line ("Isnin-Jumaat lepas 6ptg: RM25") counts less than the opening hours.
