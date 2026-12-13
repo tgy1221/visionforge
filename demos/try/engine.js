@@ -337,8 +337,9 @@ export function answer(text, question) {
     const timed = hours && !price && l.time;
     // A line with an amount comes before a free one ("Delivery luar Kajang RM10", then "Free delivery dalam Kajang").
     const bonus = (price && priced(i) ? (l.free ? 1.4 : 1.5) : 0) + (hours && l.time ? (l.amount ? 0.5 : 1) : 0) + (placed ? 1.5 + (l.place ? 1 : 0) : 0);
-    // On a "how long" question a line giving a time span qualifies with any asked word ("warranty berapa lama?").
-    const span = duration && SPAN.test(l.text) ? 1.5 : 0;
+    // On a "how long" question a line giving a time span qualifies with any asked word ("warranty berapa lama?"), but a warranty
+    // span answers only a question about the warranty: "tukar tayar berapa lama?" is not "Waranti tayar 1 tahun".
+    const span = duration && SPAN.test(l.text) && (!l.own.has('warranty') || items.includes('warranty')) ? 1.5 : 0;
     // Where and hours questions also reach the address and hours lines when they name something the lines leave out.
     const ok = !l.isHeading && (items.length ? matched / total >= 0.5 || (span > 0 && matched > 0) || placed || timed : bonus + span > 0);
     return { i, l, ok, matched, has, span, score: matched + bonus + span };

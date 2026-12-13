@@ -736,3 +736,10 @@ test('R2-R2: a blood pressure reading goes to a person; a BP check price questio
   // A tyre size is not a reading.
   assert.notEqual(answer('Tayar Contoh\n165/65 R14 RM150', 'tayar 165/65 R14 ada?').kind, 'handover');
 });
+
+test('R2-I4: a warranty span answers "how long" only when the question asks about the warranty', () => {
+  const t = 'Tayar Contoh Auto Service\nTukar battery dari RM180\nTampal tayar (puncture) RM15\nFree check angin & tayar\nWaranti tayar 1 tahun\nSiap dalam 45 minit, tak payah booking';
+  assert.ok(!quoted(answer(t, 'tukar tayar ambil masa berapa lama?')).includes('Waranti tayar 1 tahun'));
+  assert.ok(!quoted(answer(t, 'how long to fix tayar?')).includes('Waranti tayar 1 tahun'));
+  for (const q of ['waranti tayar berapa lama?', 'tyre warranty how long?']) assert.deepEqual(quoted(answer(t, q)), ['Waranti tayar 1 tahun'], q);
+});
