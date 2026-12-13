@@ -71,10 +71,12 @@ test('the next step says the real assistant keeps the same rules, and why that b
   const rules = root.querySelector('#next [data-same-rules]');
   const why = root.querySelector('#next [data-why-rules]');
   assert.ok(rules && why, 'two short lines in the next-step box');
-  assert.equal(squash(rules.text), 'Same rules as this page: it answers only from your own information, and passes medical, allergy and refund questions to you.');
+  // Hedged like the second line: the real assistant runs an AI model, so it is set up to do this, not promised to.
+  assert.equal(squash(rules.text), 'Same rules as this page: it is set up to answer only from your own information, and to pass medical, allergy and refund questions to you.');
+  assert.doesNotMatch(squash(rules.text), /\bit answers only\b/);
   assert.equal(squash(why.text), 'Unlike a general chatbot, it is told not to make up a price or a promise; unlike a fixed auto-reply, it answers the question asked.');
   // Short, and no promise that the AI is never wrong.
-  for (const p of [rules, why]) assert.ok(squash(p.text).split(' ').length <= 25, squash(p.text));
+  for (const p of [rules, why]) assert.ok(squash(p.text).split(' ').length <= 26, squash(p.text));
   assert.doesNotMatch(squash(root.querySelector('#next').text), /\b(never wrong|always right|guarantee\w*|100%)\b/i);
 });
 

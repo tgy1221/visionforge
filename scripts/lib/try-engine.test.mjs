@@ -701,3 +701,11 @@ test('R2-I6: "HALAL" in caps over a menu is something the owner states, so "hala
   assert.equal(first('Kedai Contoh\n\nMUSLIM FRIENDLY\nMee goreng RM6', 'muslim friendly?'), 'MUSLIM FRIENDLY');
   assert.deepEqual(quoted(answer(t, 'nasi ayam madu berapa?')), ['Nasi ayam madu RM9']);
 });
+
+test('R2-I7: "alergi" and 过敏 go to a person, as "allergy" does', () => {
+  const t = 'Kopi Contoh\nSatay ayam + kuah kacang RM12 (10 cucuk)\nKopi O RM2.50';
+  for (const q of ['alergi kacang, satay boleh makan?', 'saya alergi kacang', 'anak saya alergik telur', '我对花生过敏，可以吃沙爹吗？']) {
+    assert.deepEqual(answer(t, q), { kind: 'handover', text: HANDOVER, lines: [] }, q);
+  }
+  assert.equal(first(t, 'satay berapa?'), 'Satay ayam + kuah kacang RM12 (10 cucuk)');
+});

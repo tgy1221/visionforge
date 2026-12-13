@@ -154,7 +154,7 @@ export const QUESTION_FILLER = /\b(?:(?:hantar|drop) (?:anak|budak|kids?|child)(
 export const MEDICAL_LEGAL = [
   /\bmedicine/, /\bmedication/, /\bubat\b(?! gigi\b)/, /\bpainkiller/, /\bantibiotic/, /\bsymptom/, /\bhurt/,
   /\bpains?\b(?! au\b| relief massages?\b)/, /\bpainful\b/, /\bsakit\b/, /\bngilu\b/, /\bbleed/, /\bberdarah\b/, /\bswollen\b/, /\bswell/, /\bbengkak\b/,
-  /\ballerg/, /\balahan\b/, /\bpregnan(?!cy test (kits?|strips?)\b)/, /\bhamil\b/, /\bmengandung\b/, /\bdose\b/, /\bdos\b/, /\bprescri/, /\binfect/, /\bfever\b/,
+  /\ballerg/, /\balergi/, /过敏/, /\balahan\b/, /\bpregnan(?!cy test (kits?|strips?)\b)/, /\bhamil\b/, /\bmengandung\b/, /\bdose\b/, /\bdos\b/, /\bprescri/, /\binfect/, /\bfever\b/,
   /\bdemam\b/, /\bsick\b/, /\bsue\b/, /\bsuing\b/, /\bsaman\b/, /\blawyer/, /\bpeguam\b/, /\blegal\b/, /\b(to|in) court\b(?! \d)/,
   /\bcourt (case|order|action|summons)\b/, /\bmahkamah\b/,
   // A reading ("my blood pressure 150/95") goes to a person; a check or a monitor for sale does not.
