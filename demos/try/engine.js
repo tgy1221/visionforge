@@ -56,7 +56,7 @@ const QTY = /(\d+)\s?(pcs|pc|piece|pieces|helai|keping|biji|unit|units|kotak|box
 const CLOCK_KM = /(\d+(?:[.,]\d+)?)(?::(\d{2}))?\s?(am|pm|a\.m|p\.m|pg|ptg|pagi|petang|mlm|tgh|km|kilometers?|kilometres?)\b/g;
 // "4 year old", "6 months", "2 hari": an age or a span, which a line may give as a range ("from 3 years old"), not a size.
 const AGE_SPAN = /(\d+)\s?(years?|yrs?|tahun|thn|umur|age|bulan|months?|minggu|weeks?|hari|days?|jam|hours?|hrs|minit|mins?|minutes?)\b/g;
-const SPAN = /\b\d+(\s?-\s?\d+)?\s?(min|mins|minit|minute|minutes|jam|hour|hours|hrs|hari|day|days|minggu|week|weeks|bulan|month|months)\b/i;
+const SPAN = /\b\d+(\s?-\s?\d+)?\s?(min|mins|minit|minute|minutes|jam|hour|hours|hrs|hari|day|days|minggu|week|weeks|bulan|month|months|tahun|thn|year|years|yr|yrs)\b/i;
 
 /** Light English folding: plurals, -able, -ing, -ed and a final e, so "closed", "closes" and "close" meet, and "refundable" meets "refund". */
 function fold(w) {

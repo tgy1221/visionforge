@@ -671,3 +671,10 @@ test('R2-I3: "24 Jam" in a shop name is its opening hours; a notice, a towing or
   assert.deepEqual(quoted(answer(t, 'buka pukul berapa?')), ['Buka 9am - 6pm']);
   assert.deepEqual(quoted(answer(t, 'open 24 hours?')), ['Buka 9am - 6pm']);
 });
+
+test('R2-I4: a span in years answers "how long" ("Waranti tayar 1 tahun", "Warranty 2 years")', () => {
+  const t = 'Tayar Contoh Auto Service\nAlignment RM40\nTampal tayar (puncture) RM15\nWaranti tayar 1 tahun\nSiap dalam 45 minit, tak payah booking';
+  for (const q of ['waranti berapa lama?', 'warranty how long?', 'how long is the warranty?']) assert.deepEqual(quoted(answer(t, q)), ['Waranti tayar 1 tahun'], q);
+  assert.deepEqual(quoted(answer('Fon Contoh\nScreen RM280\nWarranty 2 years for screen', 'how long warranty?')), ['Warranty 2 years for screen']);
+  assert.deepEqual(quoted(answer('Fon Contoh\nScreen RM280\nWaranti 1 thn', 'waranti brp lama')), ['Waranti 1 thn']);
+});
