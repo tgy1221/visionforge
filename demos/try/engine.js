@@ -52,11 +52,14 @@ const LIST = /^\s*([-•*·–—>]|\d+[.)])|^(\s{2,}|\t)\S/;
 const COUNT_Q = / (berapa|brp) (lama|hari|orang|org|ramai|jam|minit|kali|pax|bilik|minggu|bulan|tahun|umur|inci|inch|saiz|size)\b| (size|saiz|ukuran) (berapa|brp) /;
 // "How long", "berapa lama", "bila siap": the answer is a line that gives a time span ("Siap dalam 24 jam", "Warranty 30 hari").
 const DURATION_Q = / how long | (berapa|brp) (lama|hari|minggu) | bila (siap|ready|boleh ambil) | ambil masa /;
-// "2 pcs", "100 bungkus", "20 orang": a count, not a size or a model. In a question "3 malam" counts nights too.
-const COUNT_WORDS = 'pcs|pc|piece|pieces|helai|keping|biji|unit|units|kotak|box|boxes|pax|orang|org|person|people|adults?|dewasa|kali|set|sets|pack|packs|botol|bottles?|bungkus|cawan|gelas|nights?';
-const QTY = new RegExp(`(\\d+)\\s?(${COUNT_WORDS}|malam)\\b`, 'g');
-// On a line or in a question a count ("(8-10 pax)", "50 biji") keeps its word but not its number, so "10 inch" never meets "8-10 pax".
-const COUNTED = new RegExp(`\\b\\d+(?:\\s?[-–]\\s?\\d+)?\\s?(${COUNT_WORDS})\\b`, 'g');
+// "2 pcs", "100 bungkus", "20 orang", "3 malam": a count, not a size or a model.
+const COUNT_WORDS = 'pcs|pc|piece|pieces|helai|keping|biji|unit|units|kotak|box|boxes|pax|orang|org|person|people|adults?|dewasa|kali|set|sets|pack|packs|botol|bottles?|bungkus|cawan|gelas|malam|nights?';
+const QTY = new RegExp(`(\\d+)\\s?(${COUNT_WORDS})\\b`, 'g');
+// On a line and in a question a count reads as count tokens ("(8-10 pax)" holds #n8, #n9 and #n10), so "10 inch" never meets
+// "8-10 pax", "4 orang" picks "Pakej 4 orang" over "Pakej 2 orang", and a count the text does not hold is not asked about.
+const COUNTED = new RegExp(`\\b(\\d{1,5})(?:\\s?[-–]\\s?(\\d{1,5}))?\\s?(${COUNT_WORDS})\\b`, 'g');
+const COUNT_TOKEN = /^#n\d/;
+const SIZE = /^(\d+([.,]\d+)?|#(?!n\d).*)$/;
 // "3pm", "4:30pm", "5km": a clock time or a distance, not a size either.
 const CLOCK_KM = /(\d+(?:[.,]\d+)?)(?::(\d{2}))?\s?(am|pm|a\.m|p\.m|pg|ptg|pagi|petang|mlm|tgh|km|kilometers?|kilometres?)\b/g;
 // "4 year old", "6 months", "2 hari": an age or a span, which a line may give as a range ("from 3 years old"), not a size.
@@ -115,7 +118,13 @@ const AMOUNT_NUM = /(^|[^\p{L}])(rm|\$)\s?\d+(?:[.,]\d+)?(?:\s?(?:-|–|—|to|h
 function tokens(lower) {
   const out = [];
   let text = lower.replace(AMOUNT_NUM, (m, pre, cur, unit) => (unit ? ` ${unit} ` : `${pre}${cur} `)).replace(/(\d)\s?["“”″]/g, '$1 inch ')
-    .replace(COUNTED, ' $1 ').replace(HAN_GRADE, (m, d) => { out.push(`#std${HAN_DIGIT[d]}`); return ' '; });
+    .replace(COUNTED, (m, a, b, word) => {
+      const [from, to] = [Number(a), Number(b ?? a)].sort((x, y) => x - y);
+      if (to - from > 20) out.push(`#n${from}`, `#n${to}`);
+      else for (let n = from; n <= to; n++) out.push(`#n${n}`);
+      return ` ${word} `;
+    })
+    .replace(HAN_GRADE, (m, d) => { out.push(`#std${HAN_DIGIT[d]}`); return ' '; });
   for (const [kind, re] of LEVELS) {
     text = text.replace(re, (m, word, a, b) => {
       const [from, to] = [Number(a), Number(b ?? a)].sort((x, y) => x - y);
@@ -304,9 +313,12 @@ export function answer(text, question) {
   const qty = [...flat.matchAll(QTY)];
   const qtyNums = new Set([...qty.map((m) => m[1]), ...[...q.matchAll(CLOCK_KM)].flatMap((m) => [m[1], m[2]]).filter(Boolean)]);
   const qtyWords = keysOf(tokens(qty.map((m) => m[2]).join(' ')));
-  const items = [...asked].filter((k) => !INTENTS.has(k) && !(/\p{Script=Han}/u.test(k) && !df(k)) && !(duration && (k === 'long' || k === 'lama'))
-    && !qtyNums.has(k) && !(qtyWords.has(k) && !df(k))
+  const kept = [...asked].filter((k) => !INTENTS.has(k) && !(/\p{Script=Han}/u.test(k) && !df(k)) && !(duration && (k === 'long' || k === 'lama'))
+    && !qtyNums.has(k) && !(qtyWords.has(k) && !df(k)) && !(COUNT_TOKEN.test(k) && !df(k))
     && !((where || hours) && PLACE_NOUNS.has(k)) && !(hours && /^\d{1,2}([.:]\d{2})?$/.test(k)));
+  // A price question that names only a count ("how much for 2 pcs", "2 helai berapa?") is a plain price question: it must not
+  // pick the postage line for "(1-3 helai)". ("20 orang boleh?" still looks for lines about people.)
+  const items = price && kept.every((k) => COUNT_TOKEN.test(k) || qtyWords.has(k)) ? [] : kept;
   const weight = new Map(items.map((k) => [k, Math.log(1 + lines.length / Math.max(df(k), 1))]));
   const total = items.reduce((s, k) => s + weight.get(k), 0);
 
@@ -358,10 +370,11 @@ export function answer(text, question) {
   const finish = (kind, body, cited) => (refund ? reply('handover', `${body}\n${ALSO_HANDOVER}`, cited) : reply(kind, body, cited));
   const none = () => (refund ? reply('handover', HANDOVER) : reply('notfound', NOT_FOUND));
   // A size, model or amount the text never names ("3kg", "s23", "beli 4") means that kind has no price here: never another kind's.
-  if (price && items.some((k) => /^(\d+([.,]\d+)?|#.*)$/.test(k) && !df(k))) return none();
+  if (price && items.some((k) => SIZE.test(k) && !df(k))) return none();
   // And whatever is asked, a size in the question must be on the line quoted: "cake 6 inch how many pax?" is not the 4 inch bento.
   const ages = new Set([...flat.matchAll(AGE_SPAN)].map((m) => m[1]));
-  const sizes = items.filter((k) => /^(\d+([.,]\d+)?|#.*)$/.test(k) && !ages.has(k));
+  // So must the unit of a count the text uses: "cake for 12 people?" is answered by a line about people, not by the shop's name.
+  const sizes = items.filter((k) => (SIZE.test(k) && !ages.has(k)) || qtyWords.has(k));
   if (sizes.length) found = found.filter((c) => sizes.every((k) => c.l.own.has(k) || c.l.inherited.has(k)));
   const held = items.filter((k) => df(k)).reduce((s, k) => s + weight.get(k), 0);
   const covers = (c) => c.has >= 0.75 * held;

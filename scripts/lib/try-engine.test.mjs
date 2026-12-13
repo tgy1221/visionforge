@@ -753,3 +753,26 @@ test('R2-R1: an asked size never matches a count on a line ("10 inch" is not "(8
   assert.equal(first(kek, 'chocolate moist 8 inch berapa?'), 'Chocolate moist 8 inch RM95 (15-20 pax)');
   assert.equal(first(kek, 'tart nenas 50 biji berapa?'), 'Tart nenas 50 biji RM35');
 });
+
+test('R2-R1: a count picks its own variant, and a count range holds the counts inside it ("Pakej 4 orang", "(8-10 pax)")', () => {
+  const t = 'Kedai Contoh\nPakej 2 orang RM50\nPakej 4 orang RM90\nTart nenas 50 biji RM35\nTart nenas 100 biji RM65';
+  for (const [q, want] of [['pakej 4 orang berapa?', 'Pakej 4 orang RM90'], ['pakej 2 orang berapa?', 'Pakej 2 orang RM50'],
+    ['tart nenas 100 biji berapa?', 'Tart nenas 100 biji RM65'], ['tart 50 biji brp', 'Tart nenas 50 biji RM35'], ['pakej untuk 4 orang?', 'Pakej 4 orang RM90']]) {
+    assert.deepEqual(quoted(answer(t, q)), [want], q);
+  }
+  // A count the text does not list is not a size: every package, as the owner wrote them.
+  assert.deepEqual(quoted(answer(t, 'pakej 3 orang berapa?')), ['Pakej 2 orang RM50', 'Pakej 4 orang RM90']);
+  const kek = 'Kek Contoh (home baker, Kajang)\nChocolate moist 6 inch RM65 (8-10 pax)\nChocolate moist 8 inch RM95 (15-20 pax)';
+  assert.deepEqual(quoted(answer(kek, 'cake for 10 pax?')), ['Chocolate moist 6 inch RM65 (8-10 pax)']);
+  assert.deepEqual(quoted(answer(kek, 'chocolate moist for 9 pax?')), ['Chocolate moist 6 inch RM65 (8-10 pax)']);
+  assert.deepEqual(quoted(answer(kek, 'chocolate moist untuk 18 orang berapa?')), ['Chocolate moist 8 inch RM95 (15-20 pax)']);
+  assert.ok(!answer(kek, 'chocolate 10 inch berapa?').text.startsWith(FROM));
+});
+
+test('R2-R1: a count alone ("how much for 2 pcs", "2 helai berapa?") never picks a line by its count ("Postage RM 8 (1-3 helai)")', () => {
+  const t = 'Tudung Contoh\nHarga: RM 29 sehelai\nPostage:\nSemenanjung RM 8 (1-3 helai), FREE untuk 4 helai keatas\nSabah/Sarawak RM 15';
+  for (const q of ['how much for 2 pcs', '2 helai berapa?', 'harga 2 helai?']) assert.equal(first(t, q), 'Harga: RM 29 sehelai', q);
+  // A count of a unit the text uses must be on the quoted line: "cake for 12 people?" is not the shop's name.
+  const kek = 'Kek Contoh (home baker, Kajang)\nChocolate moist 6 inch RM65 (8-10 pax)\nChocolate moist 8 inch RM95 (15-20 pax)\nOrder at least 3 days before';
+  assert.deepEqual(answer(kek, 'cake for 12 people?'), { kind: 'notfound', text: NOT_FOUND, lines: [] });
+});
