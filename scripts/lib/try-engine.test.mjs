@@ -593,3 +593,14 @@ test('R2: a year or a numbered town ending a line is not a price ("PRICE LIST 20
     assert.deepEqual(quoted(answer(k, q)), [want], q);
   }
 });
+
+test('R2: a line that says it is free answers a price question about that item ("tiada caj tambahan", "Free delivery")', () => {
+  const t = 'Aircond Contoh\nServis biasa RM80\nKami bawa tangga & tools sendiri, tiada caj tambahan untuk tingkat 2.\nFree delivery dalam Kajang\nPemeriksaan percuma\nBrownies (nut free)\nFeel free to WhatsApp us';
+  const said = (line) => `${FROM}\n“${line}”`;
+  assert.equal(answer(t, 'rumah tingkat 2 ada caj lebih?').text, said('Kami bawa tangga & tools sendiri, tiada caj tambahan untuk tingkat 2.'));
+  assert.equal(answer(t, 'delivery kajang berapa?').text, said('Free delivery dalam Kajang'));
+  assert.equal(answer(t, 'pemeriksaan berapa?').text, said('Pemeriksaan percuma'));
+  // "Nut free" and "feel free" say nothing about a price.
+  assert.equal(answer(t, 'brownies berapa?').text, noPrice('Brownies (nut free)'));
+  assert.equal(answer(t, 'whatsapp berapa?').text, noPrice('Feel free to WhatsApp us'));
+});

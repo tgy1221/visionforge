@@ -23,6 +23,10 @@ const DAY_KEYS = TIME_KEYS.slice(0, 7);
 const MONEY = /(^|[^a-z])(rm|\$)\s?\d|\b\d+\.\d{2}\b(?!\s?(am|pm|pagi|petang|malam|pg|ptg|mlm))|\d\s?(ringgit|sen)\b|\d\s?%|\d\/[=-]/i;
 // A number after one of these is a level, a size or a place, not a price ("Form 5", "size 2", "Lot 7", "Seremban 2", "Batu 9").
 const LABEL = /(^|[^\p{L}])(form|year|years|tahun|darjah|standard|level|grade|age|umur|room|bilik|no|lot|jalan|jln|unit|size|saiz|blok|block|tingkat|floor|stall|gerai|table|meja|seremban|nilai|presint|precinct|fasa|phase|zon|zone|sektor|seksyen|section|ss|usj|pjs|pju|batu)\.?$/iu;
+// "Free delivery", "Pemeriksaan percuma", "tiada caj tambahan": the line gives the price, nothing. Not "sugar-free", "nut free"
+// or "feel free".
+const FREE = /\b(percuma|free|(tiada|tak ada|takde|tanpa|no|no extra|tiada sebarang) (caj|charge|bayaran|fee|kos))\b/i;
+const NOT_FREE = /-free\b|\b(sugar|nut|pork|lard|msg|gluten|dairy|egg|alcohol|smoke|cruelty|hands|toll|duty|tax|stress|worry|hassle|scent|fragrance|paraben|caffeine|feel|bebas) free\b/gi;
 // "PRICE LIST 2026", "Yuran 2027": a year ending a line is not a price.
 const YEAR = /^20[2-3]\d$/;
 // A bare "4.00" is a price, not a time: am/pm (pg/ptg/mlm in Malay), "7:30" and noon words count, and so do number ranges
@@ -215,7 +219,7 @@ function analyse(text) {
       ...l, own, inherited, address, headAt: l.heading ? head : null,
       // Says where the business is ("Address:", "Location:"), not only "nearby areas".
       place: own.has('where') && keysOf(toks.filter((t) => !NEAR.has(t))).has('where'),
-      amount: MONEY.test(plain) || trailingAmount(plain, address),
+      amount: MONEY.test(plain) || trailingAmount(plain, address) || FREE.test(plain.replace(NOT_FREE, ' ')),
       time: TIME.test(lower) || plain !== l.text || TIME_KEYS.some((k) => own.has(k)) || (ALL_DAY.test(lower) && (OPEN_WORD.test(lower) || EVERY_DAY.test(lower))),
     };
   });
